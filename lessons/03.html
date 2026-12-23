@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Modules — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --red:#e0234e; --red-dim:#3a0d1e;
+    --blue:#4f8ef7; --blue-dim:#1a2a4a;
+    --green:#3ecf8e; --green-dim:#0d2e20;
+    --yellow:#f7c948; --yellow-dim:#2e2400;
+    --purple:#a78bfa; --purple-dim:#1e1535;
+    --orange:#fb923c; --orange-dim:#2d1200;
+    --teal:#2dd4bf; --teal-dim:#0d2825;
+    --text:#e2e8f0; --text-muted:#7c85a2;
+    --code-bg:#12151f; --tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,#060d1a 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 90% at 50% -10%,rgba(163,139,250,.07) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--purple);color:#fff;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(26px,5vw,40px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--purple);}
+  header p{color:var(--text-muted);font-size:15px;max-width:600px;margin:0 auto 28px;}
+
+  /* TRILHA */
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--purple);color:var(--text);}
+
+  /* LAYOUT */
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--purple);color:#fff;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  /* BOXES */
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}
+  .box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}
+  .box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}
+  .box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}
+  .box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}
+  .box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}
+  .box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}
+  .box.teal .box-title{color:var(--teal);}
+
+  /* CÓDIGO */
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--purple);padding:2px 8px;border-radius:4px;font-weight:600;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;} .dec{color:#e06c75;} .str{color:#98c379;}
+  .fn{color:#61afef;} .ty{color:#e5c07b;} .cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;} .prop{color:#abb2bf;}
+
+  /* TABELA @MODULE */
+  .mod-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;}
+  .mod-table th{background:var(--surface2);color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  .mod-table td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+  .mod-table tr:last-child td{border-bottom:none;}
+  .mod-table tr:hover td{background:var(--surface);}
+  .mod-table .key{font-family:monospace;font-size:13px;font-weight:700;}
+  .key-controllers{color:#e06c75;}
+  .key-providers{color:#61afef;}
+  .key-imports{color:#a78bfa;}
+  .key-exports{color:#3ecf8e;}
+
+  /* DIAGRAMA DE ÁRVORE DE MÓDULOS */
+  .mod-tree{display:flex;flex-direction:column;align-items:center;gap:0;margin:20px 0;padding:28px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+  .tree-root{background:linear-gradient(135deg,#2e1050,#1e1535);border:2px solid var(--purple);border-radius:10px;padding:14px 28px;text-align:center;font-weight:700;color:#fff;font-size:14px;}
+  .tree-root span{font-size:11px;color:var(--purple);display:block;margin-top:2px;font-weight:400;}
+  .tree-connector-down{width:2px;height:28px;background:var(--border);margin:0 auto;}
+  .tree-row{display:flex;gap:20px;justify-content:center;align-items:flex-start;flex-wrap:wrap;}
+  .tree-branch{display:flex;flex-direction:column;align-items:center;gap:0;}
+  .tree-branch-line{width:2px;height:20px;background:var(--border);}
+  .tree-node{border:1px solid var(--border);border-radius:8px;padding:10px 18px;text-align:center;font-size:13px;font-weight:600;color:#fff;min-width:120px;}
+  .tree-node.cats{border-color:var(--blue);background:var(--blue-dim);}
+  .tree-node.dogs{border-color:var(--green);background:var(--green-dim);}
+  .tree-node.auth{border-color:var(--orange);background:var(--orange-dim);}
+  .tree-node span{font-size:10px;color:var(--text-muted);display:block;margin-top:2px;font-weight:400;}
+
+  /* VISUAL DE ENCAPSULAMENTO */
+  .encap-visual{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;}
+  .encap-col{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .encap-header{padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .encap-header.priv{background:#1e0a0a;color:var(--red);}
+  .encap-header.pub{background:#0a1e12;color:var(--green);}
+  .encap-body{padding:16px;}
+  .encap-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;margin-bottom:6px;font-size:13px;}
+  .encap-item:last-child{margin-bottom:0;}
+  .encap-item.locked{background:var(--red-dim);color:var(--red);}
+  .encap-item.open{background:var(--green-dim);color:var(--green);}
+
+  /* SHARED MODULE VISUAL */
+  .shared-visual{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:20px 0;}
+  .shared-center{background:var(--purple-dim);border:2px solid var(--purple);border-radius:10px;padding:14px 20px;text-align:center;font-weight:700;color:#fff;font-size:13px;max-width:200px;margin:0 auto 20px;}
+  .shared-consumers{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+  .consumer{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 16px;font-size:12px;color:var(--text-muted);text-align:center;}
+  .arrow-up{text-align:center;color:var(--text-muted);font-size:18px;margin:8px 0;}
+
+  /* RE-EXPORT VISUAL */
+  .reexport-flow{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;margin:20px 0;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+  .rf-block{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;min-width:110px;}
+  .rf-block .rb-name{font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;}
+  .rf-block .rb-sub{font-size:11px;color:var(--text-muted);}
+  .rf-arrow{padding:0 14px;font-size:22px;color:var(--text-muted);}
+
+  /* GLOBAL MODULE */
+  .global-visual{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:20px 0;text-align:center;}
+  .globe-center{display:inline-block;background:linear-gradient(135deg,#1e3a00,#0d2e00);border:2px solid var(--green);border-radius:50%;width:80px;height:80px;line-height:80px;font-size:32px;margin-bottom:16px;}
+  .global-label{font-size:13px;font-weight:700;color:var(--green);margin-bottom:6px;}
+  .global-sub{font-size:12px;color:var(--text-muted);margin-bottom:20px;}
+  .global-consumers{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .gc{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;color:var(--text-muted);}
+
+  /* DYNAMIC MODULE */
+  .dyn-flow{display:grid;grid-template-columns:auto 1fr;gap:16px;margin:20px 0;}
+  .dyn-left{display:flex;flex-direction:column;align-items:center;gap:0;}
+  .dyn-step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;position:relative;z-index:1;}
+  .dyn-step-num{background:var(--teal);color:#000;font-weight:800;font-size:11px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin:0 auto 8px;}
+  .dyn-step-label{font-size:12px;color:var(--text-muted);}
+  .dyn-connector{width:2px;height:20px;background:var(--border);margin:0 auto;}
+  .dyn-right{display:flex;flex-direction:column;gap:16px;justify-content:center;}
+  .dyn-code-note{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:13px;}
+  .dyn-code-note code{background:var(--code-bg);padding:2px 6px;border-radius:4px;font-size:12px;color:var(--teal);}
+
+  /* FOLDER TREE */
+  .folder-tree{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:20px;font-family:monospace;font-size:13px;line-height:2;margin:18px 0;}
+  .ft-dir{color:var(--blue);}
+  .ft-file{color:var(--text-muted);}
+  .ft-hi{color:var(--green);font-weight:700;}
+  .ft-new{color:var(--yellow);}
+
+  /* COMPARAÇÃO */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;}
+  .cmp-col{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .cmp-h{padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .cmp-h.bad{background:#1e0a0a;color:var(--red);}
+  .cmp-h.good{background:#0a1e12;color:var(--green);}
+  .cmp-col pre{font-size:12.5px;padding:16px;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:48px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--purple);background:#1e153544;}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .encap-visual,.cmp{grid-template-columns:1fr;}
+    .reexport-flow{flex-direction:column;align-items:center;}
+    .rf-arrow{transform:rotate(90deg);}
+    .tree-row{flex-direction:column;align-items:center;}
+    .dyn-flow{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Modules no <span>NestJS</span></h1>
+  <p>A espinha dorsal da organização — como o Nest agrupa, isola e conecta todas as peças da sua aplicação.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">O que é um Módulo</a>
+  <a href="#s2">@Module() em detalhe</a>
+  <a href="#s3">Feature Modules</a>
+  <a href="#s4">Encapsulamento</a>
+  <a href="#s5">Shared Modules</a>
+  <a href="#s6">Re-exportando Módulos</a>
+  <a href="#s7">DI no Módulo</a>
+  <a href="#s8">Global Modules</a>
+  <a href="#s9">Dynamic Modules</a>
+  <a href="#s10">Estrutura Real</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>O que é um Módulo?</h2></div>
+
+  <p>Nas aulas anteriores criamos um <strong>Controller</strong> para receber requisições e um <strong>Provider/Service</strong> para executar a lógica. Mas onde eles "moram" juntos? Dentro de um <strong>Module</strong>.</p>
+  <p>Um módulo é uma classe decorada com <code>@Module()</code> que agrupa um conjunto coeso de funcionalidades. Pense nele como uma "caixa" que empacota tudo que pertence a um mesmo domínio da aplicação.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🏙️ Analogia — Condomínio de Apartamentos</div>
+    <p><strong>Aplicação NestJS</strong> = Condomínio inteiro<br>
+    <strong>AppModule</strong> = Administração central — organiza tudo<br>
+    <strong>CatsModule</strong> = Bloco A — só cuida dos gatos, tem seus próprios recursos<br>
+    <strong>DogsModule</strong> = Bloco B — cuida dos cachorros, independente do Bloco A<br>
+    <strong>AuthModule</strong> = Portaria — recurso compartilhado por todos os blocos<br><br>
+    Cada bloco tem suas regras internas. Para compartilhar algo entre blocos, você precisa comunicar formalmente — via <code>exports</code> e <code>imports</code>.</p>
+  </div>
+
+  <div class="mod-tree">
+    <div class="tree-root">AppModule <span>raiz — ponto de entrada</span></div>
+    <div class="tree-connector-down"></div>
+    <div class="tree-row">
+      <div class="tree-branch">
+        <div class="tree-branch-line"></div>
+        <div class="tree-node cats">CatsModule<span>controller + service</span></div>
+      </div>
+      <div class="tree-branch">
+        <div class="tree-branch-line"></div>
+        <div class="tree-node dogs">DogsModule<span>controller + service</span></div>
+      </div>
+      <div class="tree-branch">
+        <div class="tree-branch-line"></div>
+        <div class="tree-node auth">AuthModule<span>guards + jwt</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">📖 Definição técnica</div>
+    <p>Todo app NestJS tem pelo menos um módulo: o <strong>Root Module</strong> (<code>AppModule</code>). Ele é o ponto de partida que o Nest usa para construir o <em>application graph</em> — a estrutura interna que resolve todas as relações entre módulos e providers. Na prática profissional, você terá <strong>vários módulos</strong>, cada um encapsulando um conjunto coeso de funcionalidades.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>O decorator @Module() em detalhe</h2></div>
+
+  <p>O <code>@Module()</code> recebe um único objeto com <strong>quatro propriedades</strong>. Entender cada uma delas é a chave para dominar módulos:</p>
+
+  <table class="mod-table">
+    <thead>
+      <tr>
+        <th>Propriedade</th>
+        <th>O que vai aqui</th>
+        <th>Analogia</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="key key-controllers">controllers</span></td>
+        <td>Controllers deste módulo que o Nest deve instanciar e registrar as rotas.</td>
+        <td>Garçons do bloco — atendem os pedidos que chegam.</td>
+      </tr>
+      <tr>
+        <td><span class="key key-providers">providers</span></td>
+        <td>Providers (services, repositories…) que o Nest instancia e que podem ser injetados dentro deste módulo.</td>
+        <td>Cozinheiros do bloco — fazem o trabalho interno.</td>
+      </tr>
+      <tr>
+        <td><span class="key key-imports">imports</span></td>
+        <td>Outros módulos cujos providers exportados você quer usar aqui. É como "comprar" serviços de outro bloco.</td>
+        <td>Contratos com outros blocos para usar os recursos deles.</td>
+      </tr>
+      <tr>
+        <td><span class="key key-exports">exports</span></td>
+        <td>Subconjunto dos providers deste módulo que você quer disponibilizar para quem importar este módulo.</td>
+        <td>O que o bloco "vende" para os outros blocos usarem.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">anatomia-do-module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="cm">// 🔴 Controllers: recebem HTTP, pertencem SOMENTE a este módulo</span>
+  controllers: [<span class="ty">CatsController</span>],
+
+  <span class="cm">// 🔵 Providers: injetáveis DENTRO deste módulo</span>
+  providers: [<span class="ty">CatsService</span>, <span class="ty">CatsRepository</span>],
+
+  <span class="cm">// 🟣 Imports: providers EXPORTADOS por outros módulos que preciso aqui</span>
+  imports: [<span class="ty">AuthModule</span>, <span class="ty">DatabaseModule</span>],
+
+  <span class="cm">// 🟢 Exports: o que OFEREÇO para quem me importar</span>
+  <span class="cm">//   Posso exportar pelo provider direto OU pelo token</span>
+  exports: [<span class="ty">CatsService</span>],
+})
+<span class="kw">export class</span> <span class="ty">CatsModule</span> {}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Controllers NÃO vão em exports</div>
+    <p>Controllers são exclusivos do módulo onde foram declarados. Eles nunca aparecem em <code>exports</code> — isso não faz sentido, já que controllers são pontos de entrada HTTP, não providers injetáveis.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>Feature Modules — Um módulo por domínio</h2></div>
+
+  <p>A prática recomendada pelo NestJS é criar um <strong>Feature Module</strong> para cada domínio da sua aplicação: um para gatos, um para autenticação, um para usuários. Isso mantém as responsabilidades separadas e o código organizado conforme o app cresce.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats/cats.module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CatsController</span> } <span class="kw">from</span> <span class="str">'./cats.controller'</span>;
+<span class="kw">import</span> { <span class="ty">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats.service'</span>;
+
+<span class="cm">// Feature Module: agrupa tudo relacionado a "gatos"</span>
+<span class="cm">// CatsController e CatsService ficam encapsulados aqui</span>
+<span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>],
+  providers:   [<span class="ty">CatsService</span>],
+})
+<span class="kw">export class</span> <span class="ty">CatsModule</span> {}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CatsModule</span> } <span class="kw">from</span> <span class="str">'./cats/cats.module'</span>;
+
+<span class="cm">// AppModule agora fica LIMPO — só importa os feature modules</span>
+<span class="cm">// Não lista controllers ou services diretamente</span>
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">CatsModule</span>],
+  <span class="cm">// Futuramente: imports: [CatsModule, DogsModule, AuthModule, ...]</span>
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">⚡ CLI do NestJS</div>
+    <p>Cria o arquivo com toda a estrutura pronta:</p>
+    <code style="display:block;background:var(--code-bg);padding:12px;border-radius:6px;font-family:monospace;font-size:13px;color:var(--green);margin-top:10px;">$ nest g module cats</code>
+    <p style="margin-top:10px;font-size:13px;">O CLI também cria automaticamente a importação no <code>AppModule</code> — você não precisa fazer isso na mão.</p>
+  </div>
+
+  <div class="folder-tree">
+    <span class="ft-dir">src/</span><br>
+    <span class="ft-dir">├── cats/</span><span style="color:var(--purple);font-size:11px;"> ← Feature Module</span><br>
+    <span class="ft-file">│   ├── dto/create-cat.dto.ts</span><br>
+    <span class="ft-file">│   ├── interfaces/cat.interface.ts</span><br>
+    <span class="ft-file">│   ├── cats.controller.ts</span><br>
+    <span class="ft-file">│   ├── cats.service.ts</span><br>
+    <span class="ft-hi">│   └── cats.module.ts</span><span class="ft-hi"> ← o módulo que agrupa tudo</span><br>
+    <span class="ft-file">├── app.module.ts</span><span style="color:var(--purple);font-size:11px;"> ← Root Module — importa CatsModule</span><br>
+    <span class="ft-file">└── main.ts</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>Encapsulamento — A regra de visibilidade</h2></div>
+
+  <p>Esta é uma das regras mais importantes e mais incompreendidas do NestJS: <strong>um módulo encapsula seus providers por padrão</strong>. Isso significa que um provider só é visível e injetável dentro do próprio módulo — a menos que seja explicitamente exportado.</p>
+
+  <div class="encap-visual">
+    <div class="encap-col">
+      <div class="encap-header priv">❌ Sem exports — privado</div>
+      <div class="encap-body">
+        <div class="encap-item locked">🔒 CatsService — só visível dentro de CatsModule</div>
+        <div class="encap-item locked">🔒 CatsRepository — só visível dentro de CatsModule</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">DogsModule NÃO consegue injetar CatsService mesmo importando CatsModule.</p>
+      </div>
+    </div>
+    <div class="encap-col">
+      <div class="encap-header pub">✅ Com exports: [CatsService]</div>
+      <div class="encap-body">
+        <div class="encap-item open">🔓 CatsService — público para quem importar CatsModule</div>
+        <div class="encap-item locked">🔒 CatsRepository — ainda privado, não está em exports</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">DogsModule importando CatsModule CONSEGUE injetar CatsService.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Por que o encapsulamento é bom?</div>
+    <p>Em projetos grandes com times diferentes, o encapsulamento evita dependências acidentais. Imagine que o <code>CatsRepository</code> tem uma implementação interna específica — você não quer que qualquer módulo do sistema passe a depender dele diretamente. Com <code>exports</code>, você controla a <strong>API pública</strong> do seu módulo. O que não está em <code>exports</code> é um detalhe de implementação interno.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>Shared Modules — Compartilhando providers</h2></div>
+
+  <p>No NestJS, <strong>módulos são singletons por padrão</strong>. Uma vez criado, um módulo pode ser reutilizado por qualquer outro módulo. Para disponibilizar um provider para outros módulos, você o adiciona ao <code>exports</code>.</p>
+
+  <div class="shared-visual">
+    <div class="shared-center">CatsModule<br><span style="font-size:11px;color:var(--purple);">exports: [CatsService]</span></div>
+    <div class="arrow-up">↑ ↑ ↑ mesma instância singleton ↑ ↑ ↑</div>
+    <div class="shared-consumers">
+      <div class="consumer">DogsModule<br><span style="color:var(--border);font-size:11px;">imports: [CatsModule]</span></div>
+      <div class="consumer">AuthModule<br><span style="color:var(--border);font-size:11px;">imports: [CatsModule]</span></div>
+      <div class="consumer">ReportModule<br><span style="color:var(--border);font-size:11px;">imports: [CatsModule]</span></div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats/cats.module.ts — versão compartilhável</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>],
+  providers:   [<span class="ty">CatsService</span>],
+  exports:     [<span class="ty">CatsService</span>],  <span class="cm">// ← disponibiliza para outros módulos</span>
+})
+<span class="kw">export class</span> <span class="ty">CatsModule</span> {}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">dogs/dogs.module.ts — consumindo CatsService</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { <span class="ty">CatsModule</span> } <span class="kw">from</span> <span class="str">'../cats/cats.module'</span>;
+
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">CatsModule</span>],   <span class="cm">// ← importa o módulo (não o service diretamente!)</span>
+  providers: [<span class="ty">DogsService</span>],
+  controllers: [<span class="ty">DogsController</span>],
+})
+<span class="kw">export class</span> <span class="ty">DogsModule</span> {}
+
+<span class="cm">// Agora DogsService pode injetar CatsService no construtor:</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">DogsService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> catsService: <span class="ty">CatsService</span>) {}
+  <span class="cm">// ✅ funciona! — mesma instância que CatsModule usa</span>
+}</code></pre>
+  </div>
+
+  <div class="cmp">
+    <div class="cmp-col">
+      <div class="cmp-h bad">❌ Registrar em cada módulo</div>
+      <pre><code><span class="cm">// DogsModule</span>
+<span class="dec">@Module</span>({
+  providers: [
+    <span class="ty">DogsService</span>,
+    <span class="ty">CatsService</span>, <span class="cm">// ← duplicado!</span>
+  ]
+})
+
+<span class="cm">// AuthModule</span>
+<span class="dec">@Module</span>({
+  providers: [
+    <span class="ty">AuthService</span>,
+    <span class="ty">CatsService</span>, <span class="cm">// ← outra instância!</span>
+  ]
+})
+<span class="cm">// Problema: instâncias diferentes,</span>
+<span class="cm">// estado inconsistente, memória dupla</span></code></pre>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-h good">✅ Shared Module correto</div>
+      <pre><code><span class="cm">// CatsModule exporta</span>
+<span class="dec">@Module</span>({
+  providers: [<span class="ty">CatsService</span>],
+  exports: [<span class="ty">CatsService</span>],
+})
+
+<span class="cm">// Todos importam o módulo</span>
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">CatsModule</span>],
+})
+<span class="cm">// Vantagens: instância única,</span>
+<span class="cm">// estado consistente,</span>
+<span class="cm">// menos memória</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>Re-exportando Módulos</h2></div>
+
+  <p>Um módulo pode re-exportar outro módulo que ele importa. Isso cria uma espécie de <strong>"módulo agregador"</strong> — útil para criar um <code>CoreModule</code> ou <code>SharedModule</code> que reúne e redistribui vários providers comuns.</p>
+
+  <div class="reexport-flow">
+    <div class="rf-block">
+      <div class="rb-name">CommonModule</div>
+      <div class="rb-sub">LogService, UtilsService</div>
+    </div>
+    <div class="rf-arrow">→ importa e re-exporta →</div>
+    <div class="rf-block" style="border-color:var(--purple);">
+      <div class="rb-name" style="color:var(--purple);">CoreModule</div>
+      <div class="rb-sub">imports: [CommonModule]<br>exports: [CommonModule]</div>
+    </div>
+    <div class="rf-arrow">→ só importa CoreModule →</div>
+    <div class="rf-block">
+      <div class="rb-name">FeatureModule</div>
+      <div class="rb-sub">acessa LogService<br>e UtilsService</div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">core/core.module.ts — módulo agregador</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Module</span>({
+  imports: [<span class="ty">CommonModule</span>],   <span class="cm">// ← importa CommonModule</span>
+  exports: [<span class="ty">CommonModule</span>],   <span class="cm">// ← re-exporta CommonModule</span>
+  <span class="cm">// Quem importar CoreModule ganha acesso a tudo que CommonModule exporta</span>
+})
+<span class="kw">export class</span> <span class="ty">CoreModule</span> {}
+
+<span class="cm">// Uso em qualquer feature module:</span>
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">CoreModule</span>],  <span class="cm">// ← um import só dá acesso a TUDO do Core</span>
+})
+<span class="kw">export class</span> <span class="ty">FeatureModule</span> {}</code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">💡 Quando usar re-export?</div>
+    <p>Crie um <code>SharedModule</code> que agrupa providers usados em quase todo lugar (Logger, Config, Utils). Os feature modules importam apenas o <code>SharedModule</code> em vez de vários módulos individuais. Mantém o <code>imports</code> de cada módulo limpo e organizado.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Injeção de Dependência dentro do Módulo</h2></div>
+
+  <p>A própria classe do módulo pode injetar providers que estão declarados nele, via construtor. Isso é útil para tarefas de configuração ou inicialização.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats/cats.module.ts — módulo com injeção</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>],
+  providers:   [<span class="ty">CatsService</span>],
+})
+<span class="kw">export class</span> <span class="ty">CatsModule</span> {
+
+  <span class="cm">// O módulo pode injetar seus próprios providers</span>
+  <span class="cm">// Útil para logs de inicialização, validações de config, etc.</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> catsService: <span class="ty">CatsService</span>) {
+    console.<span class="fn">log</span>(<span class="str">'CatsModule iniciado, serviço disponível:'</span>, catsService);
+  }
+}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Módulos não podem ser injetados como providers</div>
+    <p>A classe do módulo em si (<code>CatsModule</code>) <strong>não pode ser injetada</strong> em outro lugar. Isso causaria dependências circulares. Se você precisar compartilhar lógica de um módulo, crie um Service dentro dele e exporte-o.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>Global Modules — Disponível em toda a aplicação</h2></div>
+
+  <p>Importar o mesmo módulo em todos os outros módulos é tedioso. O decorator <code>@Global()</code> resolve isso: torna os providers do módulo disponíveis globalmente, sem necessidade de importação explícita.</p>
+
+  <div class="global-visual">
+    <div class="globe-center">🌐</div>
+    <div class="global-label">@Global() DatabaseModule</div>
+    <div class="global-sub">providers: [DatabaseService] — exports: [DatabaseService]<br>Registrado uma vez no AppModule. Disponível em TODA a aplicação.</div>
+    <div class="global-consumers">
+      <div class="gc">CatsModule<br><span style="color:var(--green);font-size:11px;">✓ DatabaseService disponível</span></div>
+      <div class="gc">DogsModule<br><span style="color:var(--green);font-size:11px;">✓ sem imports necessário</span></div>
+      <div class="gc">AuthModule<br><span style="color:var(--green);font-size:11px;">✓ injeta direto no construtor</span></div>
+      <div class="gc">ReportModule<br><span style="color:var(--green);font-size:11px;">✓ funciona automaticamente</span></div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">database/database.module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module, Global } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Global</span>()     <span class="cm">// ← faz o módulo ser global</span>
+<span class="dec">@Module</span>({
+  providers: [<span class="ty">DatabaseService</span>],
+  exports:   [<span class="ty">DatabaseService</span>],  <span class="cm">// ← obrigatório para ser acessível</span>
+})
+<span class="kw">export class</span> <span class="ty">DatabaseModule</span> {}
+
+<span class="cm">// Registrar UMA VEZ no AppModule:</span>
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">DatabaseModule</span>],  <span class="cm">// ← só aqui</span>
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}
+
+<span class="cm">// Em qualquer outro módulo, basta injetar no construtor:</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> db: <span class="ty">DatabaseService</span>) {}
+  <span class="cm">// ✅ funciona sem importar DatabaseModule em CatsModule!</span>
+}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Use @Global() com parcimônia</div>
+    <p>Tornar tudo global elimina a necessidade de <code>imports</code>, mas também elimina a visibilidade de quem depende de quê. O array <code>imports</code> funciona como documentação viva das dependências de um módulo. Use <code>@Global()</code> apenas para recursos verdadeiramente transversais, como conexão com banco, logger e configuração — e mesmo assim, pondere.</p>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📋 Candidatos legítimos para @Global()</div>
+    <p>
+      ✅ <strong>DatabaseModule</strong> — conexão usada por quase todo módulo<br>
+      ✅ <strong>ConfigModule</strong> — configurações da aplicação<br>
+      ✅ <strong>LoggerModule</strong> — logging global<br>
+      ❌ <strong>CatsModule</strong> — específico demais, não precisa ser global<br>
+      ❌ <strong>PaymentModule</strong> — nem todo módulo processa pagamento
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>Dynamic Modules — Configuração em tempo de execução</h2></div>
+
+  <p>Alguns módulos precisam ser configurados com valores que só existem quando a aplicação está rodando — flags de feature, connection strings, segredos. <strong>Dynamic Modules</strong> resolvem isso com um método estático (convencionalmente <code>forRoot()</code>) que recebe as opções e retorna a configuração do módulo.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🎛️ Analogia — Plugin configurável</div>
+    <p>Pense num módulo dinâmico como um plugin que você instala passando as suas preferências:<br><br>
+    <code style="background:var(--code-bg);padding:4px 8px;border-radius:4px;font-size:13px;">FeatureFlagsModule.forRoot({ newCheckout: true, betaDashboard: false })</code><br><br>
+    É como configurar um plugin: você passa as opções na instalação, e o plugin se comporta de acordo com elas em toda a aplicação.</p>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">feature-flags/feature-flags.module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { DynamicModule, Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { FEATURE_FLAGS } <span class="kw">from</span> <span class="str">'./feature-flags.constants'</span>;
+<span class="kw">import</span> { <span class="ty">FeatureFlagsService</span> } <span class="kw">from</span> <span class="str">'./feature-flags.service'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="cm">// Parte ESTÁTICA do módulo — sempre presente</span>
+  providers: [<span class="ty">FeatureFlagsService</span>],
+  exports:   [<span class="ty">FeatureFlagsService</span>],
+})
+<span class="kw">export class</span> <span class="ty">FeatureFlagsModule</span> {
+
+  <span class="cm">// Método estático que CONFIGURA o módulo com valores externos</span>
+  <span class="cm">// Retorna DynamicModule — EXTENDE a config estática acima</span>
+  <span class="kw">static</span> <span class="fn">forRoot</span>(flags: <span class="ty">Record</span>&lt;<span class="ty">string</span>, <span class="ty">boolean</span>&gt;): <span class="ty">DynamicModule</span> {
+    <span class="kw">return</span> {
+      module: <span class="ty">FeatureFlagsModule</span>,  <span class="cm">// ← referencia a própria classe</span>
+      providers: [
+        {
+          provide: FEATURE_FLAGS,      <span class="cm">// ← token customizado (string)</span>
+          useValue: flags,             <span class="cm">// ← valor passado em tempo de execução</span>
+        }
+      ],
+      <span class="cm">// Não precisa re-declarar FeatureFlagsService aqui</span>
+      <span class="cm">// porque @Module() acima já o declara — o forRoot() EXTENDE</span>
+    };
+  }
+}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">feature-flags/feature-flags.service.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Inject, Injectable } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { FEATURE_FLAGS } <span class="kw">from</span> <span class="str">'./feature-flags.constants'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">FeatureFlagsService</span> {
+
+  <span class="kw">constructor</span>(
+    <span class="cm">// @Inject() com token string para injetar o valor passado no forRoot()</span>
+    <span class="dec">@Inject</span>(FEATURE_FLAGS) <span class="kw">private readonly</span> flags: <span class="ty">Record</span>&lt;<span class="ty">string</span>, <span class="ty">boolean</span>&gt;,
+  ) {}
+
+  <span class="fn">isEnabled</span>(flag: <span class="ty">string</span>): <span class="ty">boolean</span> {
+    <span class="kw">return</span> this.flags[flag] ?? <span class="kw">false</span>;
+    <span class="cm">// ?? false → se a flag não existir, retorna false (desabilitado)</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts — usando o Dynamic Module</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { <span class="ty">FeatureFlagsModule</span> } <span class="kw">from</span> <span class="str">'./feature-flags/feature-flags.module'</span>;
+
+<span class="dec">@Module</span>({
+  imports: [
+    <span class="cm">// Chama forRoot() passando as configurações</span>
+    <span class="ty">FeatureFlagsModule</span>.<span class="fn">forRoot</span>({
+      newCheckout:   <span class="kw">true</span>,
+      betaDashboard: <span class="kw">false</span>,
+      darkMode:      <span class="kw">true</span>,
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔄 forRoot() vs forFeature()</div>
+    <p>Por convenção no ecossistema NestJS:<br><br>
+    <strong>forRoot()</strong> — configura o módulo uma vez, no nível raiz. Ex: conexão com banco.<br>
+    <strong>forFeature()</strong> — configura partes específicas por feature module. Ex: TypeORM usa <code>TypeOrmModule.forFeature([CatEntity])</code> para registrar entidades individualmente em cada módulo.<br><br>
+    Você verá muito esse padrão ao usar TypeORM, Mongoose, ConfigModule e outros módulos da comunidade NestJS.</p>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">♻️ Compartilhando um Dynamic Module configurado</div>
+    <p>Se múltiplos módulos precisam do mesmo <code>FeatureFlagsService</code> já configurado, configure uma vez e re-exporte:</p>
+    <div class="cb" style="margin-top:12px;">
+      <div class="ch"><span class="cf">core/core.module.ts</span><span class="cl">TypeScript</span></div>
+      <pre><code><span class="dec">@Module</span>({
+  imports: [<span class="ty">FeatureFlagsModule</span>.<span class="fn">forRoot</span>({ newCheckout: <span class="kw">true</span> })],
+  exports: [<span class="ty">FeatureFlagsModule</span>], <span class="cm">// ← re-exporta o módulo (sem forRoot!)</span>
+})
+<span class="kw">export class</span> <span class="ty">CoreModule</span> {}
+<span class="cm">// Qualquer módulo que importar CoreModule herda o FeatureFlagsService configurado</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>Estrutura Real de Projeto</h2></div>
+
+  <p>Veja como fica um projeto NestJS real com múltiplos feature modules, um shared module e módulos dinâmicos:</p>
+
+  <div class="folder-tree">
+    <span class="ft-dir">src/</span><br>
+    <span class="ft-dir">├── app.module.ts</span><span style="color:var(--purple);font-size:11px;"> ← Root — só imports</span><br>
+    <span class="ft-dir">├── main.ts</span><br>
+    <br>
+    <span class="ft-dir">├── cats/</span><span style="color:var(--blue);font-size:11px;"> ← Feature Module</span><br>
+    <span class="ft-file">│   ├── cats.controller.ts</span><br>
+    <span class="ft-file">│   ├── cats.service.ts</span><br>
+    <span class="ft-hi">│   └── cats.module.ts</span><br>
+    <br>
+    <span class="ft-dir">├── dogs/</span><span style="color:var(--green);font-size:11px;"> ← Feature Module</span><br>
+    <span class="ft-file">│   ├── dogs.controller.ts</span><br>
+    <span class="ft-file">│   ├── dogs.service.ts</span><br>
+    <span class="ft-hi">│   └── dogs.module.ts</span><br>
+    <br>
+    <span class="ft-dir">├── auth/</span><span style="color:var(--orange);font-size:11px;"> ← Feature Module (Shared)</span><br>
+    <span class="ft-file">│   ├── auth.service.ts</span><br>
+    <span class="ft-hi">│   └── auth.module.ts</span><span style="color:var(--orange);font-size:11px;"> ← exports: [AuthService]</span><br>
+    <br>
+    <span class="ft-dir">├── database/</span><span style="color:var(--yellow);font-size:11px;"> ← @Global() Module</span><br>
+    <span class="ft-file">│   ├── database.service.ts</span><br>
+    <span class="ft-hi">│   └── database.module.ts</span><span style="color:var(--yellow);font-size:11px;"> ← @Global()</span><br>
+    <br>
+    <span class="ft-dir">└── feature-flags/</span><span style="color:var(--teal);font-size:11px;"> ← Dynamic Module</span><br>
+    <span class="ft-file">    ├── feature-flags.service.ts</span><br>
+    <span class="ft-hi">    └── feature-flags.module.ts</span><span style="color:var(--teal);font-size:11px;"> ← forRoot()</span>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts — visão geral de um projeto real</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Module</span>({
+  imports: [
+    <span class="cm">// Módulo global (banco) — registrado uma vez aqui</span>
+    <span class="ty">DatabaseModule</span>,
+
+    <span class="cm">// Módulo dinâmico — configurado com opções em runtime</span>
+    <span class="ty">FeatureFlagsModule</span>.<span class="fn">forRoot</span>({ newCheckout: <span class="kw">true</span> }),
+
+    <span class="cm">// Feature modules — cada um cuida do seu domínio</span>
+    <span class="ty">CatsModule</span>,
+    <span class="ty">DogsModule</span>,
+    <span class="ty">AuthModule</span>,
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}
+<span class="cm">// AppModule limpo: não lista nenhum controller ou service diretamente</span></code></pre>
+  </div>
+
+  <hr>
+
+  <div class="box purple">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Modules</div>
+    <p>
+      <strong>@Module()</strong> → agrupa controllers, providers, imports e exports<br>
+      <strong>controllers</strong> → instanciados pelo Nest, registram rotas HTTP<br>
+      <strong>providers</strong> → injetáveis dentro do módulo<br>
+      <strong>imports</strong> → traz providers de outros módulos para usar aqui<br>
+      <strong>exports</strong> → define a API pública do módulo para outros usarem<br>
+      <strong>Encapsulamento</strong> → providers privados por padrão, só público se em exports<br>
+      <strong>Feature Module</strong> → um módulo por domínio (Cats, Dogs, Auth…)<br>
+      <strong>Shared Module</strong> → exporta providers para serem reutilizados por múltiplos módulos<br>
+      <strong>Re-export</strong> → módulo agrega e redistribui outros módulos<br>
+      <strong>@Global()</strong> → disponível em toda a app sem importar explicitamente<br>
+      <strong>Dynamic Module</strong> → configurado em runtime via <code>forRoot(options)</code>
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Domine os Módulos</h2>
+  <p>6 perguntas para consolidar o que você aprendeu. Boa sorte!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. Qual propriedade do <code>@Module()</code> você usa para disponibilizar um provider deste módulo para outros módulos que o importarem?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> imports</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> providers</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> exports</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> controllers</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. O <code>DogsModule</code> importa o <code>CatsModule</code>, que tem <code>CatsService</code> em seus <code>providers</code> mas NÃO em <code>exports</code>. O que acontece se <code>DogsService</code> tentar injetar <code>CatsService</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> Funciona normalmente — importar o módulo já dá acesso a todos os seus providers</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> Funciona, mas cria uma instância separada de CatsService</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> Falha — CatsService está encapsulado e não está disponível para DogsModule</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> Funciona somente se CatsService for singleton</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. Qual é a diferença entre registrar <code>CatsService</code> diretamente em vários módulos versus compartilhá-lo via <code>CatsModule</code> com <code>exports</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> Nenhuma — as duas abordagens produzem exatamente o mesmo resultado</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> Registrar diretamente em cada módulo cria múltiplas instâncias separadas; compartilhar via exports mantém uma única instância singleton</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> Registrar diretamente é mais eficiente em memória</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> Só é possível compartilhar via exports quando o módulo é global</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. O que o <code>@Global()</code> faz e qual é a principal desvantagem de usar em excesso?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> Faz o módulo ser carregado antes de todos os outros; desvantagem: aumenta o tempo de boot</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Torna os providers do módulo disponíveis em toda a aplicação sem importar explicitamente; desvantagem: oculta dependências e cria acoplamento invisível</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Faz o módulo ser um singleton; desvantagem: não permite múltiplas instâncias</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> Expõe todos os providers ao cliente HTTP; desvantagem: cria vulnerabilidade de segurança</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Você quer criar um <code>LoggerModule</code> configurável onde cada módulo passa seu contexto: <code>LoggerModule.forFeature('CatsModule')</code>. Qual padrão você está usando?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Shared Module</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> Global Module com @Global()</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> Dynamic Module com método estático forFeature()</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Re-export de módulo</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Você tem um <code>CoreModule</code> que faz <code>imports: [CommonModule]</code> e <code>exports: [CommonModule]</code>. O que acontece quando <code>FeatureModule</code> importa apenas <code>CoreModule</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> FeatureModule só tem acesso aos providers diretos de CoreModule, não de CommonModule</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Dá erro — não é permitido exportar módulos, somente providers</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> FeatureModule ganha acesso a tudo que CommonModule exporta, via re-exportação do CoreModule</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> FeatureModule precisa também importar CommonModule diretamente para ter acesso</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const answers={1:'c',2:'c',3:'b',4:'b',5:'c',6:'c'};
+const feedbacks={
+  1:{ok:'✅ Correto! A propriedade exports define a API pública do módulo — tudo que outros módulos podem usar quando importarem este.',err:'❌ A propriedade exports é quem torna um provider visível para outros módulos. providers declara o que existe internamente, imports traz de outros módulos.'},
+  2:{ok:'✅ Exato! O encapsulamento do NestJS garante que providers não listados em exports ficam privados ao módulo. Importar o módulo sem exports adequados não dá acesso aos providers internos.',err:'❌ Por padrão, providers são privados ao módulo. Mesmo importando CatsModule, sem exports: [CatsService] o DogsModule não consegue injetar CatsService — o Nest lança um erro na inicialização.'},
+  3:{ok:'✅ Perfeito! Registrar diretamente em cada módulo cria instâncias independentes, podendo gerar estado inconsistente e consumo duplicado de memória. Compartilhar via exports garante a única instância singleton.',err:'❌ A diferença é crítica: registrar CatsService em múltiplos providers: [] cria instâncias separadas para cada módulo. Compartilhar via exports: [CatsService] em CatsModule garante que todos recebem a mesma instância — comportamento consistente e eficiente.'},
+  4:{ok:'✅ Correto! @Global() elimina a necessidade de imports explícito, mas torna as dependências invisíveis. O array imports serve como documentação viva de quem depende de quê — perdê-lo dificulta manutenção.',err:'❌ @Global() torna os providers disponíveis em toda a aplicação sem importação explícita. A desvantagem é que o array imports é uma forma de documentação de dependências — com @Global() isso some, tornando o código mais difícil de entender e manter.'},
+  5:{ok:'✅ Certo! forFeature() é a convenção para Dynamic Modules que são configurados por feature module — como TypeOrmModule.forFeature([Entity]) que registra entidades específicas por módulo.',err:'❌ O padrão de método estático que aceita configuração e retorna DynamicModule é justamente Dynamic Module. Por convenção, forRoot() configura globalmente e forFeature() configura por feature module.'},
+  6:{ok:'✅ Perfeito! Isso é re-export de módulo. CoreModule age como um "distribuidor" — ele importa CommonModule e o re-exporta, então qualquer módulo que importar CoreModule também herda os exports de CommonModule.',err:'❌ Quando um módulo exporta outro módulo (re-export), quem importa o primeiro ganha acesso a tudo que o segundo exporta. FeatureModule importando CoreModule (que re-exporta CommonModule) tem acesso completo aos exports de CommonModule.'}
+};
+
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===6)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 6`;
+  const msgs=['Revise as seções de Encapsulamento e Shared Modules — conceitos fundamentais!','Bom começo! Foque em imports/exports e em quando usar @Global().','Na metade! Revise re-export e Dynamic Modules.','Quase lá! Um detalhe aqui e ali sobre encapsulamento e @Global().','Muito bom! Só um conceito escapou — releia a seção correspondente.','Impressionante! Quase perfeito, um detalhe técnico só.','🎉 Perfeito! Você dominou Modules no NestJS. Middleware é o próximo!'];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

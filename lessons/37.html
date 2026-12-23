@@ -1,0 +1,1095 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS CSRF Protection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens — dourado: escudo, autenticidade, proteção de identidade ── */
+:root {
+  --bg:     #140f00;
+  --bg2:    #1c1500;
+  --bg3:    #2d2200;
+  --border: #5c4400;
+  --muted:  #a37100;
+  --fg:     #fffbeb;
+  --fg2:    #fde68a;
+  --accent: #fcd34d;
+  --accent2:#fbbf24;
+  --green:  #4ade80;
+  --amber:  #fcd34d;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --teal:   #2dd4bf;
+  --rose:   #f472b6;
+  --sky:    #38bdf8;
+  --orange: #fb923c;
+  --coral:  #f87171;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fffbeb;
+    --bg2:    #ffffff;
+    --bg3:    #fef3c7;
+    --border: #fde68a;
+    --muted:  #92400e;
+    --fg:     #451a03;
+    --fg2:    #78350f;
+    --accent: #b45309;
+    --accent2:#92400e;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --teal:   #0d9488;
+    --rose:   #db2777;
+    --sky:    #0284c7;
+    --orange: #ea580c;
+    --coral:  #dc2626;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fffbeb;
+  --bg2:    #ffffff;
+  --bg3:    #fef3c7;
+  --border: #fde68a;
+  --muted:  #92400e;
+  --fg:     #451a03;
+  --fg2:    #78350f;
+  --accent: #b45309;
+  --accent2:#92400e;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --teal:   #0d9488;
+  --rose:   #db2777;
+  --sky:    #0284c7;
+  --orange: #ea580c;
+  --coral:  #dc2626;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem,4vw,2.2rem); font-weight:700; line-height:1.2; text-wrap:balance; }
+h2 { font-size: clamp(1.1rem,2.5vw,1.45rem); font-weight:700; line-height:1.25; text-wrap:balance; margin-bottom:.5rem; }
+h3 { font-size:1rem; font-weight:600; margin-bottom:.35rem; }
+p  { color:var(--fg2); margin-bottom:.9rem; }
+p:last-child { margin-bottom:0; }
+a  { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+strong { color:var(--fg); font-weight:600; }
+code {
+  font-family:'JetBrains Mono',monospace; font-size:.82em;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:4px; padding:.1em .36em; color:var(--accent);
+}
+
+.theme-toggle {
+  position:fixed; top:20px; right:20px;
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:99px; padding:6px 14px;
+  font-size:.75rem; font-weight:500; color:var(--fg2);
+  cursor:pointer; z-index:100; transition:color .15s, border-color .15s;
+}
+.theme-toggle:hover { color:var(--fg); border-color:var(--muted); }
+
+.header { padding:48px 0 40px; border-bottom:1px solid var(--border); margin-bottom:40px; }
+.series-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:99px; padding:4px 14px; margin-bottom:20px;
+}
+.header-sub { color:var(--fg2); font-size:1.05rem; margin-top:12px; max-width:58ch; }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:6px; margin-top:28px; align-items:center; }
+.breadcrumb a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:4px 10px; border-radius:99px; border:1px solid var(--border);
+  transition:color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color:var(--fg2); border-color:var(--muted); }
+.breadcrumb a.active { color:var(--accent); border-color:var(--accent); }
+.breadcrumb span { color:var(--border); font-size:.8rem; }
+
+nav {
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:50;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px 0; margin-inline:-16px; padding-inline:16px;
+  margin-bottom:40px; overflow-x:auto; scrollbar-width:none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-inner { display:flex; gap:4px; white-space:nowrap; }
+nav a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:5px 12px; border-radius:6px; transition:background .15s, color .15s;
+}
+nav a:hover { background:var(--bg3); color:var(--fg2); }
+nav a.active { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+
+section { margin-bottom:56px; scroll-margin-top:64px; }
+.section-num { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+
+.code-block { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.2rem 0; }
+.code-header { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg3); }
+.code-lang  { font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.code-label { font-size:.68rem; font-weight:600; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:4px; padding:2px 8px; }
+pre { padding:16px 18px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:.82rem; line-height:1.65; color:var(--fg); tab-size:2; }
+pre code { background:none; border:none; padding:0; color:inherit; font-size:inherit; }
+.kw   { color:#fcd34d; }
+.fn   { color:#60a5fa; }
+.str  { color:#86efac; }
+.cm   { color:#4b5563; font-style:italic; }
+.dec  { color:#fb923c; }
+.tp   { color:var(--teal); }
+.prop { color:#bae6fd; }
+.bool { color:#c084fc; }
+.num  { color:#86efac; }
+.env  { color:#fca5a5; }
+
+.callout { border-radius:10px; padding:14px 18px; margin:1.2rem 0; display:flex; gap:12px; align-items:flex-start; }
+.callout-icon { font-size:1.05rem; flex-shrink:0; margin-top:1px; }
+.callout-body { flex:1; min-width:0; }
+.callout-body p { margin-bottom:0; font-size:.9rem; }
+.callout.info   { background:color-mix(in srgb,var(--accent) 10%,transparent); border:1px solid color-mix(in srgb,var(--accent) 22%,transparent); }
+.callout.tip    { background:color-mix(in srgb,var(--green)  10%,transparent); border:1px solid color-mix(in srgb,var(--green)  22%,transparent); }
+.callout.warn   { background:color-mix(in srgb,var(--orange) 10%,transparent); border:1px solid color-mix(in srgb,var(--orange) 22%,transparent); }
+.callout.danger { background:color-mix(in srgb,var(--coral)  10%,transparent); border:1px solid color-mix(in srgb,var(--coral)  22%,transparent); }
+.callout.info   .callout-icon { color:var(--accent); }
+.callout.tip    .callout-icon { color:var(--green); }
+.callout.warn   .callout-icon { color:var(--orange); }
+.callout.danger .callout-icon { color:var(--coral); }
+
+/* flow diagram */
+.flow { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:24px 20px; margin:1.4rem 0; }
+.flow-title { font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
+.flow-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+.flow-row:last-child { margin-bottom:0; }
+.flow-box { border-radius:7px; padding:7px 14px; font-family:'JetBrains Mono',monospace; font-size:.78rem; font-weight:600; white-space:nowrap; }
+.fb-a { background:color-mix(in srgb,var(--accent) 14%,transparent); border:1px solid var(--accent); color:var(--accent); }
+.fb-b { background:color-mix(in srgb,var(--violet) 14%,transparent); border:1px solid var(--violet); color:var(--violet); }
+.fb-c { background:color-mix(in srgb,var(--teal)   14%,transparent); border:1px solid var(--teal);   color:var(--teal); }
+.fb-d { background:color-mix(in srgb,var(--green)  14%,transparent); border:1px solid var(--green);  color:var(--green); }
+.fb-e { background:color-mix(in srgb,var(--coral)  14%,transparent); border:1px solid var(--coral);  color:var(--coral); }
+.fb-f { background:color-mix(in srgb,var(--orange) 14%,transparent); border:1px solid var(--orange); color:var(--orange); }
+.flow-arrow { color:var(--muted); font-size:1rem; flex-shrink:0; }
+.flow-desc  { font-size:.78rem; color:var(--fg2); flex:1; min-width:160px; }
+
+/* algo steps */
+.algo { background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin:1.4rem 0; }
+.algo-title { padding:12px 16px; border-bottom:1px solid var(--border); background:var(--bg3); font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.algo-step { display:grid; grid-template-columns:40px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.algo-step:last-child { border-bottom:none; }
+.algo-num { padding:11px 12px; font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:700; color:var(--accent); text-align:center; }
+.algo-body { padding:11px 14px 11px 0; font-size:.85rem; }
+.algo-body code { font-size:.8rem; }
+.algo-verdict { display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; border-radius:4px; padding:2px 7px; margin-left:6px; vertical-align:middle; }
+.vd-ok   { background:color-mix(in srgb,var(--green) 15%,transparent); color:var(--green); border:1px solid color-mix(in srgb,var(--green) 30%,transparent); }
+.vd-block { background:color-mix(in srgb,var(--coral) 15%,transparent); color:var(--coral); border:1px solid color-mix(in srgb,var(--coral) 30%,transparent); }
+.vd-check { background:color-mix(in srgb,var(--orange) 15%,transparent); color:var(--orange); border:1px solid color-mix(in srgb,var(--orange) 30%,transparent); }
+
+/* options table */
+.opt-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.ot-head { display:grid; grid-template-columns:200px 120px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.ot-head span { padding:8px 14px; font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.ot-row { display:grid; grid-template-columns:200px 120px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.ot-row:last-child { border-bottom:none; }
+.ot-row > * { padding:9px 14px; font-size:.8rem; }
+.ot-name { font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:.74rem; font-weight:600; }
+.ot-type { color:var(--violet); font-size:.74rem; }
+.ot-desc { color:var(--fg2); }
+@media (max-width:640px) { .ot-head { display:none; } .ot-row { grid-template-columns:1fr; } }
+
+/* card grid */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:1.4rem 0; }
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.card-title { font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; color:var(--accent); margin-bottom:4px; }
+.card-sub   { font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.card-desc  { font-size:.82rem; color:var(--fg2); }
+
+/* tabs */
+.tabs { margin:1.4rem 0; }
+.tab-buttons { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:0; flex-wrap:wrap; }
+.tab-btn {
+  font-size:.75rem; font-weight:600; letter-spacing:.05em;
+  color:var(--muted); background:none; border:none; border-bottom:2px solid transparent;
+  padding:8px 14px; cursor:pointer; margin-bottom:-1px; transition:color .15s, border-color .15s;
+}
+.tab-btn:hover { color:var(--fg2); }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* compare table */
+.cmp-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.cmp-head { display:grid; grid-template-columns:180px 1fr 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.cmp-head span { padding:8px 14px; font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.cmp-head .col-native { color:var(--accent); }
+.cmp-head .col-token  { color:var(--violet); }
+.cmp-row { display:grid; grid-template-columns:180px 1fr 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.cmp-row:last-child { border-bottom:none; }
+.cmp-row > * { padding:9px 14px; font-size:.8rem; }
+.cmp-label { color:var(--fg2); font-weight:600; }
+.cmp-native { color:var(--accent); }
+.cmp-token  { color:var(--violet); }
+@media (max-width:600px) { .cmp-head { display:none; } .cmp-row { grid-template-columns:1fr; } }
+
+/* quiz */
+.quiz-section { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 24px; margin-top:24px; }
+.quiz-title { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+.quiz-sub   { font-size:.85rem; color:var(--fg2); margin-bottom:24px; }
+.quiz-q     { margin-bottom:24px; }
+.quiz-q-text { font-size:.92rem; font-weight:600; color:var(--fg); margin-bottom:10px; line-height:1.45; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; font-size:.85rem; color:var(--fg2);
+  cursor:pointer; text-align:left; width:100%; line-height:1.4;
+  transition:border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color:var(--accent); color:var(--fg); }
+.quiz-opt.correct { border-color:var(--green); background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--fg); }
+.quiz-opt.wrong   { border-color:var(--coral); background:color-mix(in srgb,var(--coral) 10%,transparent); }
+.quiz-feedback { font-size:.8rem; margin-top:8px; padding:8px 12px; border-radius:6px; display:none; }
+.quiz-feedback.show { display:block; }
+.quiz-feedback.ok   { background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--green); }
+.quiz-feedback.fail { background:color-mix(in srgb,var(--coral) 10%,transparent); color:var(--coral); }
+.quiz-score { display:none; text-align:center; padding:20px; border-top:1px solid var(--border); margin-top:16px; }
+.quiz-score.show { display:block; }
+.quiz-score-num { font-size:2.5rem; font-weight:700; color:var(--accent); }
+.quiz-score-label { color:var(--fg2); font-size:.9rem; margin-top:4px; }
+.quiz-restart { margin-top:16px; background:var(--accent); color:#140f00; border:none; border-radius:8px; padding:10px 24px; font-size:.85rem; font-weight:700; cursor:pointer; transition:opacity .15s; }
+.quiz-restart:hover { opacity:.85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>🛡️</span> NestJS Security · Aula 36</div>
+  <h1>CSRF Protection</h1>
+  <p class="header-sub">
+    Como proteger sua API NestJS contra Cross-Site Request Forgery — via
+    <code>enableCsrfProtection()</code> nativo (Fetch Metadata, sem token), origens confiáveis,
+    exclusão de rotas, e quando usar abordagem baseada em token.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Helmet</a><span>›</span>
+    <a href="#">CORS</a><span>›</span>
+    <a href="#" class="active">CSRF</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#conceitos">Conceitos</a>
+    <a href="#ataque">O Ataque</a>
+    <a href="#setup">Setup</a>
+    <a href="#algoritmo">Algoritmo</a>
+    <a href="#opcoes">Opções</a>
+    <a href="#exclusao">Exclusão</a>
+    <a href="#token">Abordagem Token</a>
+    <a href="#limitacoes">Limitações</a>
+    <a href="#producao">Produção</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. CONCEITOS -->
+<section id="conceitos">
+  <div class="section-num">01 — Conceitos</div>
+  <h2>O que é CSRF e como a proteção funciona</h2>
+  <p>
+    <strong>Cross-Site Request Forgery</strong> (CSRF ou XSRF) é um ataque em que um site malicioso
+    induz o browser do usuário autenticado a enviar requisições indesejadas à sua API. Como o browser
+    anexa automaticamente os cookies de sessão, o servidor trata a requisição como legítima.
+  </p>
+  <p>
+    A proteção nativa do NestJS (desde v12.1) usa <strong>Fetch Metadata</strong> e o header
+    <code>Origin</code> para verificar se cada requisição que altera estado veio de uma origem legítima
+    — sem tokens, sem cookies extras, sem mudança no código cliente.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Fetch Metadata</div>
+      <div class="card-sub">Sec-Fetch-Site</div>
+      <div class="card-desc">Header moderno enviado por browsers HTTPS. Indica a relação entre o site de origem e o destino: <code>same-origin</code>, <code>same-site</code>, <code>cross-site</code> ou <code>none</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Origin Header</div>
+      <div class="card-sub">fallback para browsers sem Sec-Fetch-*</div>
+      <div class="card-desc">Enviado pelo browser em requisições cross-origin. Quando <code>Sec-Fetch-Site</code> não está presente, o middleware compara o host do <code>Origin</code> com o <code>Host</code> da requisição.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sem Token</div>
+      <div class="card-sub">proteção nativa</div>
+      <div class="card-desc">A abordagem nativa não exige geração, armazenamento nem envio de tokens CSRF. Funciona com Express, Fastify e o adaptador Node sem nenhum pacote extra.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Baseado em Algoritmo</div>
+      <div class="card-sub">CrossOriginProtection (Go 1.25)</div>
+      <div class="card-desc">O algoritmo segue a implementação <code>CrossOriginProtection</code> do Go 1.25 — testado em produção em larga escala, com semântica bem definida para cada cenário de header.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. O ATAQUE -->
+<section id="ataque">
+  <div class="section-num">02 — O Ataque</div>
+  <h2>Como um ataque CSRF funciona</h2>
+  <p>
+    Para um ataque CSRF funcionar, três condições precisam ser verdadeiras ao mesmo tempo: o usuário
+    está autenticado (cookie de sessão ativo), o browser envia cookies automaticamente para o domínio
+    alvo, e o servidor não verifica de onde a requisição veio.
+  </p>
+
+  <div class="flow">
+    <div class="flow-title">Anatomia de um ataque CSRF</div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">Usuário</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Faz login em <code>https://banco.com</code>. Browser armazena cookie de sessão <code>session=abc123</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">Site Malicioso</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Usuário visita <code>evil.com</code> (email, link externo). A página contém um form oculto ou JavaScript que dispara <code>POST https://banco.com/transferir</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">Browser</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Envia a requisição para <code>banco.com</code> <strong>com o cookie de sessão</strong> — o browser anexa cookies automaticamente para o domínio de destino.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-f">Servidor sem proteção</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Recebe <code>POST /transferir</code> com cookie válido. Sem verificar a origem, executa a transferência como se fosse o usuário.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">Servidor com enableCsrfProtection()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Verifica <code>Sec-Fetch-Site: cross-site</code> → rejeita com <code>403 Forbidden</code> antes mesmo de chegar ao handler.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>CSRF só funciona via browser.</strong> Curl, Postman, apps móveis e backends não enviam cookies de sessão automaticamente para outros domínios — são imunes a CSRF por design. O ataque explora especificamente o comportamento do browser de annexar cookies por domínio, independente da origem do JavaScript.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. SETUP -->
+<section id="setup">
+  <div class="section-num">03 — Setup</div>
+  <h2>Habilitando a proteção CSRF</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — setup mínimo</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Sem opções → proteção padrão com Fetch Metadata + Origin
+  // Funciona igual em Express, Fastify e Node adapter
+  // Sem npm install — disponível desde NestJS v12.1</span>
+  <span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>();
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — com Security Headers (ordem não importa entre os dois)</span></div>
+    <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// useSecurityHeaders() e enableCsrfProtection() podem ser chamados
+  // em qualquer ordem entre si — os headers são sempre escritos antes
+  // da verificação CSRF. Ambos devem vir antes de listen()/init().</span>
+  <span class="prop">app</span>.<span class="fn">useSecurityHeaders</span>();
+  <span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>();
+
+  <span class="prop">app</span>.<span class="fn">enableCors</span>({ <span class="prop">origin</span>: <span class="str">'https://app.example.com'</span>, <span class="prop">credentials</span>: <span class="bool">true</span> });
+  <span class="prop">app</span>.<span class="fn">useGlobalPipes</span>(<span class="kw">new</span> <span class="tp">ValidationPipe</span>({ <span class="prop">whitelist</span>: <span class="bool">true</span> }));
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Chame antes de <code>app.listen()</code> ou <code>app.init()</code>.</strong> Chamar depois — ou duas vezes — lança um erro. Middlewares registrados com <code>app.use()</code> <em>antes</em> de <code>enableCsrfProtection()</code> rodam antes da verificação e podem encerrar respostas sem proteção CSRF. Por isso, chame logo após <code>NestFactory.create()</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. ALGORITMO -->
+<section id="algoritmo">
+  <div class="section-num">04 — Algoritmo de Verificação</div>
+  <h2>Ordem exata de checagem de cada requisição</h2>
+  <p>
+    O algoritmo segue o <code>CrossOriginProtection</code> do Go 1.25. Cada requisição que não seja
+    <code>GET</code>, <code>HEAD</code> ou <code>OPTIONS</code> passa pelas etapas abaixo em ordem.
+    A primeira correspondência decide o resultado.
+  </p>
+
+  <div class="algo">
+    <div class="algo-title">Algoritmo CrossOriginProtection — executado a cada requisição</div>
+    <div class="algo-step">
+      <div class="algo-num">1</div>
+      <div class="algo-body">Método é <code>GET</code>, <code>HEAD</code> ou <code>OPTIONS</code>? <span class="algo-verdict vd-ok">Permitido</span> — esses métodos nunca são verificados.</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">2</div>
+      <div class="algo-body">A rota está na lista <code>exclude</code>? <span class="algo-verdict vd-ok">Permitido</span> — consultado apenas para requisições que seriam rejeitadas.</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">3</div>
+      <div class="algo-body">Tem <code>Sec-Fetch-Site: same-origin</code> ou <code>Sec-Fetch-Site: none</code>? <span class="algo-verdict vd-ok">Permitido</span> — mesma origem ou sem contexto de navegação (ex.: direto na barra de endereços).</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">4</div>
+      <div class="algo-body">Tem <code>Sec-Fetch-Site</code> com qualquer outro valor (<code>cross-site</code>, <code>same-site</code>)? <span class="algo-verdict vd-block">Rejeitado (403)</span> — origem diferente detectada. Vai para etapa 5 antes de rejeitar.</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">5</div>
+      <div class="algo-body">A origem está em <code>trustedOrigins</code>? <span class="algo-verdict vd-ok">Permitido</span> — mesmo sendo cross-site, está explicitamente autorizada.</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">6</div>
+      <div class="algo-body">Sem <code>Sec-Fetch-Site</code> e sem <code>Origin</code>? <span class="algo-verdict vd-ok">Permitido</span> — considerado cliente não-browser (curl, app mobile, CLI).</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">7</div>
+      <div class="algo-body">Host do <code>Origin</code> coincide com o <code>Host</code> da requisição (case-insensitive, sem porta padrão)? <span class="algo-verdict vd-ok">Permitido</span> — mesma origem via fallback.</div>
+    </div>
+    <div class="algo-step">
+      <div class="algo-num">8</div>
+      <div class="algo-body">Nenhuma das condições anteriores? <span class="algo-verdict vd-block">Rejeitado (403)</span> — <code>ForbiddenException</code> — passa pelos filtros de exceção globais.</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Requisições rejeitadas viram <code>ForbiddenException</code></strong> e passam pelos filtros de exceção globais. O cliente recebe <code>403 Forbidden</code>. Como a checagem ocorre antes do roteamento, guards, interceptors e pipes de controller não executam nessas requisições bloqueadas.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong><code>same-site</code> é rejeitado!</strong> Browsers enviam <code>Sec-Fetch-Site: same-site</code> quando o esquema ou subdomínio diferem — ex.: requisição de <code>https://app.example.com</code> para <code>https://api.example.com</code>. Isso não é a mesma origem. Adicione <code>https://app.example.com</code> em <code>trustedOrigins</code> para permitir.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. OPÇÕES -->
+<section id="opcoes">
+  <div class="section-num">05 — Opções</div>
+  <h2>Configurando <code>enableCsrfProtection()</code></h2>
+
+  <div class="opt-table">
+    <div class="ot-head"><span>Opção</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="ot-row">
+      <div class="ot-name">trustedOrigins</div>
+      <div class="ot-type">string[]</div>
+      <div class="ot-desc">Origens cross-site explicitamente autorizadas. Formato: <code>scheme://host[:port]</code>. Sem caminho, query, wildcards ou credenciais. Normalizadas em minúsculas, porta padrão removida. Comparação exata com o header <code>Origin</code>. Entrada inválida lança erro no startup.</div>
+    </div>
+    <div class="ot-row">
+      <div class="ot-name">exclude</div>
+      <div class="ot-type">RouteInfo[] | função</div>
+      <div class="ot-desc">Rotas que ignoram a verificação. Aceita lista de objetos <code>{ path, method, version? }</code> ou predicado <code>(req) => boolean</code>. Consultado apenas para requisições que seriam rejeitadas. Caminhos declarados sem o global prefix.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Configuração com trustedOrigins</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>({
+    <span class="cm">// Origens cross-site explicitamente autorizadas
+    // CORS não adiciona origens aqui automaticamente!
+    // Se o frontend de outro domínio envia requisições com credentials,
+    // adicione-o também aqui.</span>
+    <span class="prop">trustedOrigins</span>: [
+      <span class="str">'https://app.example.com'</span>,        <span class="cm">// frontend principal</span>
+      <span class="str">'https://admin.example.com'</span>,       <span class="cm">// painel admin</span>
+      <span class="str">'https://Example.com:443'</span>,          <span class="cm">// normalizado → https://example.com</span>
+    ],
+  });
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>CORS e CSRF são independentes.</strong> Origens liberadas pelo <code>enableCors()</code> <em>não</em> são automaticamente confiáveis para o CSRF. Se um frontend de outra origem faz requisições autenticadas (com cookies), adicione-o explicitamente em <code>trustedOrigins</code>. São duas listas separadas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. EXCLUSÃO DE ROTAS -->
+<section id="exclusao">
+  <div class="section-num">06 — Exclusão de Rotas</div>
+  <h2>Permitindo origens externas em rotas específicas</h2>
+  <p>
+    Alguns endpoints precisam aceitar requisições de origens externas por design — webhooks de pagamento,
+    callbacks SAML/OAuth, integrações com terceiros. Use <code>exclude</code> para desabilitar a
+    verificação nessas rotas.
+  </p>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-excl-list')">Lista de rotas</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-excl-wildcards')">Wildcards e parâmetros</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-excl-predicate')">Predicado (cuidado)</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-excl-list">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — excluindo rotas por RouteInfo</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">RequestMethod</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Define prefix ANTES — enableCsrfProtection usa o prefix para montar os caminhos</span>
+  <span class="prop">app</span>.<span class="fn">setGlobalPrefix</span>(<span class="str">'api'</span>);
+
+  <span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>({
+    <span class="prop">exclude</span>: [
+      <span class="cm">// path sem o prefix — o framework adiciona /api automaticamente</span>
+      { <span class="prop">path</span>: <span class="str">'webhooks/stripe'</span>,     <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+      { <span class="prop">path</span>: <span class="str">'auth/saml/callback'</span>,  <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+      { <span class="prop">path</span>: <span class="str">'auth/oauth/callback'</span>, <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+
+      <span class="cm">// String sem método → aplica a todos os métodos HTTP dessa rota</span>
+      <span class="str">'health'</span>,
+
+      <span class="cm">// Rota versionada — especifique version explicitamente</span>
+      { <span class="prop">path</span>: <span class="str">'users'</span>, <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span>, <span class="prop">version</span>: <span class="str">'2'</span> },
+    ],
+  });
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <p><strong>Matching exato e case-sensitive.</strong> <code>'webhooks/stripe'</code> não corresponde a <code>/webhooks/stripe/</code> (com barra final), <code>WEBHOOKS/STRIPE</code> ou <code>/api/webhooks/stripe</code> (com prefix). Query string é ignorada. Caminhos com <code>//</code>, <code>.</code>, <code>..</code>, <code>;</code>, <code>#</code> ou encoding de <code>./\</code> nunca correspondem — a proteção falha segura.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-excl-wildcards">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Wildcards, parâmetros e barra final opcional</span></div>
+        <pre><code><span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>({
+  <span class="prop">exclude</span>: [
+    <span class="cm">// Parâmetros de rota — funcionam normalmente</span>
+    { <span class="prop">path</span>: <span class="str">'auth/:provider/callback'</span>, <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+
+    <span class="cm">// Wildcard — todos os sub-caminhos de webhooks/</span>
+    { <span class="prop">path</span>: <span class="str">'webhooks/*path'</span>, <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+
+    <span class="cm">// Aceitar barra final OPCIONALMENTE — grupo opcional {/}
+    // 'webhooks/stripe' e 'webhooks/stripe/' são ambos excluídos</span>
+    { <span class="prop">path</span>: <span class="str">'webhooks/stripe{/}'</span>, <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+  ],
+});
+
+<span class="cm">// ATENÇÃO com Fastify e opções caseSensitive/ignoreTrailingSlash:
+// Se o Fastify estiver configurado com caseSensitive: false ou
+// ignoreTrailingSlash: true, as ROTAS são case-insensitive / com barra,
+// mas a exclusão CSRF ainda é case-sensitive e sem barra.
+// Liste variantes explicitamente ou use o grupo {/}.</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-excl-predicate">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Predicado — use com muito cuidado</span></div>
+        <pre><code><span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>({
+  <span class="prop">exclude</span>: (<span class="prop">request</span>) => {
+    <span class="cm">// CUIDADO: predicado recebe a requisição BRUTA
+    // Sem normalização de caminho — vulnerável a path traversal!</span>
+
+    <span class="cm">// PERIGOSO: request.url pode ser '/public/../account'
+    // startsWith('/public/') seria true mas a rota real é /account</span>
+    <span class="cm">// return request.url.startsWith('/public/');  // NÃO FAZER</span>
+
+    <span class="cm">// Se precisar de lógica customizada, seja explícito:</span>
+    <span class="kw">const</span> <span class="prop">allowedPaths</span> = <span class="kw">new</span> <span class="tp">Set</span>([
+      <span class="str">'/api/webhooks/stripe'</span>,
+      <span class="str">'/api/auth/saml/callback'</span>,
+    ]);
+    <span class="kw">return</span> <span class="prop">allowedPaths</span>.<span class="fn">has</span>(<span class="prop">request</span>.<span class="prop">url</span>.<span class="fn">split</span>(<span class="str">'?'</span>)[<span class="num">0</span>]);
+  },
+});</code></pre>
+      </div>
+      <div class="callout danger">
+        <span class="callout-icon">🚨</span>
+        <div class="callout-body">
+          <p><strong>Prefira sempre a lista de <code>RouteInfo</code> ao predicado.</strong> O predicado recebe a requisição bruta sem normalização de caminho — <code>request.url.startsWith('/public/')</code> libera <code>/public/../account</code>. A lista de rotas tem normalização segura embutida que rejeita caminhos não-canônicos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ABORDAGEM TOKEN -->
+<section id="token">
+  <div class="section-num">07 — Abordagem com Token</div>
+  <h2>Quando usar tokens CSRF (e como)</h2>
+  <p>
+    A abordagem nativa via Fetch Metadata não funciona para browsers muito antigos (que não enviam
+    <code>Sec-Fetch-Site</code> nem <code>Origin</code>). Nesses casos, a abordagem baseada em token
+    — onde o servidor gera um segredo e o cliente deve enviá-lo em cada requisição — é necessária.
+  </p>
+
+  <div class="cmp-table">
+    <div class="cmp-head"><span>Característica</span><span class="col-native">Nativo (enableCsrfProtection)</span><span class="col-token">Token (csrf-csrf / @fastify/csrf)</span></div>
+    <div class="cmp-row"><div class="cmp-label">Pacote extra</div><div class="cmp-native">Não</div><div class="cmp-token">Sim (csrf-csrf ou @fastify/csrf-protection)</div></div>
+    <div class="cmp-row"><div class="cmp-label">Mudança no cliente</div><div class="cmp-native">Não</div><div class="cmp-token">Sim — enviar token no header</div></div>
+    <div class="cmp-row"><div class="cmp-label">Browsers antigos</div><div class="cmp-native">Fail-open (sem Sec-Fetch-Site e sem Origin → permite)</div><div class="cmp-token">Protegido</div></div>
+    <div class="cmp-row"><div class="cmp-label">Complexidade</div><div class="cmp-native">Baixa</div><div class="cmp-token">Média — geração, armazenamento, envio de token</div></div>
+    <div class="cmp-row"><div class="cmp-label">Requer sessão/cookie</div><div class="cmp-native">Não</div><div class="cmp-token">Sim (cookie-parser ou sessão)</div></div>
+    <div class="cmp-row"><div class="cmp-label">Plataforma</div><div class="cmp-native">Express, Fastify, Node adapter</div><div class="cmp-token">Específico: csrf-csrf (Express) / @fastify/csrf-protection (Fastify)</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-token-express')">Express (csrf-csrf)</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-token-fastify')">Fastify (@fastify/csrf-protection)</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-token-express">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">Bash</span><span class="code-label">Instalação</span></div>
+        <pre><code>npm i csrf-csrf cookie-parser</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — Express com double-submit cookie pattern</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> <span class="prop">cookieParser</span> <span class="kw">from</span> <span class="str">'cookie-parser'</span>;
+<span class="kw">import</span> { <span class="fn">doubleCsrf</span> } <span class="kw">from</span> <span class="str">'csrf-csrf'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// 1. cookie-parser ANTES do middleware CSRF</span>
+  <span class="prop">app</span>.<span class="fn">use</span>(<span class="fn">cookieParser</span>());
+
+  <span class="cm">// 2. Configurar csrf-csrf</span>
+  <span class="kw">const</span> { <span class="prop">doubleCsrfProtection</span>, <span class="prop">generateToken</span> } = <span class="fn">doubleCsrf</span>({
+    <span class="prop">getSecret</span>: () => <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">CSRF_SECRET</span>,
+    <span class="prop">getSessionIdentifier</span>: (<span class="prop">req</span>) => <span class="prop">req</span>.<span class="prop">cookies</span>.<span class="prop">sessionId</span>,
+    <span class="prop">cookieName</span>: <span class="str">'__Host-psifi.x-csrf-token'</span>,  <span class="cm">// prefixo __Host recomendado</span>
+    <span class="prop">cookieOptions</span>: { <span class="prop">sameSite</span>: <span class="str">'strict'</span>, <span class="prop">secure</span>: <span class="bool">true</span>, <span class="prop">httpOnly</span>: <span class="bool">true</span> },
+  });
+
+  <span class="cm">// 3. Registrar middleware globalmente</span>
+  <span class="prop">app</span>.<span class="fn">use</span>(<span class="prop">doubleCsrfProtection</span>);
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();
+
+<span class="cm">// No controller — endpoint para o cliente obter o token:
+// @Get('csrf-token')
+// getCsrfToken(@Req() req, @Res() res) {
+//   const token = generateToken(req, res);
+//   res.json({ token });
+// }
+//
+// Cliente envia o token no header: 'x-csrf-token': token</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-token-fastify">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">Bash</span><span class="code-label">Instalação</span></div>
+        <pre><code>npm i @fastify/csrf-protection @fastify/cookie</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — Fastify com @fastify/csrf-protection</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">FastifyAdapter</span>, <span class="tp">NestFastifyApplication</span> } <span class="kw">from</span> <span class="str">'@nestjs/platform-fastify'</span>;
+<span class="kw">import</span> <span class="prop">fastifyCookie</span> <span class="kw">from</span> <span class="str">'@fastify/cookie'</span>;
+<span class="kw">import</span> <span class="prop">fastifyCsrf</span> <span class="kw">from</span> <span class="str">'@fastify/csrf-protection'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>&lt;<span class="tp">NestFastifyApplication</span>&gt;(
+    <span class="tp">AppModule</span>,
+    <span class="kw">new</span> <span class="tp">FastifyAdapter</span>(),
+  );
+
+  <span class="cm">// 1. Plugin de cookie ANTES do CSRF — obrigatório</span>
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">register</span>(<span class="prop">fastifyCookie</span>, { <span class="prop">secret</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">COOKIE_SECRET</span> });
+
+  <span class="cm">// 2. Plugin CSRF</span>
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">register</span>(<span class="prop">fastifyCsrf</span>);
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. LIMITAÇÕES -->
+<section id="limitacoes">
+  <div class="section-num">08 — Limitações e Casos Especiais</div>
+  <h2>O que a proteção nativa não cobre</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Browsers antigos</div>
+      <div class="card-sub">sem Sec-Fetch-Site</div>
+      <div class="card-desc">Browsers que não enviam <code>Sec-Fetch-Site</code> nem <code>Origin</code> são permitidos (fail-open). São tratados como não-browser. Se precisar protegê-los, use a abordagem com token.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">WebSocket</div>
+      <div class="card-sub">handshake não verificado</div>
+      <div class="card-desc">Upgrades de WebSocket não passam pela verificação CSRF. Se seus gateways autenticam por cookie, valide o header <code>Origin</code> manualmente no handshake.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Proxy reverso</div>
+      <div class="card-sub">reescrita do Host</div>
+      <div class="card-desc">Se um proxy reescreve o header <code>Host</code> e o browser não envia <code>Sec-Fetch-Site</code>, o Origin não bate com o Host e a requisição é bloqueada. Preserve o <code>Host</code> no proxy ou use <code>trustedOrigins</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">GET/HEAD/OPTIONS</div>
+      <div class="card-sub">nunca verificados</div>
+      <div class="card-desc">Esses métodos são sempre permitidos. <strong>Nunca altere estado</strong> em handlers de GET, HEAD ou OPTIONS — são a superfície de bypass do CSRF por design.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">CORS + CSRF no create()</div>
+      <div class="card-sub">403 sem headers CORS</div>
+      <div class="card-desc">Quando o CORS é registrado via opção <code>cors</code> do <code>NestFactory.create()</code> (depois da proteção), respostas <code>403</code> do CSRF não incluem headers CORS. Use <code>enableCors()</code> separado para evitar.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">HTTP → HTTPS</div>
+      <div class="card-sub">fallback Origin/Host</div>
+      <div class="card-desc">O fallback Origin/Host não valida o esquema: <code>http://example.com</code> → <code>https://example.com</code> passa. O HSTS via <code>useSecurityHeaders()</code> mitiga — browsers não fazem requisições HTTP após HSTS.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. PRODUÇÃO -->
+<section id="producao">
+  <div class="section-num">09 — Produção</div>
+  <h2>Configuração completa e checklist</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — configuração completa de produção</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">RequestMethod</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="kw">const</span> <span class="prop">config</span> = <span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">ConfigService</span>);
+
+  <span class="cm">// Origens confiáveis vindas de variável de ambiente</span>
+  <span class="kw">const</span> <span class="prop">trustedOrigins</span> = <span class="prop">config</span>
+    .<span class="fn">get</span>&lt;<span class="kw">string</span>&gt;(<span class="str">'CSRF_TRUSTED_ORIGINS'</span>, <span class="str">''</span>)
+    .<span class="fn">split</span>(<span class="str">','</span>)
+    .<span class="fn">map</span>(<span class="prop">o</span> => <span class="prop">o</span>.<span class="fn">trim</span>())
+    .<span class="fn">filter</span>(<span class="tp">Boolean</span>);
+
+  <span class="cm">// 1. Security headers sempre primeiro</span>
+  <span class="prop">app</span>.<span class="fn">useSecurityHeaders</span>();
+
+  <span class="cm">// 2. CSRF — pode ser em qualquer ordem com useSecurityHeaders()</span>
+  <span class="prop">app</span>.<span class="fn">enableCsrfProtection</span>({
+    <span class="prop">trustedOrigins</span>,
+    <span class="prop">exclude</span>: [
+      { <span class="prop">path</span>: <span class="str">'webhooks/stripe'</span>,     <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+      { <span class="prop">path</span>: <span class="str">'auth/saml/callback'</span>,  <span class="prop">method</span>: <span class="tp">RequestMethod</span>.<span class="prop">POST</span> },
+    ],
+  });
+
+  <span class="cm">// 3. CORS — separado (não adiciona a trustedOrigins automaticamente!)</span>
+  <span class="prop">app</span>.<span class="fn">enableCors</span>({
+    <span class="prop">origin</span>: <span class="prop">trustedOrigins</span>.<span class="prop">length</span> ? <span class="prop">trustedOrigins</span> : <span class="bool">false</span>,
+    <span class="prop">credentials</span>: <span class="bool">true</span>,
+  });
+
+  <span class="prop">app</span>.<span class="fn">useGlobalPipes</span>(<span class="kw">new</span> <span class="tp">ValidationPipe</span>({ <span class="prop">whitelist</span>: <span class="bool">true</span> }));
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();
+
+<span class="cm">// CHECKLIST DE PRODUÇÃO:
+// ✅ enableCsrfProtection() antes de listen()/init()
+// ✅ useSecurityHeaders() ativo (HSTS mitiga fallback HTTP→HTTPS)
+// ✅ CORS e CSRF configurados com as MESMAS origens (são listas separadas)
+// ✅ trustedOrigins via variável de ambiente — não hardcodadas
+// ✅ Excluídas apenas rotas que realmente precisam (webhooks, SAML, OAuth)
+// ✅ Listas de exclusão em vez de predicados (prevenção de path traversal)
+// ✅ GET/HEAD/OPTIONS não alteram estado
+// ✅ Proxy configurado para preservar o header Host
+// ✅ WebSocket com validação manual de Origin no handshake (se usa cookies)</span></code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre CSRF Protection e suas armadilhas no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">CSRF Protection Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. O que diferencia fundamentalmente a proteção nativa via <code>enableCsrfProtection()</code> (Fetch Metadata) de uma abordagem baseada em token CSRF?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">A nativa é mais segura porque usa criptografia; a de token é apenas por obscuridade.</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>A nativa verifica headers que o browser envia automaticamente (Sec-Fetch-Site e Origin) — sem token, sem mudança no cliente, sem cookies extras. A abordagem de token armazena um segredo em cookie/sessão e exige que o cliente busque e reenvie esse token em cada requisição de alteração de estado, exigindo mudanças no frontend e um pacote específico da plataforma.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">São equivalentes em segurança; a nativa apenas não exige instalação de pacote.</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">A abordagem de token funciona em Express e Fastify; a nativa funciona apenas no Express.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Um frontend em <code>https://app.example.com</code> faz POST para <code>https://api.example.com</code> com cookies. O CORS está configurado. Por que o CSRF ainda bloqueia?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O CORS deveria incluir automaticamente a origem em trustedOrigins — parece um bug do NestJS.</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>O browser envia Sec-Fetch-Site: same-site — porque app.example.com e api.example.com têm o mesmo eTLD+1 (example.com) mas subdomínios diferentes. A proteção CSRF rejeita same-site (apenas same-origin e none são permitidos). CORS e CSRF são independentes: origem em enableCors() não adiciona automaticamente a trustedOrigins. Solução: adicionar 'https://app.example.com' em trustedOrigins.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Porque subdomínios são sempre cross-site — a requisição seria bloqueada pelo browser antes de chegar.</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O CSRF só funciona se o CORS estiver desabilitado — os dois são incompatíveis.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Um webhook do Stripe envia POST para <code>/api/webhooks/stripe</code>. Sem exclusão, o CSRF bloqueia. Por quê o Stripe não é afetado pela proteção ao contrário de um browser malicioso?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O Stripe envia um token CSRF especial no header Authorization que o NestJS reconhece.</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>O Stripe é um servidor, não um browser. Servidores não enviam Sec-Fetch-Site nem Origin de forma que o algoritmo reconheça como cross-origin — sem esses headers, o algoritmo (etapa 6) permite a requisição como "não-browser". Mas o problema é que o Stripe PODE enviar um header Origin com sua URL, o que faz o algoritmo comparar com o Host — e eles não batem. A exclusão garante que o webhook do Stripe seja sempre processado independente dos headers enviados.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">O CSRF só bloqueia requisições de browsers — servidores são automaticamente permitidos sem exclusão.</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Porque o Stripe usa HTTPS e a proteção CSRF só se aplica a conexões HTTP.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Um desenvolvedor usa predicado de exclusão: <code>exclude: (req) => req.url.startsWith('/api/public/')</code>. Por que isso é perigoso?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Predicados têm performance pior que listas — mas são igualmente seguros.</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>O predicado recebe a URL bruta sem normalização de caminho. Um atacante pode usar path traversal: '/api/public/../admin/users' começa com '/api/public/', então startsWith() retorna true, mas a requisição real é roteada para /api/admin/users. A lista de RouteInfo tem proteção embutida: caminhos contendo //, ., .., ;, # ou encoding de ./\ nunca correspondem — a proteção falha segura. Use sempre a lista explícita.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Predicados não são aceitos no NestJS — apenas arrays de RouteInfo.</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Nenhum problema — req.url já vem normalizado pelo NestJS antes do predicado.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. O que acontece quando um browser antigo que não envia <code>Sec-Fetch-Site</code> nem <code>Origin</code> faz um POST cross-origin para uma API protegida com <code>enableCsrfProtection()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">É bloqueado — sem os headers de verificação, a proteção nativa assume a pior situação e rejeita.</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>É permitido (fail-open). O algoritmo (etapa 6) considera que sem Sec-Fetch-Site e sem Origin a requisição veio de um cliente não-browser e a permite. Isso é uma limitação consciente da abordagem: browsers muito antigos não são protegidos. Se suporte a browsers legados for necessário, use a abordagem de token (csrf-csrf ou @fastify/csrf-protection).</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">É bloqueado apenas se a rota não estiver na lista de exclusão.</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Depende da configuração — sem trustedOrigins é bloqueado; com trustedOrigins é permitido.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Por que <code>GET</code>, <code>HEAD</code> e <code>OPTIONS</code> nunca são verificados pelo CSRF e o que isso implica para o design da API?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">São métodos seguros por definição — browsers nunca os usam em ataques CSRF.</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Seguem a spec HTTP: GET, HEAD e OPTIONS são métodos "seguros" (não alteram estado por definição). Browsers os enviam em qualquer contexto sem preflight — um ataque CSRF via &lt;img src="..."> ou &lt;form method="GET"> sempre funciona com esses métodos. A implicação é direta: NUNCA implemente operações de alteração de estado (criar, atualizar, deletar) em handlers GET, HEAD ou OPTIONS — eles são o bypass de CSRF por design do protocolo.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">GET/HEAD/OPTIONS não carregam cookies — então não podem ser usados em ataques autenticados.</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">São verificados somente quando a rota está na lista de exclusão — o comportamento padrão é verificar.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Como configurar uma rota excluída com barra final opcional no Fastify que tem <code>ignoreTrailingSlash: true</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Não é necessário configurar nada — ignoreTrailingSlash aplica-se também à exclusão CSRF.</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>ignoreTrailingSlash no Fastify afeta apenas o roteamento de handlers — não a exclusão CSRF, que sempre usa matching exato. Para cobrir ambas as variantes (com e sem barra), use o grupo opcional: { path: 'webhooks/stripe{/}', method: RequestMethod.POST }. Ou liste as duas entradas explicitamente: 'webhooks/stripe' e 'webhooks/stripe/'.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">A opção ignoreTrailingSlash não é compatível com enableCsrfProtection() — é preciso desativá-la.</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Use um predicado que normalize a URL antes de comparar — é a única forma de lidar com isso.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top:12px;color:var(--fg2);font-size:.9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — ambas as abordagens têm embasamento técnico sólido. A diferença é de mecanismo e complexidade.',
+    'Correto! A proteção nativa usa headers que o browser sempre envia automaticamente em contextos cross-origin — Sec-Fetch-Site (Fetch Metadata, browsers modernos) e Origin (fallback). O servidor simplesmente verifica se a origem é confiável com base nesses headers. Zero configuração no cliente. A abordagem de token é o modelo clássico: o servidor gera um segredo por sessão, o cliente busca o token em um endpoint específico e deve reenviá-lo em cada POST/PUT/DELETE. Exige cookie-parser ou sessão, um endpoint de token, e mudanças no código de cada formulário ou chamada fetch do frontend.',
+    'Não — são diferentes em cobertura: a nativa não protege browsers antigos sem Sec-Fetch-Site/Origin; a de token os cobre.',
+    'Não — a nativa funciona com Express, Fastify e Node adapter igualmente. A de token usa pacotes específicos de cada plataforma.',
+  ],
+  q2: [
+    'Não — CORS e CSRF são sistemas independentes. Configurar um não configura o outro.',
+    'Correto! Browsers enviam Sec-Fetch-Site: same-site quando origem e destino têm o mesmo eTLD+1 mas diferem em subdomínio, esquema ou porta. app.example.com e api.example.com são same-site — mesmo domínio pai, subdomínios diferentes. A proteção CSRF só permite same-origin e none; same-site é rejeitado. Adicionar a origem em enableCors() não a adiciona automaticamente em trustedOrigins — são listas completamente separadas. A solução é incluir explicitamente "https://app.example.com" em trustedOrigins.',
+    'Não — subdomínios diferentes são same-site, não cross-site. O browser ainda consegue fazer a requisição — mas o CSRF bloqueia no servidor.',
+    'Não — CORS e CSRF são independentes e compatíveis. Podem ser usados juntos sem conflito.',
+  ],
+  q3: [
+    'Não — o Stripe não envia nenhum token CSRF. A exclusão é a forma correta de lidar com webhooks.',
+    'Correto! A explicação tem duas partes. Primeira: se o Stripe não envia Origin nem Sec-Fetch-Site (caso comum), o algoritmo (etapa 6) assume que é um cliente não-browser e permite. Segunda: se o Stripe envia um header Origin com sua URL (algumas implementações fazem isso), o algoritmo compara o host do Origin com o Host da requisição — eles não batem (stripe.com ≠ sua-api.com) e a requisição é bloqueada. A exclusão da rota é a forma correta: garante que o webhook seja sempre aceito independente dos headers que o Stripe envia, e você valida a assinatura do Stripe separadamente para autenticidade.',
+    'Não — servidores podem enviar Origin e ser bloqueados. A exclusão garante que webhooks nunca sejam bloqueados.',
+    'Não — o CSRF verifica todas as requisições que chegam via HTTPS também.',
+  ],
+  q4: [
+    'Não — predicados têm um problema de segurança fundamental, não apenas de performance.',
+    "Correto! O problema é path traversal. req.url chega exatamente como o cliente enviou — sem normalização. Um cliente pode enviar a URL '/api/public/../admin/delete-user' como literal na requisição HTTP. O startsWith('/api/public/') retorna true (a URL começa com esse prefixo) e o predicado libera a checagem. Mas o Express/Fastify normaliza a URL antes do roteamento: '../admin/delete-user' é resolvido para '/api/admin/delete-user', e o handler de admin é chamado sem proteção CSRF. A lista de RouteInfo tem proteção embutida: caminhos com // . .. ; # ou encoding desses caracteres nunca correspondem — a proteção falha segura, bloqueando a requisição.",
+    'Não — predicados são aceitos, mas não recomendados por razões de segurança.',
+    'Não — req.url NÃO é normalizado antes do predicado. É exatamente o que o cliente enviou.',
+  ],
+  q5: [
+    'Não — a proteção nativa assume o contrário: sem os headers de verificação, assume cliente não-browser e permite.',
+    'Correto! Essa é uma escolha de design consciente e documentada. O algoritmo assume que se a requisição não traz Sec-Fetch-Site nem Origin, ela não veio de um browser (browsers sempre enviam pelo menos um desses em contextos cross-origin modernos). Clientes como curl, Postman, apps móveis e SDKs de servidor geralmente não enviam esses headers — eles não implementam Same-Origin Policy. Para cobrir o cenário de browsers muito antigos (IE em modo compatibilidade, browsers mobile desatualizados), a abordagem de token é a solução adequada. Na prática, se a maioria dos seus usuários usa browsers modernos, a proteção nativa é suficiente.',
+    'Não — a lista de exclusão é consultada apenas para requisições que seriam rejeitadas. Sem os headers, a requisição é permitida sem checar a exclusão.',
+    'Não — trustedOrigins é para origens cross-site explícitas que têm Sec-Fetch-Site. Sem os headers, a lógica é diferente.',
+  ],
+  q6: [
+    "Não — browsers enviam GET em muitos contextos (img src, link href, form GET) e eles carregam cookies. O problema é diferente.",
+    'Correto! A spec HTTP (RFC 9110) define GET, HEAD e OPTIONS como métodos "seguros" — semanticamente não devem causar efeitos colaterais. Um ataque CSRF via &lt;img src="https://banco.com/transferir?para=hacker&valor=1000"> funciona: o browser carrega a imagem e envia os cookies. Exatamente por isso: handlers GET/HEAD/OPTIONS NUNCA devem alterar estado. Essa é uma das regras mais importantes de design de API REST e é explicitamente listada como pré-requisito para que a proteção CSRF funcione. Operações de criação, atualização e exclusão devem estar em POST, PUT, PATCH e DELETE.',
+    'Não — GET carrega cookies normalmente. É exatamente o que torna ataques via img src perigosos.',
+    'Não — GET/HEAD/OPTIONS são sempre permitidos, lista de exclusão ou não.',
+  ],
+  q7: [
+    'Não — ignoreTrailingSlash afeta apenas o roteamento Fastify, não o matching de exclusão do CSRF.',
+    'Correto! As opções caseSensitive: false e ignoreTrailingSlash: true do Fastify afetam como os handlers de rota são encontrados — mas não afetam o matching de exclusão CSRF, que sempre usa correspondência exata. Se o Fastify normaliza /webhooks/stripe/ para /webhooks/stripe internamente via rewriteUrl, a exclusão usa a URL antes da reescrita. Para ser explícito e seguro: use o grupo opcional {/} no path — "webhooks/stripe{/}" corresponde a ambas as variantes. Ou liste as duas entradas separadas.',
+    'Não — ignoreTrailingSlash no Fastify e enableCsrfProtection() são compatíveis. Apenas o matching de exclusão não usa a normalização.',
+    'Não — predicados têm o problema de segurança de path traversal descrito anteriormente. Use o grupo {/} ou listas explícitas.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled=false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className='quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

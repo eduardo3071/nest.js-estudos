@@ -1,0 +1,1257 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Logger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (coral/amber — logs, alertas, monitoramento) ── */
+:root {
+  --bg:     #140b04;
+  --bg2:    #1e1008;
+  --bg3:    #2a160c;
+  --border: #3a2010;
+  --muted:  #7a4830;
+  --fg:     #fff0e8;
+  --fg2:    #c47850;
+  --accent: #fb923c;
+  --accent2:#f97316;
+  --green:  #4ade80;
+  --amber:  #fde68a;
+  --red:    #f87171;
+  --violet: #c084fc;
+  --rose:   #fb7185;
+  --sky:    #38bdf8;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fff7f0;
+    --bg2:    #ffffff;
+    --bg3:    #fff0e0;
+    --border: #fbd5b5;
+    --muted:  #c05020;
+    --fg:     #3a1a08;
+    --fg2:    #c05020;
+    --accent: #ea580c;
+    --accent2:#c2410c;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --rose:   #e11d48;
+    --sky:    #0284c7;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fff7f0;
+  --bg2:    #ffffff;
+  --bg3:    #fff0e0;
+  --border: #fbd5b5;
+  --muted:  #c05020;
+  --fg:     #3a1a08;
+  --fg2:    #c05020;
+  --accent: #ea580c;
+  --accent2:#c2410c;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --rose:   #e11d48;
+  --sky:    #0284c7;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--sky)   10%, transparent); border: 1px solid color-mix(in srgb, var(--sky)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--sky); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── log level badges ── */
+.level-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.4rem 0; align-items: flex-start; }
+.level-badge {
+  display: inline-flex; flex-direction: column; gap: 4px;
+  padding: 10px 16px; border-radius: 10px; min-width: 90px;
+}
+.lb-name  { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 700; }
+.lb-desc  { font-size: .7rem; opacity: .75; }
+.lb-fatal   { background: color-mix(in srgb, #ef4444 12%, transparent); border: 1px solid #ef4444; color: #ef4444; }
+.lb-error   { background: color-mix(in srgb, #f87171 12%, transparent); border: 1px solid #f87171; color: #f87171; }
+.lb-warn    { background: color-mix(in srgb, var(--amber) 12%, transparent); border: 1px solid var(--amber); color: var(--amber); }
+.lb-log     { background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.lb-debug   { background: color-mix(in srgb, var(--violet) 12%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.lb-verbose { background: color-mix(in srgb, var(--sky) 12%, transparent); border: 1px solid var(--sky); color: var(--sky); }
+
+/* ── options table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-table-head { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-table-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key     { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-default { font-family: 'JetBrains Mono', monospace; color: var(--violet); font-size: .75rem; }
+.opt-desc    { color: var(--fg2); }
+@media (max-width: 640px) {
+  .opt-table-head { display: none; }
+  .opt-row { grid-template-columns: 1fr; }
+  .opt-key  { padding-bottom: 2px; border-bottom: none; }
+  .opt-default { padding-top: 0; color: var(--violet); }
+  .opt-desc { padding-top: 2px; }
+}
+
+/* ── flow diagram ── */
+.flow {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.fb-nest    { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-service { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-custom  { background: color-mix(in srgb, var(--green) 14%, transparent); border: 1px solid var(--green); color: var(--green); }
+.fb-buffer  { background: color-mix(in srgb, var(--amber) 14%, transparent); border: 1px solid var(--amber); color: var(--amber); }
+.fb-output  { background: color-mix(in srgb, var(--sky) 14%, transparent); border: 1px solid var(--sky); color: var(--sky); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── log output mockup ── */
+.log-output { background: #0a0a0a; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.log-header { padding: 8px 14px; border-bottom: 1px solid var(--border); background: #111; display: flex; align-items: center; gap: 8px; }
+.log-dot { width: 10px; height: 10px; border-radius: 50%; }
+.ld-r { background: #ef4444; }
+.ld-y { background: #fbbf24; }
+.ld-g { background: #22c55e; }
+.log-label { font-family: 'JetBrains Mono', monospace; font-size: .68rem; color: #555; margin-left: auto; }
+.log-body { padding: 14px 18px; font-family: 'JetBrains Mono', monospace; font-size: .78rem; line-height: 1.8; }
+.ll-nest  { color: #fb923c; }
+.ll-pid   { color: #555; }
+.ll-ts    { color: #555; }
+.ll-LOG   { color: #fb923c; font-weight: 700; }
+.ll-WARN  { color: #fbbf24; font-weight: 700; }
+.ll-ERROR { color: #f87171; font-weight: 700; }
+.ll-DEBUG { color: #c084fc; font-weight: 700; }
+.ll-ctx   { color: #60a5fa; }
+.ll-msg   { color: #e2e8f0; }
+.ll-ms    { color: #555; }
+
+/* ── card grid ── */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-title { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.card-sub   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── json output ── */
+.json-block { background: #050d0d; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.json-header { padding: 8px 14px; border-bottom: 1px solid var(--border); background: #0a1414; display: flex; justify-content: space-between; align-items: center; }
+.json-lang { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.json-label { font-size: .68rem; font-weight: 600; color: var(--sky); background: color-mix(in srgb, var(--sky) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+.json-body { padding: 14px 18px; font-family: 'JetBrains Mono', monospace; font-size: .8rem; line-height: 1.65; }
+.jk { color: #60a5fa; }
+.jv-str { color: #86efac; }
+.jv-num { color: #c084fc; }
+.jv-bool { color: #fb923c; }
+
+/* ── cascade viz ── */
+.cascade { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 1.4rem 0; }
+.cascade-title { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.cascade-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cascade-row:last-child { margin-bottom: 0; }
+.cascade-level { font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 600; width: 72px; text-align: center; padding: 4px 8px; border-radius: 6px; }
+.cascade-on  { opacity: 1; }
+.cascade-off { opacity: .22; filter: grayscale(.7); }
+.cascade-desc { font-size: .78rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #140b04; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 22</div>
+  <h1>Logger</h1>
+  <p class="header-sub">
+    O sistema de logs embutido do NestJS: níveis (<code>log</code>, <code>warn</code>, <code>error</code>,
+    <code>fatal</code>, <code>debug</code>, <code>verbose</code>), <code>ConsoleLogger</code> com
+    saída JSON, parâmetros estruturados, redaction de dados sensíveis, loggers customizados via
+    <code>LoggerService</code>, injeção de dependência com <code>bufferLogs</code>,
+    e estratégias para produção.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dep.</a><span>›</span>
+    <a href="#">Module Ref</a><span>›</span>
+    <a href="#">Lazy Loading</a><span>›</span>
+    <a href="#">Exec. Context</a><span>›</span>
+    <a href="#">Lifecycle</a><span>›</span>
+    <a href="#">Discovery</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#">Serialization</a><span>›</span>
+    <a href="#" class="active">Logger</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#niveis">Níveis de Log</a>
+    <a href="#console-logger">ConsoleLogger</a>
+    <a href="#json-logs">JSON e Prod.</a>
+    <a href="#params">Params Estruturados</a>
+    <a href="#redact">Redaction</a>
+    <a href="#custom-logger">Logger Customizado</a>
+    <a href="#di">Injeção de Dep.</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>O Logger embutido do NestJS</h2>
+  <p>
+    O NestJS tem um sistema de logs próprio via a classe <code>Logger</code> de
+    <code>@nestjs/common</code>. Ele é usado internamente pelo framework — bootstrap, erros
+    capturados, mensagens de módulos — e está disponível para uso nos seus serviços com zero
+    configuração adicional.
+  </p>
+  <p>
+    Por trás, o <strong>ConsoleLogger</strong> é o logger padrão. Ele pode ser substituído por
+    qualquer objeto que implemente a interface <code>LoggerService</code>, permitindo integrar
+    Winston, Pino ou qualquer sistema de logging externo sem mudar o código dos serviços.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-nest">Logger (NestJS)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">chamado no seu serviço: <code>this.logger.log('msg')</code>, <code>.warn()</code>, <code>.error()</code>…</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-service">LoggerService interface</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">delega para o logger configurado — ConsoleLogger por padrão, ou o seu customizado via <code>app.useLogger()</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-buffer">bufferLogs: true</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">durante o bootstrap, logs ficam em buffer até o logger customizado ser conectado via <code>app.useLogger()</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-custom">Logger customizado</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Winston, Pino, etc. — buffer é liberado automaticamente ao chamar <code>app.useLogger()</code> ou <code>app.listen()</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-output">stdout / stderr / arquivo</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">saída final — coletada pelo Docker, Kubernetes, ECS, Datadog, etc.</div>
+    </div>
+  </div>
+
+  <div class="log-output">
+    <div class="log-header">
+      <div class="log-dot ld-r"></div><div class="log-dot ld-y"></div><div class="log-dot ld-g"></div>
+      <span class="log-label">Terminal — saída padrão do ConsoleLogger</span>
+    </div>
+    <div class="log-body">
+      <div><span class="ll-nest">[Nest]</span> <span class="ll-pid">1234 &nbsp;–</span> <span class="ll-ts">01/01/2025, 00:00:01 AM</span>  <span class="ll-LOG">LOG</span> <span class="ll-ctx">[NestFactory]</span> <span class="ll-msg">Starting Nest application...</span></div>
+      <div><span class="ll-nest">[Nest]</span> <span class="ll-pid">1234 &nbsp;–</span> <span class="ll-ts">01/01/2025, 00:00:01 AM</span>  <span class="ll-LOG">LOG</span> <span class="ll-ctx">[InstanceLoader]</span> <span class="ll-msg">AppModule dependencies initialized</span> <span class="ll-ms">+2ms</span></div>
+      <div><span class="ll-nest">[Nest]</span> <span class="ll-pid">1234 &nbsp;–</span> <span class="ll-ts">01/01/2025, 00:00:01 AM</span>  <span class="ll-LOG">LOG</span> <span class="ll-ctx">[RouterExplorer]</span> <span class="ll-msg">Mapped {/users, GET} route</span> <span class="ll-ms">+1ms</span></div>
+      <div><span class="ll-nest">[Nest]</span> <span class="ll-pid">1234 &nbsp;–</span> <span class="ll-ts">01/01/2025, 00:00:01 AM</span> <span class="ll-WARN">WARN</span> <span class="ll-ctx">[UserService]</span> <span class="ll-msg">User not found, returning null</span></div>
+      <div><span class="ll-nest">[Nest]</span> <span class="ll-pid">1234 &nbsp;–</span> <span class="ll-ts">01/01/2025, 00:00:01 AM</span> <span class="ll-ERROR">ERROR</span> <span class="ll-ctx">[ExceptionHandler]</span> <span class="ll-msg">Unexpected error</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. NÍVEIS DE LOG -->
+<section id="niveis">
+  <div class="section-num">02 — Níveis de Log</div>
+  <h2>LogLevel: hierarquia e cascata</h2>
+  <p>
+    O NestJS tem 6 níveis de log em ordem de severidade. A regra de <strong>cascata</strong>
+    é importante: ao habilitar um nível, todos os mais severos também são habilitados automaticamente.
+  </p>
+
+  <div class="level-grid">
+    <div class="level-badge lb-fatal">
+      <div class="lb-name">fatal</div>
+      <div class="lb-desc">Mais severo — falha crítica, processo deve encerrar</div>
+    </div>
+    <div class="level-badge lb-error">
+      <div class="lb-name">error</div>
+      <div class="lb-desc">Erro recuperável, operação falhou mas o app continua</div>
+    </div>
+    <div class="level-badge lb-warn">
+      <div class="lb-name">warn</div>
+      <div class="lb-desc">Situação inesperada mas não crítica — atenção</div>
+    </div>
+    <div class="level-badge lb-log">
+      <div class="lb-name">log</div>
+      <div class="lb-desc">Informações do fluxo normal da aplicação</div>
+    </div>
+    <div class="level-badge lb-debug">
+      <div class="lb-name">debug</div>
+      <div class="lb-desc">Informações de debug — apenas em desenvolvimento</div>
+    </div>
+    <div class="level-badge lb-verbose">
+      <div class="lb-name">verbose</div>
+      <div class="lb-desc">Rastreamento detalhado — diagnóstico profundo</div>
+    </div>
+  </div>
+
+  <div class="cascade">
+    <div class="cascade-title">Exemplo de cascata — habilitar 'log' ativa o quê?</div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-fatal cascade-on">fatal</div>
+      <div class="cascade-desc">✓ sempre ativo quando 'log' está habilitado (mais severo)</div>
+    </div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-error cascade-on">error</div>
+      <div class="cascade-desc">✓ ativo — mais severo que 'log'</div>
+    </div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-warn cascade-on">warn</div>
+      <div class="cascade-desc">✓ ativo — mais severo que 'log'</div>
+    </div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-log cascade-on">log</div>
+      <div class="cascade-desc">✓ o nível habilitado explicitamente</div>
+    </div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-debug cascade-off">debug</div>
+      <div class="cascade-desc">✗ não ativo — menos severo que 'log'</div>
+    </div>
+    <div class="cascade-row">
+      <div class="cascade-level lb-verbose cascade-off">verbose</div>
+      <div class="cascade-desc">✗ não ativo — menos severo que 'log'</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Configurando níveis em main.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ConsoleLogger</span>, <span class="fn">filterLogLevels</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// 1. Desabilitar logs completamente</span>
+<span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, { <span class="prop">logger</span>: <span class="bool">false</span> });
+
+<span class="cm">// 2. Apenas erros e warnings (produção mínima)</span>
+<span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, { <span class="prop">logger</span>: [<span class="str">'error'</span>, <span class="str">'warn'</span>] });
+
+<span class="cm">// 3. Tudo para desenvolvimento</span>
+<span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, {
+  <span class="prop">logger</span>: [<span class="str">'log'</span>, <span class="str">'fatal'</span>, <span class="str">'error'</span>, <span class="str">'warn'</span>, <span class="str">'debug'</span>, <span class="str">'verbose'</span>],
+});
+
+<span class="cm">// 4. Usando filterLogLevels — lê da variável de ambiente</span>
+<span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, {
+  <span class="prop">logger</span>: <span class="fn">filterLogLevels</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">LOG_LEVEL</span> ?? <span class="str">'&gt;=warn'</span>),
+  <span class="cm">// '>=warn' → warn, error, fatal</span>
+  <span class="cm">// '>warn'  → error, fatal (apenas mais severos)</span>
+  <span class="cm">// 'log,error' → só log e error</span>
+});
+
+<span class="cm">// 5. Mudar níveis após bootstrap</span>
+<span class="prop">app</span>.<span class="fn">useLogger</span>([<span class="str">'error'</span>, <span class="str">'warn'</span>]); <span class="cm">// chama setLogLevels() do logger atual</span></code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Variável de ambiente <code>NEST_LOG_LEVEL</code>:</strong> o <code>ConsoleLogger</code> lê essa variável automaticamente quando nenhum nível é passado no código. Exemplo: <code>NEST_LOG_LEVEL='>=warn' node dist/main.js</code>. Níveis passados no código têm precedência. Valor inválido gera um aviso e habilita todos os níveis.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CONSOLE LOGGER -->
+<section id="console-logger">
+  <div class="section-num">03 — ConsoleLogger</div>
+  <h2>Opções do ConsoleLogger e uso em serviços</h2>
+  <p>
+    O <code>ConsoleLogger</code> é o logger padrão do NestJS. Pode ser instanciado diretamente em
+    serviços ou configurado no bootstrap. Suporta timestamp, contexto, cores, compactação e muito mais.
+  </p>
+
+  <div class="opt-table">
+    <div class="opt-table-head">
+      <span>Opção</span>
+      <span>Padrão</span>
+      <span>Descrição</span>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">logLevels</div>
+      <div class="opt-default">todos</div>
+      <div class="opt-desc">Níveis habilitados. Sem valor, lê <code>NEST_LOG_LEVEL</code>. Ex: <code>['log','warn','error','fatal']</code></div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">timestamp</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Exibe diferença de tempo desde a linha anterior (ex: <code>+5ms</code>). Ignorado em modo JSON.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">prefix</div>
+      <div class="opt-default">'Nest'</div>
+      <div class="opt-desc">Prefixo de cada linha de log entre colchetes. Ignorado em modo JSON.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">json</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Saída em formato JSON — cada linha é um objeto JSON completo. Ativa automaticamente <code>compact: true</code> e <code>colors: false</code>.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">colors</div>
+      <div class="opt-default">true</div>
+      <div class="opt-desc">Saída colorida no terminal. Falso automaticamente em JSON ou se <code>NO_COLOR</code> estiver definida.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">forceConsole</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Usa <code>console.log/error</code> em vez de <code>process.stdout/stderr.write</code>. Útil em ambientes de teste com Jest.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">compact</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Imprime em uma única linha. Número limita elementos exibidos em arrays/objetos. <code>true</code> automaticamente em JSON.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">depth</div>
+      <div class="opt-default">5</div>
+      <div class="opt-desc">Profundidade de recursão ao serializar objetos aninhados.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">redact</div>
+      <div class="opt-default">undefined</div>
+      <div class="opt-desc">Propriedades a mascarar — nomes simples (<code>'password'</code>) ou caminhos pontilhados (<code>'user.token'</code>). Ver seção 06.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">structuredParams</div>
+      <div class="opt-default">true</div>
+      <div class="opt-desc">Objetos simples passados após a mensagem são anexados como parâmetros estruturados. Ver seção 05.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">flattenParams</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Em JSON, espalha os parâmetros estruturados na raiz do registro em vez de colocá-los em <code>params</code>. Requer <code>structuredParams: true</code>.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Usando Logger em serviços e controllers</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">UsersService</span> {
+  <span class="cm">// Context = nome da classe → aparece entre [] no log</span>
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">UsersService</span>.<span class="prop">name</span>);
+
+  <span class="kw">async</span> <span class="fn">findOne</span>(<span class="prop">id</span>: <span class="kw">number</span>): <span class="tp">Promise</span>&lt;<span class="tp">User</span> | <span class="bool">null</span>&gt; {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Finding user #</span>${<span class="prop">id</span>}<span class="str">`</span>);
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">usersRepository</span>.<span class="fn">findOne</span>(<span class="prop">id</span>);
+
+    <span class="kw">if</span> (!<span class="prop">user</span>) {
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`User #</span>${<span class="prop">id</span>}<span class="str"> not found`</span>);
+      <span class="kw">return null</span>;
+    }
+    <span class="kw">return</span> <span class="prop">user</span>;
+  }
+
+  <span class="kw">async</span> <span class="fn">create</span>(<span class="prop">dto</span>: <span class="tp">CreateUserDto</span>): <span class="tp">Promise</span>&lt;<span class="tp">User</span>&gt; {
+    <span class="kw">try</span> {
+      <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">usersRepository</span>.<span class="fn">create</span>(<span class="prop">dto</span>);
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'User created'</span>);
+      <span class="kw">return</span> <span class="prop">user</span>;
+    } <span class="kw">catch</span> (<span class="prop">error</span>) {
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">error</span>(<span class="str">'Failed to create user'</span>, (<span class="prop">error</span> <span class="kw">as</span> <span class="tp">Error</span>).<span class="prop">stack</span>);
+      <span class="kw">throw</span> <span class="prop">error</span>;
+    }
+  }
+
+  <span class="cm">// Lazy message — só executa se o nível 'debug' estiver habilitado</span>
+  <span class="fn">debugExpensive</span>(<span class="prop">data</span>: <span class="kw">any</span>) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">debug</span>(() => <span class="str">`Expensive debug: </span>${<span class="tp">JSON</span>.<span class="fn">stringify</span>(<span class="prop">data</span>, <span class="bool">null</span>, <span class="num">2</span>)}<span class="str">`</span>);
+  }
+}
+
+<span class="cm">// Com timestamp (mostra +Nms desde o último log)</span>
+<span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">UsersService</span>.<span class="prop">name</span>, { <span class="prop">timestamp</span>: <span class="bool">true</span> });</code></pre>
+  </div>
+</section>
+
+<!-- 4. JSON E PRODUÇÃO -->
+<section id="json-logs">
+  <div class="section-num">04 — JSON e Produção</div>
+  <h2>Logs estruturados em JSON para produção</h2>
+  <p>
+    Em produção (Docker, Kubernetes, ECS), o formato padrão com cores e prefixos é difícil de
+    parsear por agregadores de log como Datadog, Loki ou Elasticsearch. Com <code>json: true</code>,
+    cada linha de log se torna um objeto JSON válido com campos padronizados.
+  </p>
+
+  <div class="json-block">
+    <div class="json-header">
+      <span class="json-lang">JSON</span>
+      <span class="json-label">Saída com json: true (stdout)</span>
+    </div>
+    <div class="json-body">
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"pid"</span>:<span class="jv-num">1234</span>, <span class="jk">"timestamp"</span>:<span class="jv-num">1704067200000</span>, <span class="jk">"message"</span>:<span class="jv-str">"Starting Nest application..."</span>, <span class="jk">"context"</span>:<span class="jv-str">"NestFactory"</span>}</div>
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"pid"</span>:<span class="jv-num">1234</span>, <span class="jk">"timestamp"</span>:<span class="jv-num">1704067200012</span>, <span class="jk">"message"</span>:<span class="jv-str">"User created"</span>, <span class="jk">"context"</span>:<span class="jv-str">"UsersService"</span>, <span class="jk">"params"</span>:{<span class="jk">"userId"</span>:<span class="jv-num">42</span>, <span class="jk">"email"</span>:<span class="jv-str">"john@acme.com"</span>}}</div>
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"warn"</span>, <span class="jk">"pid"</span>:<span class="jv-num">1234</span>, <span class="jk">"timestamp"</span>:<span class="jv-num">1704067201000</span>, <span class="jk">"message"</span>:<span class="jv-str">"User not found"</span>, <span class="jk">"context"</span>:<span class="jv-str">"UsersService"</span>}</div>
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"error"</span>, <span class="jk">"pid"</span>:<span class="jv-num">1234</span>, <span class="jk">"timestamp"</span>:<span class="jv-num">1704067202000</span>, <span class="jk">"message"</span>:<span class="jv-str">"Failed to create user"</span>, <span class="jk">"context"</span>:<span class="jv-str">"UsersService"</span>, <span class="jk">"stack"</span>:<span class="jv-str">"Error: Duplicate key\n  at ..."</span>}</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">main.ts — configuração completa para produção</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ConsoleLogger</span>, <span class="fn">filterLogLevels</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">isProd</span> = <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">NODE_ENV</span> === <span class="str">'production'</span>;
+
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, {
+    <span class="prop">logger</span>: <span class="kw">new</span> <span class="tp">ConsoleLogger</span>({
+      <span class="cm">// JSON em produção para agregadores de log</span>
+      <span class="prop">json</span>: <span class="prop">isProd</span>,
+      <span class="cm">// Nível via env, fallback para '>=log' em dev e '>=warn' em prod</span>
+      <span class="prop">logLevels</span>: <span class="fn">filterLogLevels</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">LOG_LEVEL</span> ?? (<span class="prop">isProd</span> ? <span class="str">'&gt;=warn'</span> : <span class="str">'&gt;=debug'</span>)),
+      <span class="cm">// Sem cores em CI/CD (onde terminal não suporta ANSI)</span>
+      <span class="prop">colors</span>: !<span class="prop">isProd</span>,
+      <span class="cm">// flattenParams: true se o aggregador indexar campos de primeiro nível</span>
+      <span class="prop">flattenParams</span>: <span class="bool">true</span>,
+    }),
+  });
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Erros vão para stderr; os demais níveis para stdout.</strong> Isso facilita o roteamento em Kubernetes — você pode configurar o coletor de logs para tratar stderr como erros críticos e stdout como logs informativos, sem precisar parsear o campo <code>"level"</code> do JSON.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PARÂMETROS ESTRUTURADOS -->
+<section id="params">
+  <div class="section-num">05 — Parâmetros Estruturados</div>
+  <h2>Passando metadados junto com a mensagem</h2>
+  <p>
+    Desde o NestJS v12, objetos simples passados <strong>após a mensagem</strong> são tratados como
+    parâmetros estruturados do mesmo registro de log — não como mensagens separadas. Isso enriquece
+    o log com contexto sem poluir a mensagem principal.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Usando parâmetros estruturados</span>
+    </div>
+    <pre><code><span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="str">'PaymentsService'</span>);
+
+<span class="kw">async</span> <span class="fn">capture</span>(<span class="prop">orderId</span>: <span class="kw">string</span>, <span class="prop">amount</span>: <span class="kw">number</span>) {
+  <span class="cm">// Objeto simples após a mensagem → parâmetro estruturado</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Payment captured'</span>, { <span class="prop">orderId</span>, <span class="prop">amount</span> });
+
+  <span class="cm">// Vários objetos simples → mesclados em um único conjunto de params</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Request received'</span>, { <span class="prop">method</span>: <span class="str">'POST'</span> }, { <span class="prop">path</span>: <span class="str">'/payments'</span> });
+  <span class="cm">// params: { method: 'POST', path: '/payments' }</span>
+
+  <span class="cm">// Tipos NÃO tratados como params (viram mensagens separadas):</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'msg'</span>, [<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>]);        <span class="cm">// array → mensagem separada</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'msg'</span>, <span class="str">'extra string'</span>);    <span class="cm">// string → mensagem separada</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'msg'</span>, <span class="num">42</span>);               <span class="cm">// número → mensagem separada</span>
+  <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'msg'</span>, <span class="kw">new</span> <span class="tp">Error</span>(<span class="str">'oops'</span>)); <span class="cm">// instância de classe → mensagem separada</span>
+}</code></pre>
+  </div>
+
+  <div class="json-block">
+    <div class="json-header">
+      <span class="json-lang">JSON</span>
+      <span class="json-label">Saída com flattenParams: false (padrão)</span>
+    </div>
+    <div class="json-body">
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"message"</span>:<span class="jv-str">"Payment captured"</span>, <span class="jk">"context"</span>:<span class="jv-str">"PaymentsService"</span>, <span class="jk">"params"</span>:{<span class="jk">"orderId"</span>:<span class="jv-str">"ord-001"</span>, <span class="jk">"amount"</span>:<span class="jv-num">99.9</span>}}</div>
+    </div>
+  </div>
+
+  <div class="json-block">
+    <div class="json-header">
+      <span class="json-lang">JSON</span>
+      <span class="json-label">Saída com flattenParams: true (melhor para indexação por campo)</span>
+    </div>
+    <div class="json-body">
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"message"</span>:<span class="jv-str">"Payment captured"</span>, <span class="jk">"context"</span>:<span class="jv-str">"PaymentsService"</span>, <span class="jk">"orderId"</span>:<span class="jv-str">"ord-001"</span>, <span class="jk">"amount"</span>:<span class="jv-num">99.9</span>}</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Comportamento anterior à v12:</strong> antes, qualquer argumento após a mensagem era tratado como mensagem separada. Se você usa <code>structuredParams: false</code>, restaura o comportamento antigo. Projetos que passam a stack de erro como segundo argumento (<code>logger.error('msg', err.stack)</code>) devem verificar qual comportamento esperado — com <code>structuredParams: true</code>, <code>err.stack</code> é uma string e ainda é tratada como mensagem separada (não como param), então esse padrão continua funcionando.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. REDACTION -->
+<section id="redact">
+  <div class="section-num">06 — Redaction de Dados Sensíveis</div>
+  <h2>Mascarando credenciais e dados pessoais nos logs</h2>
+  <p>
+    A opção <code>redact</code> mascara automaticamente valores sensíveis nos parâmetros estruturados,
+    impedindo que senhas, tokens e dados pessoais apareçam nos logs.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Configurando redaction</span>
+    </div>
+    <pre><code><span class="kw">new</span> <span class="tp">ConsoleLogger</span>({
+  <span class="prop">json</span>: <span class="bool">true</span>,
+  <span class="prop">redact</span>: [
+    <span class="str">'password'</span>,             <span class="cm">// casa com 'password' em qualquer profundidade</span>
+    <span class="str">'authorization'</span>,        <span class="cm">// casa com 'authorization' em qualquer profundidade</span>
+    <span class="str">'user.token'</span>,           <span class="cm">// caminho pontilhado — casa quando as últimas chaves batem</span>
+    <span class="str">'creditCard.number'</span>,    <span class="cm">// caminho pontilhado</span>
+  ],
+})
+
+<span class="cm">// Customizando o texto de substituição (padrão: '[Redacted]')</span>
+<span class="kw">new</span> <span class="tp">ConsoleLogger</span>({
+  <span class="prop">json</span>: <span class="bool">true</span>,
+  <span class="prop">redact</span>: {
+    <span class="prop">paths</span>: [<span class="str">'password'</span>, <span class="str">'token'</span>],
+    <span class="prop">censor</span>: <span class="str">'***HIDDEN***'</span>,
+  },
+})</code></pre>
+  </div>
+
+  <div class="json-block">
+    <div class="json-header">
+      <span class="json-lang">JSON</span>
+      <span class="json-label">Antes e depois do redact</span>
+    </div>
+    <div class="json-body">
+      <div style="color:#555; margin-bottom:6px">// SEM redact — dados sensíveis nos logs!</div>
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"message"</span>:<span class="jv-str">"User login"</span>, <span class="jk">"params"</span>:{<span class="jk">"email"</span>:<span class="jv-str">"john@acme.com"</span>, <span class="jk">"password"</span>:<span class="jv-str">"s3cr3t"</span>}}</div>
+      <div style="color:#555; margin-top:12px; margin-bottom:6px">// COM redact: ['password'] — valor mascarado</div>
+      <div>{<span class="jk">"level"</span>:<span class="jv-str">"log"</span>, <span class="jk">"message"</span>:<span class="jv-str">"User login"</span>, <span class="jk">"params"</span>:{<span class="jk">"email"</span>:<span class="jv-str">"john@acme.com"</span>, <span class="jk">"password"</span>:<span class="jv-str">"[Redacted]"</span>}}</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Nome simples ('password')</div>
+      <div class="card-sub">Comportamento</div>
+      <div class="card-desc">Casa com a propriedade <code>password</code> em qualquer profundidade do objeto — incluindo objetos aninhados. Comparação case-insensitive.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Caminho pontilhado ('user.token')</div>
+      <div class="card-sub">Comportamento</div>
+      <div class="card-desc">Casa quando as últimas chaves do caminho coincidem com o objeto. Índices de array são ignorados no matching.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Strings não são redacted</div>
+      <div class="card-sub">Limitação importante</div>
+      <div class="card-desc">A redaction funciona apenas em parâmetros estruturados (objetos). Strings interpoladas na mensagem e stack traces <strong>não</strong> são alterados — nunca interpole segredos na mensagem!</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Objetos originais intactos</div>
+      <div class="card-sub">Comportamento</div>
+      <div class="card-desc">O redact não muta o objeto original — trabalha em uma cópia durante a serialização. Seus dados em memória permanecem inalterados.</div>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Nunca interpole dados sensíveis diretamente na mensagem:</strong> <code>logger.log(`Password: ${password}`)</code> — a redaction <strong>não</strong> processa strings de mensagem, apenas objetos nos parâmetros estruturados. A string ficará exposta nos logs independente do que estiver em <code>redact</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. LOGGER CUSTOMIZADO -->
+<section id="custom-logger">
+  <div class="section-num">07 — Logger Customizado</div>
+  <h2>Implementando LoggerService e estendendo ConsoleLogger</h2>
+  <p>
+    Dois caminhos para substituir o logger padrão: implementar a interface <code>LoggerService</code>
+    do zero (para integrar Winston, Pino, etc.) ou estender o <code>ConsoleLogger</code> para
+    adicionar comportamentos específicos mantendo o restante.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Implementando LoggerService do zero — integrando Winston</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">LoggerService</span>, <span class="tp">LogLevel</span>, <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> <span class="prop">winston</span> <span class="kw">from</span> <span class="str">'winston'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">WinstonLogger</span> <span class="kw">implements</span> <span class="tp">LoggerService</span> {
+  <span class="kw">private readonly</span> <span class="prop">winston</span> = <span class="prop">winston</span>.<span class="fn">createLogger</span>({
+    <span class="prop">transports</span>: [<span class="kw">new</span> <span class="prop">winston</span>.<span class="prop">transports</span>.<span class="tp">Console</span>()],
+  });
+
+  <span class="cm">// log, fatal, error, warn são obrigatórios</span>
+  <span class="fn">log</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">info</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+  <span class="fn">fatal</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">error</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+  <span class="fn">error</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">error</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+  <span class="fn">warn</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">warn</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+
+  <span class="cm">// debug e verbose são opcionais (? no tipo)</span>
+  <span class="fn">debug</span>?(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">debug</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+  <span class="fn">verbose</span>?(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="kw">this</span>.<span class="prop">winston</span>.<span class="fn">verbose</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+  <span class="fn">setLogLevels</span>?(<span class="prop">levels</span>: <span class="tp">LogLevel</span>[]) { <span class="cm">/* opcional */</span> }
+}
+
+<span class="cm">// Uso sem DI (instância direta):</span>
+<span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, {
+  <span class="prop">logger</span>: <span class="kw">new</span> <span class="tp">WinstonLogger</span>(),
+});</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Estendendo ConsoleLogger — customizando timestamp e métodos específicos</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ConsoleLogger</span>, <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppLogger</span> <span class="kw">extends</span> <span class="tp">ConsoleLogger</span> {
+  <span class="cm">// Customizar timestamp para ISO 8601 em vez do formato padrão</span>
+  <span class="kw">protected</span> <span class="fn">getTimestamp</span>(): <span class="kw">string</span> {
+    <span class="kw">return new</span> <span class="tp">Date</span>().<span class="fn">toISOString</span>(); <span class="cm">// '2025-01-01T12:00:00.000Z'</span>
+  }
+
+  <span class="cm">// Adicionar comportamento extra em error — ex: enviar alerta para Slack</span>
+  <span class="fn">error</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="cm">// Sempre chame super para manter o comportamento interno do Nest!</span>
+    <span class="kw">super</span>.<span class="fn">error</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+    <span class="cm">// Comportamento adicional</span>
+    <span class="kw">this</span>.<span class="fn">sendSlackAlert</span>(<span class="prop">message</span>);
+  }
+
+  <span class="kw">private</span> <span class="kw">async</span> <span class="fn">sendSlackAlert</span>(<span class="prop">message</span>: <span class="kw">string</span>) {
+    <span class="cm">// notificação externa...</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Sempre chame <code>super</code> ao sobrescrever métodos do <code>ConsoleLogger</code>.</strong> O NestJS depende de comportamentos internos dos métodos originais (buffer management, formatação, roteamento stdout/stderr). Omitir o <code>super</code> pode quebrar funcionalidades do framework silenciosamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. INJEÇÃO DE DEPENDÊNCIA -->
+<section id="di">
+  <div class="section-num">08 — Injeção de Dependência</div>
+  <h2>Logger com DI, contexto por classe e bufferLogs</h2>
+  <p>
+    Para usar um logger customizado que tem suas próprias dependências (ex: serviço de config,
+    cliente HTTP para alertas), ele precisa ser parte do sistema de injeção de dependência do NestJS.
+    Isso exige uma abordagem cuidadosa porque o <code>NestFactory.create()</code> acontece
+    <strong>antes</strong> do sistema de DI estar disponível.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Passo 1 — Criar o LoggerModule</span>
+    </div>
+    <pre><code><span class="cm">// logger/logger.module.ts</span>
+<span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AppLogger</span> } <span class="kw">from</span> <span class="str">'./app-logger.service'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">AppLogger</span>],
+  <span class="prop">exports</span>: [<span class="tp">AppLogger</span>],
+})
+<span class="kw">export class</span> <span class="tp">LoggerModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Passo 2 — Configurar no main.ts com bufferLogs</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+<span class="kw">import</span> { <span class="tp">AppLogger</span> } <span class="kw">from</span> <span class="str">'./logger/app-logger.service'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>, {
+    <span class="cm">// Guarda logs em buffer durante o bootstrap</span>
+    <span class="cm">// até o logger customizado ser conectado</span>
+    <span class="prop">bufferLogs</span>: <span class="bool">true</span>,
+  });
+
+  <span class="cm">// Agora o container de DI está pronto — pega a instância do logger</span>
+  <span class="prop">app</span>.<span class="fn">useLogger</span>(<span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">AppLogger</span>));
+  <span class="cm">// autoFlushLogs (default: true) → libera o buffer automaticamente</span>
+  <span class="cm">// Se quiser controlar manualmente: app.flushLogs() ou Logger.flush()</span>
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Passo 3 — Logger com scope TRANSIENT para contexto por classe</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Scope</span>, <span class="tp">ConsoleLogger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// TRANSIENT: cada serviço que injetar AppLogger recebe uma instância própria</span>
+<span class="cm">// Isso permite setContext() sem afetar outros serviços</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="prop">TRANSIENT</span> })
+<span class="kw">export class</span> <span class="tp">AppLogger</span> <span class="kw">extends</span> <span class="tp">ConsoleLogger</span> {
+  <span class="cm">// Pode injetar dependências normalmente aqui</span>
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">configService</span>: <span class="tp">ConfigService</span>) {
+    <span class="kw">super</span>();
+  }
+
+  <span class="fn">log</span>(<span class="prop">message</span>: <span class="kw">any</span>, ...<span class="prop">optionalParams</span>: <span class="kw">any</span>[]) {
+    <span class="cm">// Adicionar env no log, por exemplo</span>
+    <span class="kw">super</span>.<span class="fn">log</span>(<span class="prop">message</span>, ...<span class="prop">optionalParams</span>);
+  }
+}
+
+<span class="cm">// Em cada serviço — cada um tem seu próprio contexto</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">UsersService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">logger</span>: <span class="tp">AppLogger</span>) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">setContext</span>(<span class="str">'UsersService'</span>);
+  }
+
+  <span class="fn">findAll</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">'About to return users!'</span>);
+    <span class="cm">// [UsersService] About to return users!</span>
+  }
+}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrdersService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">logger</span>: <span class="tp">AppLogger</span>) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">setContext</span>(<span class="str">'OrdersService'</span>);
+    <span class="cm">// setContext() de UsersService NÃO afeta esta instância</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">bufferLogs: true</div>
+      <div class="card-sub">bootstrap</div>
+      <div class="card-desc">Logs do bootstrap (módulos carregados, rotas mapeadas) ficam em buffer até <code>app.useLogger()</code> conectar o logger customizado.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">autoFlushLogs (padrão: true)</div>
+      <div class="card-sub">bootstrap</div>
+      <div class="card-desc">O Nest libera o buffer automaticamente ao chamar <code>app.listen()</code> (HTTP) ou <code>app.useLogger()</code> (standalone). Com <code>false</code>, use <code>app.flushLogs()</code> manualmente.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Scope.TRANSIENT</div>
+      <div class="card-sub">Logger com DI</div>
+      <div class="card-desc">Cada serviço que injeta o logger recebe uma instância própria. Permite <code>setContext()</code> e <code>resetContext()</code> por serviço sem conflito.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">isLevelEnabled('debug')</div>
+      <div class="card-sub">Performance</div>
+      <div class="card-desc">Verifica se um nível está ativo antes de preparar dados de debug caros. Alternativa: usar lazy message com função (<code>() => ...</code>).</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Se a inicialização falhar</strong> (erro no bootstrap), o buffer de logs é liberado imediatamente, garantindo que os logs de erro apareçam. Porém, se um provider chamar <code>process.exit()</code> ou travar, o buffer pode não ser impresso. Prefira sempre lançar erros ao invés de chamar <code>process.exit()</code> em providers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre o sistema de Logger do NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Logger Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. O NestJS tem 6 níveis de log com cascata. Se você configura <code>logger: ['debug', 'error']</code>, quais níveis estão habilitados?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Apenas <code>debug</code> e <code>error</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct><code>debug</code>, <code>error</code> e <code>fatal</code>. A cascata funciona assim: ao habilitar um nível, todos os mais severos também são incluídos. <code>debug</code> é menos severo que <code>error</code>, então <code>error</code> traz <code>fatal</code> junto. Mas <code>log</code>, <code>warn</code> e <code>verbose</code> <strong>não</strong> são habilitados porque nenhum deles está listado explicitamente nem é mais severo que os listados</button>
+        <button class="quiz-opt" data-q="q1" data-i="2"><code>debug</code>, <code>log</code>, <code>warn</code>, <code>error</code> e <code>fatal</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Todos os 6 níveis — a cascata sempre ativa todos quando qualquer um está ativo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Por que usar <code>bufferLogs: true</code> ao integrar um logger customizado com injeção de dependência?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Para melhorar o desempenho — o buffer agrupa vários logs em uma única chamada de I/O</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>O sistema de injeção de dependência do NestJS só está disponível <strong>depois</strong> que <code>NestFactory.create()</code> termina de inicializar os módulos. Sem buffer, os logs do bootstrap (módulos carregados, rotas mapeadas) seriam emitidos pelo ConsoleLogger padrão antes de qualquer logger customizado ser conectado. Com <code>bufferLogs: true</code>, esses logs ficam em memória até <code>app.useLogger(myLogger)</code> ser chamado, garantindo que tudo passe pelo logger customizado — incluindo os logs de inicialização</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Para evitar que logs de desenvolvimento apareçam em produção</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Para que o logger customizado possa filtrar logs duplicados do bootstrap</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Qual a diferença prática entre implementar <code>LoggerService</code> do zero e estender <code>ConsoleLogger</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">São equivalentes — ambas têm acesso às mesmas funcionalidades internas do Nest</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Implementar <code>LoggerService</code> do zero dá controle total — você decide como logar (Winston, Pino, cloud logger, etc.) mas perde todos os recursos do ConsoleLogger (formatação, cores, JSON, timestamp, redact). Estender <code>ConsoleLogger</code> mantém toda a infraestrutura do Nest e permite apenas customizar partes específicas (sobrescrever <code>getTimestamp()</code>, adicionar comportamento extra em <code>error()</code>, etc.) — mas <strong>sempre</strong> deve chamar <code>super</code> para preservar o comportamento interno. Use <code>LoggerService</code> quando quer um sistema de logging completamente diferente; use <code>extends ConsoleLogger</code> quando quer adicionar/modificar comportamentos específicos mantendo o resto</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">Estender <code>ConsoleLogger</code> é deprecado desde o NestJS v10; sempre implemente <code>LoggerService</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Implementar <code>LoggerService</code> do zero não funciona com injeção de dependência</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Um serviço tem <code>private readonly logger = new Logger('PaymentsService')</code>. Quando o app usa <code>app.useLogger(new WinstonLogger())</code>, esse logger interno ainda passa pelo Winston?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Não — como o logger foi criado com <code>new Logger()</code>, está desconectado do sistema global e sempre usa o ConsoleLogger</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Sim! A classe <code>Logger</code> do NestJS é uma fachada. Internamente, ela não implementa o logging diretamente — ela delega para o logger configurado globalmente via <code>app.useLogger()</code>. Então quando você chama <code>this.logger.log('msg')</code>, o <code>Logger</code> interno encaminha a chamada para o <code>WinstonLogger</code> configurado. Isso é exatamente o ponto: você instancia <code>new Logger('MyService')</code> em cada serviço mas troca a implementação de forma centralizada em <code>main.ts</code></button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Depende — só funciona se o logger foi criado antes de <code>app.useLogger()</code> ser chamado</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Não — é preciso injetar o logger customizado diretamente no serviço via DI para que funcione</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. O que acontece ao chamar <code>this.logger.log('msg', { userId: 1, email: 'x@y.com' })</code> com <code>structuredParams: true</code> (padrão) em modo JSON?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">São emitidos dois registros JSON separados: um com <code>"message":"msg"</code> e outro com <code>"message":{"userId":1,"email":"x@y.com"}</code></button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>Um único registro JSON: <code>{"level":"log","message":"msg","context":"...","params":{"userId":1,"email":"x@y.com"}}</code>. Com <code>structuredParams: true</code>, objetos simples passados após a mensagem são anexados como <code>params</code> do mesmo registro em vez de virarem mensagens separadas. Com <code>flattenParams: true</code>, os campos de <code>params</code> seriam espalhados na raiz: <code>{"level":"log","message":"msg","userId":1,"email":"x@y.com"}</code> — mais fácil de indexar por aggregadores que trabalham com campos de primeiro nível</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Um registro JSON com a mensagem formatada: <code>{"message":"msg {\"userId\":1,\"email\":\"x@y.com\"}"}</code></button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Um erro, porque em modo JSON apenas strings são aceitas como argumentos</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Por que o <code>AppLogger</code> deve ter <code>scope: Scope.TRANSIENT</code> quando injetado como logger nos serviços?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Por performance — um singleton seria mais lento para operações de logging de alta frequência</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Para que cada serviço que injeta o <code>AppLogger</code> receba <strong>sua própria instância</strong>. Isso é necessário porque <code>setContext('UsersService')</code> armazena o contexto internamente na instância do logger. Se fosse um singleton, o <code>setContext()</code> de <code>UsersService</code> sobrescreveria o contexto de <code>OrdersService</code> e vice-versa — todos os logs apareceriam com o contexto do último serviço que chamou <code>setContext()</code>. Com <code>TRANSIENT</code>, cada instância tem seu próprio contexto independente</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Para que o logger seja recriado a cada request HTTP, limpando o estado entre requests</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Porque loggers não podem ser providers singleton em NestJS por limitação técnica</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Você configura <code>redact: ['password']</code> no ConsoleLogger. Um desenvolvedor escreve <code>this.logger.log(`User ${dto.email} logged in with password ${dto.password}`)</code>. O <code>password</code> é mascarado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Sim — o <code>redact</code> analisa a string da mensagem e substitui o valor depois de <code>password:</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct><strong>Não.</strong> A opção <code>redact</code> só processa <strong>parâmetros estruturados</strong> (objetos passados após a mensagem). Strings interpoladas (<code>template literals</code>, concatenação) na mensagem em si <strong>nunca</strong> são processadas pela redação. Uma vez que o valor está na string, o logger vê um texto opaco e não tem como saber que parte dele era um dado sensível. O correto seria: <code>this.logger.log('User logged in', { email: dto.email, password: dto.password })</code> — aí sim o <code>redact: ['password']</code> mascara o campo. Regra de ouro: nunca interpole dados sensíveis diretamente na mensagem</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Sim, mas apenas se o modo <code>json: true</code> estiver ativo</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Depende — se o nome do campo na string for exatamente <code>password</code> (sem espaços), é mascarado</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — a cascata inclui níveis mais severos que os listados, não apenas os listados.',
+    'Correto! Ao listar ["debug","error"], a cascata aplica por cada item: "debug" não tem níveis mais severos que ele ainda não listados no contexto. "error" é mais severo que "debug" mas está listado. "fatal" é mais severo que "error" e não está listado — então é incluído pela cascata. "log" e "warn" ficam entre "debug" e "error" na hierarquia, mas não mais severos que "error", então não são incluídos. "verbose" é menos severo que "debug", não incluído.',
+    'Não — "log" e "warn" não são habilitados por essa configuração.',
+    'Não — a cascata funciona por nível: inclui os mais severos que o nível habilitado, não todos os níveis.',
+  ],
+  q2: [
+    'Não — o buffer existe por razões arquiteturais, não de performance.',
+    'Correto! É um problema de timing: o NestJS inicializa o container de DI dentro de NestFactory.create(), e esse processo emite vários logs (módulos sendo carregados, rotas sendo mapeadas, etc.). Se você não usar bufferLogs, esses logs do bootstrap aparecem no ConsoleLogger padrão antes de você poder conectar seu WinstonLogger. Com bufferLogs: true, esses logs ficam em memória, e quando você chama app.useLogger(app.get(MyLogger)), o buffer é liberado — agora todos os logs passam pelo seu logger customizado, incluindo os de bootstrap.',
+    'Não — bufferLogs não tem relação com ambiente de desenvolvimento/produção.',
+    'Não — o buffer não filtra nada, apenas retém logs até o logger correto estar disponível.',
+  ],
+  q3: [
+    'Não — ao implementar LoggerService do zero, você não tem acesso à infraestrutura interna do ConsoleLogger.',
+    'Correto! Pense nos dois como "substituição total" vs "extensão seletiva". LoggerService do zero: você controla 100% do comportamento — perfeito para Winston (com múltiplos transportes, formatos, transporte para arquivo), Pino (ultra-performance), ou cloud loggers (AWS CloudWatch, GCP Logging). Mas tem que reimplementar tudo do zero. extends ConsoleLogger: herda toda a máquina do ConsoleLogger (buffer, JSON, redact, timestamp, cores) e sobrescreve apenas o que quer customizar. Mas qualquer sobrescrita de método deve chamar super, pois o ConsoleLogger usa estado interno nos métodos para gerenciar funcionalidades como o buffer de logs.',
+    'Não — extends ConsoleLogger é o método recomendado para customizações seletivas.',
+    'Não — ambas as abordagens funcionam com DI quando decoradas com @Injectable().',
+  ],
+  q4: [
+    'Não — Logger é uma fachada que delega para o logger configurado globalmente.',
+    'Correto! Essa é a elegância do design. A classe Logger do NestJS não tem lógica de output própria — ela é uma fachada (ou proxy) que mantém uma referência para o logger ativo global. Quando você chama app.useLogger(new WinstonLogger()), o NestJS atualiza essa referência global. A partir daí, todos os chamadas para Logger.log(), Logger.warn(), etc. — incluindo as de instâncias já criadas com new Logger("MyService") — passam pelo WinstonLogger. É por isso que o padrão de criação new Logger(MyService.name) funciona tão bem: cada serviço pode ter seu próprio contexto sem depender de DI, e você ainda troca a implementação de forma centralizada.',
+    'Não — a referência é resolvida em runtime, não em tempo de criação.',
+    'Não — a classe Logger funciona como fachada global independente de DI.',
+  ],
+  q5: [
+    'Não — com structuredParams: true, objetos simples não viram mensagens separadas.',
+    'Correto! Essa é a feature de parâmetros estruturados do NestJS v12. A vantagem é enorme para observabilidade: em vez de misturar contexto na string da mensagem (difícil de parsear/filtrar), você mantém a mensagem limpa e os dados como campos estruturados. Um aggregador como Datadog ou Loki pode então criar facets/campos de busca por userId, email, etc. A diferença entre params (padrão) e flattenParams: true: params coloca tudo em um objeto aninhado — melhor para evitar conflitos com campos de sistema (level, timestamp, etc.). flattenParams espalhado na raiz — melhor quando o aggregador indexa apenas campos de primeiro nível e você tem controle sobre nomes de campos.',
+    'Não — os campos ficam em params (ou na raiz com flattenParams), não interpolados na mensagem.',
+    'Não — objetos simples são perfeitamente aceitos como argumentos no modo JSON.',
+  ],
+  q6: [
+    'Não — o escopo TRANSIENT não tem impacto significativo em performance de logging.',
+    'Correto! O problema é de estado compartilhado. setContext() armazena o contexto internamente na instância. Se o logger fosse Scope.DEFAULT (singleton), haveria uma única instância compartilhada por todo o container. UsersService chamaria logger.setContext("UsersService"), então OrdersService chamaria logger.setContext("OrdersService") — agora TODOS os logs do UsersService também apareceriam como [OrdersService]. Com TRANSIENT, cada injeção cria uma instância nova e independente: UsersService tem sua instância com context="UsersService", OrdersService tem a sua com context="OrdersService", e os contextos nunca se misturam. resetContext() restaura o contexto definido no construtor da instância.',
+    'Não — TRANSIENT cria uma instância por injeção, não por request.',
+    'Não — loggers podem ser singletons em NestJS; a questão é sobre isolamento de contexto.',
+  ],
+  q7: [
+    'Não — a redaction não analisa strings de texto livre.',
+    'Correto! É uma das armadilhas mais comuns em logging seguro. A opção redact do ConsoleLogger funciona no nível de serialização de objetos — ela inspeciona a estrutura do objeto JSON que será emitido e substitui valores de campos com nomes que batem com a lista redact. Uma string interpolada é um valor atômico do ponto de vista do JSON — o logger vê "User john@acme.com logged in with password s3cr3t" como uma string única e opaca; não tem como saber que parte dela era um campo "password". Isso é um problema clássico de SIEM (Security Information and Event Management): senhas, tokens e dados sensíveis nos logs são uma vulnerabilidade de segurança (CWE-532). A solução é sempre passar dados sensíveis como campos estruturados: logger.log("msg", { password: dto.password }) — aí sim o redact mascara o campo.',
+    'Não — o redact não processa strings em nenhum modo, incluindo JSON.',
+    'Não — o redact não faz parsing de strings, independente do formato.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

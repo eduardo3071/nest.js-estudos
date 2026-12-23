@@ -1,0 +1,1265 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Internationalization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (violet/purple — tradução, globo, idiomas) ── */
+:root {
+  --bg:     #0d0a1a;
+  --bg2:    #130f24;
+  --bg3:    #1b1530;
+  --border: #261f3f;
+  --muted:  #4c3f7a;
+  --fg:     #ede9ff;
+  --fg2:    #9b8ec4;
+  --accent: #a78bfa;
+  --accent2:#7c3aed;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --sky:    #38bdf8;
+  --teal:   #2dd4bf;
+  --rose:   #fb7185;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #faf8ff;
+    --bg2:    #ffffff;
+    --bg3:    #ede9ff;
+    --border: #ddd6fe;
+    --muted:  #6d28d9;
+    --fg:     #1e1035;
+    --fg2:    #4c1d95;
+    --accent: #7c3aed;
+    --accent2:#6d28d9;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --sky:    #0284c7;
+    --teal:   #0d9488;
+    --rose:   #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #faf8ff;
+  --bg2:    #ffffff;
+  --bg3:    #ede9ff;
+  --border: #ddd6fe;
+  --muted:  #6d28d9;
+  --fg:     #1e1035;
+  --fg2:    #4c1d95;
+  --accent: #7c3aed;
+  --accent2:#6d28d9;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --sky:    #0284c7;
+  --teal:   #0d9488;
+  --rose:   #e11d48;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+.key  { color: var(--rose); }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--sky)   10%, transparent); border: 1px solid color-mix(in srgb, var(--sky)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--sky); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0; }
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box { border-radius: 8px; padding: 8px 16px; font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.fb-a  { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-b  { background: color-mix(in srgb, var(--sky)    14%, transparent); border: 1px solid var(--sky);    color: var(--sky); }
+.fb-c  { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.fb-d  { background: color-mix(in srgb, var(--amber)  14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.fb-e  { background: color-mix(in srgb, var(--rose)   14%, transparent); border: 1px solid var(--rose);   color: var(--rose); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── locale resolver table ── */
+.resolver-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.rt-head { display: grid; grid-template-columns: 220px 130px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.rt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.rt-row { display: grid; grid-template-columns: 220px 130px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.rt-row:last-child { border-bottom: none; }
+.rt-row > * { padding: 10px 14px; font-size: .82rem; }
+.rt-name { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; font-weight: 600; }
+.rt-src  { font-family: 'JetBrains Mono', monospace; color: var(--rose); font-size: .75rem; }
+.rt-desc { color: var(--fg2); }
+@media (max-width: 640px) { .rt-head { display: none; } .rt-row { grid-template-columns: 1fr; } }
+
+/* ── options table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-head { display: grid; grid-template-columns: 190px 160px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 190px 160px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-def { font-family: 'JetBrains Mono', monospace; color: #c084fc; font-size: .75rem; }
+.opt-desc { color: var(--fg2); }
+@media (max-width: 640px) { .opt-head { display: none; } .opt-row { grid-template-columns: 1fr; } }
+
+/* ── card grid ── */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-title { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.card-sub   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── locale file tree ── */
+.filetree { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 1.2rem 0; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.8; }
+.ft-dir  { color: var(--sky); }
+.ft-file { color: var(--fg2); }
+.ft-json { color: var(--accent); }
+.ft-note { color: #4b5563; font-style: italic; margin-left: 8px; }
+
+/* ── plural demo ── */
+.plural-demo { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.plural-head { background: var(--bg3); border-bottom: 1px solid var(--border); padding: 10px 16px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.plural-row { display: grid; grid-template-columns: 100px 1fr; border-bottom: 1px solid var(--border); align-items: center; }
+.plural-row:last-child { border-bottom: none; }
+.plural-cat { padding: 10px 16px; font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 700; color: var(--rose); }
+.plural-val { padding: 10px 16px; font-size: .82rem; color: var(--fg2); }
+
+/* ── tabs ── */
+.tabs { margin: 1.4rem 0; }
+.tab-buttons { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+.tab-btn {
+  font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+  color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 8px 14px; cursor: pointer; margin-bottom: -1px; transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--fg2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #1e1035; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 27</div>
+  <h1>Internationalization (i18n)</h1>
+  <p class="header-sub">
+    Como adicionar suporte a múltiplos idiomas em aplicações NestJS com o módulo
+    <code>@nestjs/i18n</code> — resolução de locale, catálogos JSON, pluralização,
+    validações traduzidas e integração com GraphQL e microservices.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#">Logger</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Task Scheduling</a><span>›</span>
+    <a href="#">Queues</a><span>›</span>
+    <a href="#">HTTP Client</a><span>›</span>
+    <a href="#" class="active">i18n</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#resolvers">Resolvers</a>
+    <a href="#traducao">Tradução</a>
+    <a href="#pluralizacao">Pluralização</a>
+    <a href="#validacao">Validação</a>
+    <a href="#erros">Erros</a>
+    <a href="#async-config">Config Async</a>
+    <a href="#avancado">Avançado</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>@nestjs/i18n — internacionalização tipada e modular</h2>
+  <p>
+    O <code>@nestjs/i18n</code> resolve o locale da requisição, carrega catálogos de tradução
+    JSON por namespace, interpola variáveis, pluraliza com <code>Intl.PluralRules</code>
+    e integra com <code>class-validator</code>. As chaves são verificadas em tempo de compilação
+    via TypeScript quando você declara a interface <code>Translations</code>.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-b">Request</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Chega com header <code>Accept-Language</code>, cookie, query <code>?lang=</code> ou header customizado</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">I18nMiddleware</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Roda antes de guards/pipes. Executa resolvers em ordem — o primeiro que retornar locale suportado vence</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">I18nService</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>t('orders.notFound')</code> → busca chave no catálogo do locale ativo, interpola args, seleciona forma plural</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">JsonI18nLoader</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">Carrega <code>i18n/{locale}/{namespace}.json</code>. Hot reload com <code>watch: true</code> em dev (atômico — falha mantém catálogo anterior)</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">Fallback</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-desc">Chave ausente → usa locale default + loga warning (<code>missingKey: 'fallback'</code>). Em dev: <code>'throw'</code> revela erros cedo</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Namespaces</div>
+      <div class="card-sub">por arquivo JSON</div>
+      <div class="card-desc"><code>orders.json</code> → namespace <code>orders</code>. Chave <code>notFound</code> → <code>orders.notFound</code>. Sem colisão entre features.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Type-safe keys</div>
+      <div class="card-sub">compile-time</div>
+      <div class="card-desc">Declare <code>Translations</code> espelhando o JSON en. Augmente <code>I18nTypes</code>. Erros de chave viram erros de TS.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pluralização</div>
+      <div class="card-sub">Intl.PluralRules</div>
+      <div class="card-desc">Objetos <code>{ one, few, many, other }</code>. Passa <code>count</code> como arg. Funciona para qualquer idioma automaticamente.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Validação i18n</div>
+      <div class="card-sub">class-validator</div>
+      <div class="card-desc"><code>I18nValidationPipe</code> substitui <code>ValidationPipe</code>. Erros de DTO traduzidos automaticamente pelo namespace <code>validation</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação, estrutura de arquivos e registro do módulo</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Shell</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/i18n</code></pre>
+  </div>
+
+  <p>Habilite <code>resolveJsonModule</code> no <code>tsconfig.json</code> para que o TypeScript consiga ler os arquivos de tradução e fornecer type-checking das chaves.</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">tsconfig.json — resolveJsonModule</span></div>
+    <pre><code>{
+  <span class="key">"compilerOptions"</span>: {
+    <span class="key">"resolveJsonModule"</span>: <span class="bool">true</span>
+    <span class="cm">// ... outras opções</span>
+  }
+}</code></pre>
+  </div>
+
+  <p>Adicione os arquivos i18n ao <code>nest-cli.json</code> para que sejam copiados para o <code>dist</code> na build:</p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">nest-cli.json — copiar assets de tradução</span></div>
+    <pre><code>{
+  <span class="key">"collection"</span>: <span class="str">"@nestjs/schematics"</span>,
+  <span class="key">"sourceRoot"</span>: <span class="str">"src"</span>,
+  <span class="key">"compilerOptions"</span>: {
+    <span class="key">"assets"</span>: [{ <span class="key">"include"</span>: <span class="str">"i18n/**/*"</span>, <span class="key">"watchAssets"</span>: <span class="bool">true</span> }]
+  }
+}</code></pre>
+  </div>
+
+  <p>Estrutura de pastas — um diretório por locale, um arquivo JSON por namespace (feature):</p>
+
+  <div class="filetree">
+    <div><span class="ft-dir">src/</span></div>
+    <div>&nbsp;&nbsp;<span class="ft-dir">i18n/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-dir">en/</span><span class="ft-note">locale padrão</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">orders.json</span><span class="ft-note">namespace "orders"</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">validation.json</span><span class="ft-note">erros de class-validator</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">common.json</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-dir">pt-BR/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">orders.json</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">validation.json</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">common.json</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-dir">es/</span></div>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ft-json">orders.json</span></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">src/i18n/en/orders.json</span></div>
+    <pre><code>{
+  <span class="key">"notFound"</span>: <span class="str">"Order {id} not found"</span>,
+  <span class="key">"created"</span>: <span class="str">"Order created successfully"</span>,
+  <span class="key">"items"</span>: {
+    <span class="key">"one"</span>: <span class="str">"{count} item"</span>,
+    <span class="key">"other"</span>: <span class="str">"{count} items"</span>
+  },
+  <span class="key">"status"</span>: {
+    <span class="key">"pending"</span>: <span class="str">"Pending payment"</span>,
+    <span class="key">"shipped"</span>: <span class="str">"Shipped"</span>,
+    <span class="key">"delivered"</span>: <span class="str">"Delivered"</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — registro do I18nModule</span></div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">I18nModule</span>, <span class="tp">JsonI18nLoader</span>,
+  <span class="tp">QueryLocaleResolver</span>, <span class="tp">HeaderLocaleResolver</span>, <span class="tp">AcceptLanguageLocaleResolver</span>,
+} <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="kw">import</span> * <span class="kw">as</span> <span class="prop">path</span> <span class="kw">from</span> <span class="str">'path'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">I18nModule</span>.<span class="fn">forRoot</span>({
+      <span class="prop">defaultLocale</span>: <span class="str">'en'</span>,
+      <span class="prop">supportedLocales</span>: [<span class="str">'en'</span>, <span class="str">'pt-BR'</span>, <span class="str">'es'</span>],
+      <span class="prop">fallbacks</span>: {
+        <span class="str">'pt-*'</span>: <span class="str">'pt-BR'</span>,  <span class="cm">// pt-PT → pt-BR messages, pt-PT formatting</span>
+        <span class="str">'es-*'</span>: <span class="str">'es'</span>,
+      },
+      <span class="prop">loader</span>: <span class="tp">JsonI18nLoader</span>,
+      <span class="prop">loaderOptions</span>: {
+        <span class="prop">path</span>: <span class="prop">path</span>.<span class="fn">join</span>(__dirname, <span class="str">'/i18n/'</span>),
+        <span class="prop">watch</span>: process.<span class="prop">env</span>.<span class="env">NODE_ENV</span> !== <span class="str">'production'</span>,  <span class="cm">// hot reload em dev</span>
+      },
+      <span class="prop">resolvers</span>: [
+        <span class="tp">QueryLocaleResolver</span>,              <span class="cm">// ?lang=pt-BR</span>
+        { <span class="prop">use</span>: <span class="tp">HeaderLocaleResolver</span>, <span class="prop">options</span>: { <span class="prop">headerName</span>: <span class="str">'x-lang'</span> } },
+        <span class="tp">AcceptLanguageLocaleResolver</span>,     <span class="cm">// Accept-Language: pt-BR,en;q=0.9</span>
+      ],
+      <span class="prop">missingKey</span>: process.<span class="prop">env</span>.<span class="env">NODE_ENV</span> === <span class="str">'production'</span>
+        ? <span class="str">'fallback'</span>  <span class="cm">// usa locale default + loga warning</span>
+        : <span class="str">'throw'</span>,    <span class="cm">// explode em dev para achar problemas cedo</span>
+      <span class="prop">responseHeaders</span>: <span class="bool">true</span>,  <span class="cm">// define Content-Language e Vary automaticamente</span>
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">i18n.generated.ts — type-safe keys</span></div>
+    <pre><code><span class="cm">// 1. Declare a interface espelhando o JSON "en" (manualmente ou via codegen)</span>
+<span class="kw">export interface</span> <span class="tp">I18nTranslations</span> {
+  <span class="prop">orders</span>: {
+    <span class="prop">notFound</span>: <span class="kw">string</span>;
+    <span class="prop">created</span>: <span class="kw">string</span>;
+    <span class="prop">items</span>: { <span class="prop">one</span>: <span class="kw">string</span>; <span class="prop">other</span>: <span class="kw">string</span> };
+    <span class="prop">status</span>: { <span class="prop">pending</span>: <span class="kw">string</span>; <span class="prop">shipped</span>: <span class="kw">string</span>; <span class="prop">delivered</span>: <span class="kw">string</span> };
+  };
+  <span class="prop">validation</span>: { <span class="prop">isInt</span>: <span class="kw">string</span>; <span class="prop">min</span>: <span class="kw">string</span>; <span class="prop">isEmail</span>: <span class="kw">string</span> };
+}
+
+<span class="cm">// 2. Augmente o módulo para ativar os tipos</span>
+<span class="kw">declare module</span> <span class="str">'@nestjs/i18n'</span> {
+  <span class="kw">interface</span> <span class="tp">I18nTypes</span> {
+    <span class="prop">translations</span>: <span class="tp">I18nTranslations</span>;
+  }
+}
+
+<span class="cm">// Agora I18nService.t() valida as chaves em tempo de compilação ↑</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Codegen automático:</strong> o <code>@nestjs/i18n</code> oferece um script CLI que lê seus JSONs e gera a interface <code>I18nTranslations</code> automaticamente. Execute <code>npx @nestjs/i18n generate</code> após adicionar ou renomear chaves para manter os tipos sincronizados sem trabalho manual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. RESOLVERS -->
+<section id="resolvers">
+  <div class="section-num">03 — Locale Resolvers</div>
+  <h2>Como o locale da requisição é detectado</h2>
+  <p>
+    Resolvers rodam em sequência — o primeiro que retornar um locale presente em
+    <code>supportedLocales</code> é o vencedor. Regiões (<code>pl-PL</code>) automaticamente
+    fazem fallback para o idioma base (<code>pl</code>) se suportado.
+  </p>
+
+  <div class="resolver-table">
+    <div class="rt-head"><span>Resolver</span><span>Fonte padrão</span><span>Descrição</span></div>
+    <div class="rt-row">
+      <div class="rt-name">QueryLocaleResolver</div>
+      <div class="rt-src">?lang=pt-BR</div>
+      <div class="rt-desc">Lê o parâmetro <code>lang</code> da query string. Configure com <code>queryParamName</code>.</div>
+    </div>
+    <div class="rt-row">
+      <div class="rt-name">HeaderLocaleResolver</div>
+      <div class="rt-src">x-lang: pt-BR</div>
+      <div class="rt-desc">Lê um header HTTP customizado. Configure com <code>headerName</code>. Bom para APIs B2B onde o cliente define o idioma explicitamente.</div>
+    </div>
+    <div class="rt-row">
+      <div class="rt-name">AcceptLanguageLocaleResolver</div>
+      <div class="rt-src">Accept-Language</div>
+      <div class="rt-desc">Parseia <code>q</code>-values (<code>pt-BR;q=0.9,en;q=0.8</code>), tenta cada candidato em ordem de prioridade, pula idiomas não suportados.</div>
+    </div>
+    <div class="rt-row">
+      <div class="rt-name">CookieLocaleResolver</div>
+      <div class="rt-src">cookie lang</div>
+      <div class="rt-desc">Lê um cookie (padrão: <code>lang</code>). Útil para apps com preferência salva no browser do usuário.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Resolver customizado — lê locale do JWT</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">LocaleResolver</span>, <span class="tp">I18nContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="kw">import</span> { <span class="tp">ExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">UserLocaleResolver</span> <span class="kw">implements</span> <span class="tp">LocaleResolver</span> {
+  <span class="cm">// afterGuards: true → roda após guards, pode ler req.user</span>
+  <span class="kw">static</span> <span class="prop">afterGuards</span> = <span class="bool">true</span>;
+  <span class="cm">// adiciona o campo ao Vary para que caches por usuario funcionem</span>
+  <span class="kw">static</span> <span class="prop">varyHeaders</span> = [<span class="str">'Authorization'</span>];
+
+  <span class="fn">resolve</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>): <span class="kw">string</span> | <span class="kw">undefined</span> {
+    <span class="kw">const</span> <span class="prop">req</span> = <span class="prop">context</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="cm">// req.user foi populado pelo guard de autenticação</span>
+    <span class="kw">return</span> <span class="prop">req</span>.<span class="prop">user</span>?.<span class="prop">locale</span>; <span class="cm">// ex: 'pt-BR' do perfil do usuário</span>
+  }
+}
+
+<span class="cm">// Registrar no I18nModule.forRoot:</span>
+<span class="prop">resolvers</span>: [
+  <span class="tp">UserLocaleResolver</span>,        <span class="cm">// primeiro — tem prioridade</span>
+  <span class="tp">AcceptLanguageLocaleResolver</span>, <span class="cm">// fallback para novos usuários</span>
+]</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Mudar locale dinamicamente durante a requisição</span></div>
+    <pre><code><span class="dec">@Get</span>(<span class="str">'/me'</span>)
+<span class="kw">async</span> <span class="fn">getProfile</span>(<span class="dec">@CurrentLocale</span>() <span class="prop">locale</span>: <span class="kw">string</span>) {
+  <span class="cm">// @CurrentLocale() injeta o locale resolvido para este request</span>
+  <span class="kw">return</span> { <span class="prop">locale</span> };
+}
+
+<span class="cm">// Mudar locale para o resto do request (ex: após login):</span>
+<span class="kw">const</span> <span class="prop">matched</span> = <span class="tp">I18nContext</span>.<span class="fn">current</span>().<span class="fn">setLocale</span>(<span class="str">'pt-BR'</span>);
+<span class="cm">// matched = 'pt-BR' se suportado, undefined se não</span>
+
+<span class="cm">// Fora de requests (jobs, emails): rodar em contexto manual</span>
+<span class="kw">await</span> <span class="tp">I18nContext</span>.<span class="fn">run</span>(<span class="str">'pt-BR'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> <span class="prop">msg</span> = <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.notFound'</span>, { <span class="prop">args</span>: { <span class="prop">id</span>: <span class="num">42</span> } });
+  <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">send</span>({ <span class="prop">body</span>: <span class="prop">msg</span> });
+});</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Jobs e emails não têm request:</strong> sempre envolva código assíncrono que usa <code>I18nService.t()</code> fora de um request com <code>I18nContext.run(locale, fn)</code>. Sem isso, o <code>i18nService.t()</code> usa o <code>defaultLocale</code> silenciosamente — o usuário pode receber o email em inglês mesmo sendo usuário pt-BR.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TRADUÇÃO -->
+<section id="traducao">
+  <div class="section-num">04 — API de Tradução</div>
+  <h2>I18nService, interpolação e formatação</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Usando I18nService no service/controller</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">I18nService</span>, <span class="tp">I18nContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="kw">import</span> { <span class="tp">I18nTranslations</span> } <span class="kw">from</span> <span class="str">'./i18n.generated'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrdersService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private readonly</span> <span class="prop">i18n</span>: <span class="tp">I18nService</span>&lt;<span class="tp">I18nTranslations</span>&gt;,
+  ) {}
+
+  <span class="cm">// Tradução simples — chave validada em compile-time</span>
+  <span class="kw">async</span> <span class="fn">findOne</span>(<span class="prop">id</span>: <span class="kw">number</span>) {
+    <span class="kw">const</span> <span class="prop">order</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">db</span>.<span class="fn">find</span>(<span class="prop">id</span>);
+    <span class="kw">if</span> (!<span class="prop">order</span>) {
+      <span class="cm">// Interpolação com {id} — placeholder duplo {{ imprime literal {</span>
+      <span class="kw">const</span> <span class="prop">msg</span> = <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.notFound'</span>, { <span class="prop">args</span>: { <span class="prop">id</span> } });
+      <span class="kw">throw new</span> <span class="tp">NotFoundException</span>(<span class="prop">msg</span>);
+    }
+    <span class="kw">return</span> <span class="prop">order</span>;
+  }
+
+  <span class="cm">// Traduzir para um locale específico (overriding o do request)</span>
+  <span class="kw">async</span> <span class="fn">getStatusLabel</span>(<span class="prop">status</span>: <span class="kw">string</span>, <span class="prop">locale</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">`orders.status.<span class="env">${status}</span>`</span> <span class="kw">as</span> <span class="kw">any</span>, { <span class="prop">locale</span> });
+    <span class="cm">// locale override → útil para emails em pt-BR mesmo com req em en</span>
+  }
+
+  <span class="cm">// Verificar se chave existe (sem lançar exceção)</span>
+  <span class="kw">async</span> <span class="fn">hasTranslation</span>(<span class="prop">key</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">exists</span>(<span class="prop">key</span>);
+  }
+
+  <span class="cm">// Formatação de número e data com Intl localizado</span>
+  <span class="kw">async</span> <span class="fn">formatOrderTotal</span>(<span class="prop">amount</span>: <span class="kw">number</span>, <span class="prop">currency</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">formatNumber</span>(<span class="prop">amount</span>, {
+      <span class="prop">style</span>: <span class="str">'currency'</span>,
+      <span class="prop">currency</span>,  <span class="cm">// vem do pedido/loja, não do locale</span>
+    });
+    <span class="cm">// en → $1,234.56 | pt-BR → R$ 1.234,56</span>
+  }
+
+  <span class="kw">async</span> <span class="fn">formatDeliveryDate</span>(<span class="prop">date</span>: <span class="tp">Date</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">formatDate</span>(<span class="prop">date</span>, {
+      <span class="prop">dateStyle</span>: <span class="str">'long'</span>,
+      <span class="prop">timeZone</span>: <span class="str">'America/Sao_Paulo'</span>,  <span class="cm">// sempre explícito — servidor pode ser UTC</span>
+    });
+    <span class="cm">// pt-BR → "23 de novembro de 2026"</span>
+  }
+}
+
+<span class="cm">// Função auxiliar t() — sem DI, para uso fora de classes</span>
+<span class="kw">import</span> { <span class="fn">t</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="cm">// Dentro de request → usa locale atual. Fora → retorna a própria chave.</span>
+<span class="kw">const</span> <span class="prop">label</span> = <span class="fn">t</span>(<span class="str">'orders.created'</span>);</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Chave dinâmica em runtime:</strong> use <code>i18n.translate()</code> (sem verificação de tipo) quando a chave é construída dinamicamente em runtime — por exemplo <code>`orders.status.${status}`</code>. Use <code>i18n.t()</code> (com verificação) para chaves literais conhecidas em compilação. Ambos aceitam o mesmo objeto de opções.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PLURALIZAÇÃO -->
+<section id="pluralizacao">
+  <div class="section-num">05 — Pluralização</div>
+  <h2>Intl.PluralRules — funciona para qualquer idioma</h2>
+  <p>
+    Mensagens plurais são objetos JSON com as categorias gramaticais do idioma.
+    Quando você passa <code>count</code> nos <code>args</code>, o <code>@nestjs/i18n</code>
+    chama <code>Intl.PluralRules</code> automaticamente para selecionar a forma correta.
+    Apenas <code>count</code> seleciona a forma — outros args apenas interpolam.
+  </p>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'plural-en')">Inglês (en)</button>
+      <button class="tab-btn" onclick="switchTab(this,'plural-pt')">Português (pt-BR)</button>
+      <button class="tab-btn" onclick="switchTab(this,'plural-ru')">Russo (ru)</button>
+    </div>
+
+    <div class="tab-panel active" id="plural-en">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">en/orders.json — 2 formas</span></div>
+        <pre><code>{
+  <span class="key">"items"</span>: {
+    <span class="key">"one"</span>: <span class="str">"{count} item"</span>,
+    <span class="key">"other"</span>: <span class="str">"{count} items"</span>
+  }
+}</code></pre>
+      </div>
+      <div class="plural-demo">
+        <div class="plural-head">Resultado por count</div>
+        <div class="plural-row"><div class="plural-cat">count=1</div><div class="plural-val">1 item</div></div>
+        <div class="plural-row"><div class="plural-cat">count=2</div><div class="plural-val">2 items</div></div>
+        <div class="plural-row"><div class="plural-cat">count=0</div><div class="plural-val">0 items</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="plural-pt">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">pt-BR/orders.json — 2 formas</span></div>
+        <pre><code>{
+  <span class="key">"items"</span>: {
+    <span class="key">"one"</span>: <span class="str">"{count} item"</span>,
+    <span class="key">"other"</span>: <span class="str">"{count} itens"</span>
+  }
+}</code></pre>
+      </div>
+      <div class="plural-demo">
+        <div class="plural-head">Resultado por count</div>
+        <div class="plural-row"><div class="plural-cat">count=1</div><div class="plural-val">1 item</div></div>
+        <div class="plural-row"><div class="plural-cat">count=5</div><div class="plural-val">5 itens</div></div>
+        <div class="plural-row"><div class="plural-cat">count=0</div><div class="plural-val">0 itens</div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="plural-ru">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">ru/orders.json — 4 formas</span></div>
+        <pre><code>{
+  <span class="key">"items"</span>: {
+    <span class="key">"one"</span>:  <span class="str">"{count} элемент"</span>,
+    <span class="key">"few"</span>:  <span class="str">"{count} элемента"</span>,
+    <span class="key">"many"</span>: <span class="str">"{count} элементов"</span>,
+    <span class="key">"other"</span>:<span class="str">"{count} элемента"</span>
+  }
+}</code></pre>
+      </div>
+      <div class="plural-demo">
+        <div class="plural-head">Resultado por count</div>
+        <div class="plural-row"><div class="plural-cat">count=1</div><div class="plural-val">1 элемент</div></div>
+        <div class="plural-row"><div class="plural-cat">count=3</div><div class="plural-val">3 элемента</div></div>
+        <div class="plural-row"><div class="plural-cat">count=5</div><div class="plural-val">5 элементов</div></div>
+        <div class="plural-row"><div class="plural-cat">count=11</div><div class="plural-val">11 элементов</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Usando pluralização no service</span></div>
+    <pre><code><span class="cm">// count é passado como arg — o módulo detecta e seleciona a forma</span>
+<span class="kw">const</span> <span class="prop">label</span> = <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.items'</span>, { <span class="prop">args</span>: { <span class="prop">count</span>: <span class="num">3</span> } });
+<span class="cm">// en → "3 items" | pt-BR → "3 itens" | ru → "3 элемента"</span>
+
+<span class="cm">// Forma específica sem depender de count (raro, mas possível):</span>
+<span class="kw">const</span> <span class="prop">oneLabel</span> = <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.items.one'</span> <span class="kw">as</span> <span class="kw">any</span>, { <span class="prop">args</span>: { <span class="prop">count</span>: <span class="num">1</span> } });
+
+<span class="cm">// Se uma categoria não existir no JSON → cai em "other"</span>
+<span class="cm">// Se "other" não existir → retorna a chave (ou comportamento de missingKey)</span></code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Teste de completude:</strong> em produção, valide que cada locale tem as formas que seu idioma requer. Russo precisa de <code>one</code>, <code>few</code>, <code>many</code> e <code>other</code>. Use <code>new Intl.PluralRules(locale).resolvedOptions().pluralCategories</code> para saber quais formas um idioma usa — e automatize essa verificação nos seus testes de CI.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. VALIDAÇÃO -->
+<section id="validacao">
+  <div class="section-num">06 — Validação Traduzida</div>
+  <h2>I18nValidationPipe e class-validator</h2>
+  <p>
+    Substitua <code>ValidationPipe</code> por <code>I18nValidationPipe</code> para que
+    os erros de validação sejam automaticamente traduzidos para o locale do request.
+    Sem configuração extra — os nomes dos constraints viram chaves no namespace <code>validation</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">src/i18n/en/validation.json — erros de class-validator</span></div>
+    <pre><code>{
+  <span class="key">"isInt"</span>: <span class="str">"{property} must be an integer"</span>,
+  <span class="key">"isEmail"</span>: <span class="str">"{property} must be a valid email"</span>,
+  <span class="key">"min"</span>: <span class="str">"{property} must be at least {constraint1}"</span>,
+  <span class="key">"max"</span>: <span class="str">"{property} must be at most {constraint1}"</span>,
+  <span class="key">"isLength"</span>: <span class="str">"{property} must have {constraint1}–{constraint2} characters"</span>,
+  <span class="key">"isNotEmpty"</span>: <span class="str">"{property} is required"</span>
+}
+
+<span class="cm">// Placeholders disponíveis:</span>
+<span class="cm">// {property} — nome do campo</span>
+<span class="cm">// {value}    — valor enviado</span>
+<span class="cm">// {constraint1}, {constraint2} — argumentos do decorator (ex: min=10)</span>
+<span class="cm">// {count}    — para plural (isArray: "must have {count} items")</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">JSON</span><span class="code-label">src/i18n/pt-BR/validation.json</span></div>
+    <pre><code>{
+  <span class="key">"isInt"</span>: <span class="str">"{property} deve ser um número inteiro"</span>,
+  <span class="key">"isEmail"</span>: <span class="str">"{property} deve ser um e-mail válido"</span>,
+  <span class="key">"min"</span>: <span class="str">"{property} deve ser no mínimo {constraint1}"</span>,
+  <span class="key">"max"</span>: <span class="str">"{property} deve ser no máximo {constraint1}"</span>,
+  <span class="key">"isNotEmpty"</span>: <span class="str">"{property} é obrigatório"</span>
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Configurando o pipe e usando no DTO</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">I18nValidationPipe</span>, <span class="fn">i18nValidationMessage</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="kw">import</span> { <span class="tp">IsEmail</span>, <span class="tp">IsInt</span>, <span class="tp">Min</span>, <span class="tp">IsNotEmpty</span>, <span class="tp">IsString</span> } <span class="kw">from</span> <span class="str">'class-validator'</span>;
+
+<span class="cm">// Registrar globalmente no main.ts</span>
+app.<span class="fn">useGlobalPipes</span>(
+  <span class="kw">new</span> <span class="tp">I18nValidationPipe</span>({
+    <span class="prop">whitelist</span>: <span class="bool">true</span>,
+    <span class="prop">transform</span>: <span class="bool">true</span>,
+    <span class="cm">// Aceita as mesmas opções que ValidationPipe</span>
+  }),
+);
+
+<span class="cm">// DTO — sem mensagem customizada: usa constraint name como chave</span>
+<span class="kw">export class</span> <span class="tp">CreateOrderDto</span> {
+  <span class="dec">@IsNotEmpty</span>()   <span class="cm">// chave: validation.isNotEmpty</span>
+  <span class="dec">@IsString</span>()
+  <span class="prop">customerId</span>: <span class="kw">string</span>;
+
+  <span class="dec">@IsInt</span>()        <span class="cm">// chave: validation.isInt</span>
+  <span class="dec">@Min</span>(<span class="num">1</span>)         <span class="cm">// chave: validation.min — {constraint1} = 1</span>
+  <span class="prop">quantity</span>: <span class="kw">number</span>;
+
+  <span class="cm">// Com chave específica (sobrescreve a detecção automática):</span>
+  <span class="dec">@IsEmail</span>({}, {
+    <span class="prop">message</span>: <span class="fn">i18nValidationMessage</span>(<span class="str">'orders.invalidEmail'</span>),
+  })
+  <span class="prop">contactEmail</span>: <span class="kw">string</span>;
+}
+
+<span class="cm">// Para Standard Schema (Zod, Valibot, ArkType):</span>
+<span class="kw">import</span> { <span class="tp">I18nStandardSchemaValidationPipe</span>, <span class="fn">i18nIssueMessage</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+<span class="cm">// lookup: "too_small.string" → "too_small" (do mais ao menos específico)</span>
+app.<span class="fn">useGlobalPipes</span>(<span class="kw">new</span> <span class="tp">I18nStandardSchemaValidationPipe</span>());</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Namespace customizado:</strong> se preferir separar os erros de validação por feature, passe <code>namespace: 'orders'</code> ao <code>I18nValidationPipe</code>. Os constraints serão procurados em <code>orders.isNotEmpty</code> em vez de <code>validation.isNotEmpty</code>. Útil para mensagens de erro específicas de domínio.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ERROS E EXCEÇÕES -->
+<section id="erros">
+  <div class="section-num">07 — Erros e Exceções</div>
+  <h2>Traduzindo mensagens de exceção HTTP</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Padrões para lançar exceções traduzidas</span></div>
+    <pre><code><span class="cm">// Padrão 1 — traduzir ao lançar (mais simples)</span>
+<span class="kw">if</span> (!<span class="prop">order</span>) {
+  <span class="kw">throw new</span> <span class="tp">NotFoundException</span>(
+    <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.notFound'</span>, { <span class="prop">args</span>: { <span class="prop">id</span> } }),
+  );
+}
+
+<span class="cm">// Padrão 2 — ParseIntPipe com mensagem traduzida</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(
+  <span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="kw">new</span> <span class="tp">ParseIntPipe</span>({
+    <span class="fn">exceptionFactory</span>: () => <span class="kw">new</span> <span class="tp">BadRequestException</span>(
+      <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'common.invalidId'</span>),
+    ),
+  }))
+  <span class="prop">id</span>: <span class="kw">number</span>,
+) {}
+
+<span class="cm">// Padrão 3 — exception filter global (traduz qualquer HttpException)</span>
+<span class="dec">@Catch</span>(<span class="tp">HttpException</span>)
+<span class="kw">export class</span> <span class="tp">I18nExceptionFilter</span> <span class="kw">implements</span> <span class="tp">ExceptionFilter</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">i18n</span>: <span class="tp">I18nService</span>&lt;<span class="tp">I18nTranslations</span>&gt;) {}
+
+  <span class="fn">catch</span>(<span class="prop">exception</span>: <span class="tp">HttpException</span>, <span class="prop">host</span>: <span class="tp">ArgumentsHost</span>) {
+    <span class="kw">const</span> <span class="prop">ctx</span> = <span class="prop">host</span>.<span class="fn">switchToHttp</span>();
+    <span class="kw">const</span> <span class="prop">response</span> = <span class="prop">ctx</span>.<span class="fn">getResponse</span>();
+    <span class="kw">const</span> <span class="prop">message</span> = <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="prop">exception</span>.<span class="fn">message</span> <span class="kw">as</span> <span class="kw">any</span>);
+    <span class="prop">response</span>.<span class="fn">status</span>(<span class="prop">exception</span>.<span class="fn">getStatus</span>()).<span class="fn">json</span>({ <span class="prop">message</span> });
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 8. CONFIG ASYNC -->
+<section id="async-config">
+  <div class="section-num">08 — Configuração Assíncrona</div>
+  <h2>forRootAsync() com ConfigService e loaders customizados</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">forRootAsync() — lendo config de variáveis de ambiente</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">I18nModule</span>, <span class="tp">JsonI18nLoader</span>, <span class="tp">InMemoryI18nLoader</span>, <span class="tp">I18nLoader</span> } <span class="kw">from</span> <span class="str">'@nestjs/i18n'</span>;
+
+<span class="cm">// forRootAsync com ConfigService</span>
+<span class="tp">I18nModule</span>.<span class="fn">forRootAsync</span>({
+  <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+  <span class="fn">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => ({
+    <span class="prop">defaultLocale</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DEFAULT_LOCALE'</span>, <span class="str">'en'</span>),
+    <span class="prop">supportedLocales</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'SUPPORTED_LOCALES'</span>, <span class="str">'en,pt-BR'</span>).<span class="fn">split</span>(<span class="str">','</span>),
+    <span class="prop">loader</span>: <span class="tp">JsonI18nLoader</span>,
+    <span class="prop">loaderOptions</span>: {
+      <span class="prop">path</span>: <span class="prop">path</span>.<span class="fn">join</span>(__dirname, <span class="str">'/i18n/'</span>),
+      <span class="prop">watch</span>: <span class="bool">false</span>,
+    },
+    <span class="prop">resolvers</span>: [<span class="tp">AcceptLanguageLocaleResolver</span>],
+  }),
+});
+
+<span class="cm">// Loader em memória — perfeito para testes de integração</span>
+<span class="tp">I18nModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">defaultLocale</span>: <span class="str">'en'</span>,
+  <span class="prop">loader</span>: <span class="tp">InMemoryI18nLoader</span>,
+  <span class="prop">loaderOptions</span>: {
+    <span class="prop">translations</span>: {
+      <span class="str">'en'</span>: { <span class="str">'orders'</span>: { <span class="str">'notFound'</span>: <span class="str">'Order {id} not found'</span> } },
+      <span class="str">'pt-BR'</span>: { <span class="str">'orders'</span>: { <span class="str">'notFound'</span>: <span class="str">'Pedido {id} não encontrado'</span> } },
+    },
+  },
+  <span class="prop">resolvers</span>: [<span class="tp">AcceptLanguageLocaleResolver</span>],
+});
+
+<span class="cm">// Loader customizado — carrega de banco de dados ou plataforma de tradução</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DbI18nLoader</span> <span class="kw">extends</span> <span class="tp">I18nLoader</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">prisma</span>: <span class="tp">PrismaService</span>) { <span class="kw">super</span>(); }
+
+  <span class="kw">async</span> <span class="fn">load</span>(): <span class="tp">Promise</span>&lt;<span class="tp">Record</span>&lt;<span class="kw">string</span>, <span class="tp">Record</span>&lt;<span class="kw">string</span>, <span class="kw">any</span>&gt;&gt;&gt; {
+    <span class="kw">const</span> <span class="prop">rows</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">prisma</span>.<span class="prop">translation</span>.<span class="fn">findMany</span>();
+    <span class="cm">// { 'en': { 'orders': { 'notFound': '...' } }, 'pt-BR': { ... } }</span>
+    <span class="kw">return</span> <span class="fn">buildCatalogFromRows</span>(<span class="prop">rows</span>);
+  }
+
+  <span class="cm">// Opcional: hot reload quando catálogo muda</span>
+  <span class="fn">watch</span>(<span class="prop">onChange</span>: () => <span class="kw">void</span>): () => <span class="kw">void</span> {
+    <span class="kw">const</span> <span class="prop">interval</span> = <span class="fn">setInterval</span>(<span class="prop">onChange</span>, <span class="num">60_000</span>); <span class="cm">// polling a cada 1min</span>
+    <span class="kw">return</span> () => <span class="fn">clearInterval</span>(<span class="prop">interval</span>);           <span class="cm">// cleanup</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 9. AVANÇADO -->
+<section id="avancado">
+  <div class="section-num">09 — Avançado</div>
+  <h2>GraphQL, Microservices, Fallbacks e Testes</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">GraphQL — interceptor global para field resolvers</span></div>
+    <pre><code><span class="cm">// GraphQL: o middleware i18n funciona para queries/mutations no Express</span>
+<span class="cm">// Para subscriptions e field resolvers, adicione o interceptor global:</span>
+<span class="tp">GraphQLModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">fieldResolverEnhancers</span>: [<span class="str">'interceptors'</span>],  <span class="cm">// cobre field resolvers</span>
+  <span class="prop">useGlobalPrefix</span>: <span class="bool">true</span>,  <span class="cm">// se a aplicação usa global prefix</span>
+});
+
+<span class="cm">// Resolver GraphQL — I18nService funciona normalmente</span>
+<span class="dec">@Resolver</span>()
+<span class="kw">export class</span> <span class="tp">OrdersResolver</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">i18n</span>: <span class="tp">I18nService</span>&lt;<span class="tp">I18nTranslations</span>&gt;) {}
+
+  <span class="dec">@Query</span>(() => <span class="tp">String</span>)
+  <span class="fn">orderStatus</span>(<span class="dec">@CurrentLocale</span>() <span class="prop">locale</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">i18n</span>.<span class="fn">t</span>(<span class="str">'orders.status.pending'</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Microservices — resolver lendo do payload RPC</span></div>
+    <pre><code><span class="cm">// Microservices e WebSocket Gateways usam interceptor global em vez de middleware</span>
+<span class="cm">// Resolver customizado para RPC:</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">RpcLocaleResolver</span> <span class="kw">implements</span> <span class="tp">LocaleResolver</span> {
+  <span class="fn">resolve</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>): <span class="kw">string</span> | <span class="kw">undefined</span> {
+    <span class="kw">if</span> (<span class="prop">context</span>.<span class="fn">getType</span>() === <span class="str">'rpc'</span>) {
+      <span class="kw">const</span> <span class="prop">data</span> = <span class="prop">context</span>.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>();
+      <span class="kw">return</span> <span class="prop">data</span>?.<span class="prop">locale</span>; <span class="cm">// locale vem no payload da mensagem</span>
+    }
+    <span class="kw">return</span> <span class="kw">undefined</span>;
+  }
+}
+
+<span class="cm">// WebSocket — locale vem do handshake</span>
+<span class="dec">@WebSocketGateway</span>()
+<span class="kw">export class</span> <span class="tp">ChatGateway</span> <span class="kw">implements</span> <span class="tp">OnGatewayConnection</span> {
+  <span class="fn">handleConnection</span>(<span class="prop">client</span>: <span class="kw">any</span>) {
+    <span class="cm">// Expor request no client para o resolver lê-lo:</span>
+    <span class="prop">client</span>.<span class="prop">request</span> = <span class="prop">client</span>.<span class="prop">handshake</span>; <span class="cm">// para lib 'ws'</span>
+    <span class="cm">// Socket.IO expõe automaticamente em client.handshake</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Configuração de fallbacks e missingKey</span></div>
+    <pre><code><span class="cm">// fallbacks — região usa mensagens do idioma base</span>
+<span class="prop">fallbacks</span>: {
+  <span class="str">'pt-*'</span>: <span class="str">'pt-BR'</span>,  <span class="cm">// pt-PT → usa mensagens pt-BR, formatação pt-PT</span>
+  <span class="str">'de-AT'</span>: <span class="str">'de'</span>,   <span class="cm">// Austria → mensagens alemãs, formato austríaco</span>
+  <span class="str">'zh-TW'</span>: <span class="str">'zh'</span>,
+},
+
+<span class="cm">// Comportamento de chave ausente:</span>
+<span class="cm">// 'fallback' — usa locale default + loga warning (produção)</span>
+<span class="cm">// 'throw'    — lança I18nMissingKeyError → 500 HTTP (desenvolvimento)</span>
+<span class="cm">// 'key'      — retorna a própria chave (debug visual)</span>
+<span class="cm">// 'empty'    — retorna string vazia</span>
+<span class="cm">// função     — (key, locale) => string para lógica customizada</span>
+<span class="prop">missingKey</span>: (<span class="prop">key</span>, <span class="prop">locale</span>) => {
+  <span class="kw">this</span>.<span class="prop">sentry</span>.<span class="fn">capture</span>(<span class="str">`Missing i18n key: <span class="env">${key}</span> for <span class="env">${locale}</span>`</span>);
+  <span class="kw">return</span> <span class="str">''</span>; <span class="cm">// ou fallback customizado</span>
+},
+
+<span class="cm">// Testando com InMemoryI18nLoader + overrideProvider:</span>
+<span class="kw">const</span> <span class="prop">module</span> = <span class="kw">await</span> <span class="tp">Test</span>.<span class="fn">createTestingModule</span>({
+  <span class="prop">imports</span>: [<span class="tp">AppModule</span>],
+})
+  .<span class="fn">overrideProvider</span>(<span class="tp">I18nLoader</span>)
+  .<span class="fn">useValue</span>({
+    <span class="fn">load</span>: <span class="kw">async</span> () => ({
+      <span class="str">'en'</span>: { <span class="str">'orders'</span>: { <span class="str">'notFound'</span>: <span class="str">'Not found'</span> } },
+    }),
+  })
+  .<span class="fn">compile</span>();</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Checklist de produção:</strong> (1) confirme que os JSONs estão em <code>dist/</code> após o build; (2) use <code>missingKey: 'fallback'</code> em produção e <code>'throw'</code> em dev; (3) desabilite <code>watch</code> em produção; (4) fixe <code>supportedLocales</code> para evitar que diretórios acidentais virem locales; (5) liste regiões em <code>fallbacks</code>; (6) use <code>I18nContext.run()</code> em jobs e emails; (7) garanta que caches respeitam o header <code>Vary</code> gerado pelo módulo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Internationalization no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">i18n Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Você tem o arquivo <code>src/i18n/en/orders.json</code> com a chave <code>"notFound"</code>. Qual string passar para <code>i18n.t()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0"><code>"orders/notFound"</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct><code>"orders.notFound"</code>. O nome do arquivo sem extensão (<code>orders</code>) vira o namespace, separado por ponto da chave. Hierarquia dentro do JSON também usa pontos: <code>orders.status.pending</code> acessa <code>{ "status": { "pending": "..." } }</code>. Isso permite organizar as traduções por feature sem namespace collision.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2"><code>"en:orders:notFound"</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3"><code>"notFound"</code> — o namespace é detectado automaticamente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Você tem 3 resolvers registrados: <code>QueryLocaleResolver</code>, <code>HeaderLocaleResolver</code> e <code>AcceptLanguageLocaleResolver</code>. O request chega com <code>?lang=es</code>, header <code>x-lang: pt-BR</code> e <code>Accept-Language: en</code>. Qual locale será usado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0"><code>en</code> — Accept-Language tem prioridade por ser o padrão HTTP</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct><code>es</code>. Resolvers rodam na ordem que foram registrados. O <code>QueryLocaleResolver</code> está primeiro — ele lê <code>?lang=es</code> e retorna <code>'es'</code>. Se <code>es</code> estiver em <code>supportedLocales</code>, a cadeia para aí. Se não estiver, o resolver é ignorado e o próximo tenta. A ordem no array <code>resolvers</code> é a ordem de prioridade — coloque resolvers mais específicos primeiro.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2"><code>pt-BR</code> — headers têm prioridade sobre query strings</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O locale default (<code>en</code>) — múltiplas fontes causam conflito e reset</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Seu JSON de tradução tem <code>"items": { "one": "{count} item", "other": "{count} items" }</code>. Você chama <code>i18n.t('orders.items', { args: { count: 1 } })</code>. Qual o resultado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O objeto JSON completo — precisaria especificar a categoria <code>items.one</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct><code>"1 item"</code>. Quando a chave aponta para um objeto e <code>count</code> está nos <code>args</code>, o módulo chama <code>Intl.PluralRules(locale).select(1)</code> — que retorna <code>'one'</code> para inglês com count=1 — e seleciona essa forma. O <code>count</code> também é interpolado no <code>{count}</code> placeholder. Apenas o arg <code>count</code> seleciona a forma plural; outros args só interpolam.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2"><code>"1 items"</code> — o módulo sempre usa <code>other</code> por padrão</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Um erro — pluralização exige <code>i18n.plural()</code> separado</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Você tem um job de envio de e-mails que usa <code>i18n.t()</code> para personalizar o conteúdo para cada usuário. O usuário preferido é <code>pt-BR</code>. O que acontece sem configuração extra?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Funciona normalmente — o módulo detecta o locale do usuário automaticamente</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>O e-mail é enviado no <code>defaultLocale</code> (geralmente <code>en</code>). Jobs e tarefas agendadas não têm request, então não há resolver para detectar o locale — o <code>i18n.t()</code> silenciosamente usa o locale padrão. A solução é envolver o código com <code>await I18nContext.run('pt-BR', async () => { /* código aqui */ })</code>. Isso garante que todas as chamadas a <code>i18n.t()</code> dentro do callback usem o locale do usuário.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Lança um erro — <code>i18n.t()</code> não funciona fora de requests</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Usa o locale do último request processado — o contexto persiste entre jobs</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Qual a diferença entre <code>missingKey: 'fallback'</code> e <code>missingKey: 'throw'</code> e quando usar cada um?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0"><code>'fallback'</code> retorna a própria chave; <code>'throw'</code> lança 404</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct><code>'fallback'</code> usa a mensagem do <code>defaultLocale</code> (geralmente inglês) e loga um warning — ideal para produção: o usuário vê uma mensagem (mesmo que no idioma errado) em vez de um erro 500. <code>'throw'</code> lança <code>I18nMissingKeyError</code> que vira um erro 500 HTTP — ideal para desenvolvimento e CI, onde você quer descobrir chaves faltando o mais cedo possível. <code>'key'</code> retorna a própria chave (bom para debug visual) e <code>'empty'</code> retorna string vazia.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">São equivalentes — apenas mudam o nível de log</button>
+        <button class="quiz-opt" data-q="q5" data-i="3"><code>'throw'</code> é para produção para alertar sobre chaves faltando; <code>'fallback'</code> é para dev</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Como o <code>I18nValidationPipe</code> sabe qual tradução usar para um erro de <code>@IsEmail()</code> sem configuração manual?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Usa o nome da propriedade como chave de tradução</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Usa o nome do constraint (<code>isEmail</code>) como chave no namespace <code>validation</code>. Ou seja, procura <code>validation.isEmail</code> no catálogo do locale atual. Se quiser uma chave diferente, use <code>i18nValidationMessage('orders.invalidEmail')</code> na opção <code>message</code> do decorator. Os placeholders disponíveis são: <code>{property}</code> (nome do campo), <code>{value}</code> (valor enviado), <code>{constraint1}</code>, <code>{constraint2}</code> (argumentos do decorator) e <code>{count}</code> (para plural).</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Lê automaticamente as mensagens do próprio <code>class-validator</code> em inglês</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Usa o nome da classe DTO como namespace e o campo como chave</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Você configura <code>fallbacks: { 'pt-*': 'pt-BR' }</code>. Um usuário com <code>Accept-Language: pt-PT</code> faz uma request. Como o módulo se comporta?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">O locale é simplesmente <code>pt-BR</code> — a região <code>pt-PT</code> é ignorada completamente</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>O módulo usa as mensagens de <code>pt-BR</code>, mas mantém <code>pt-PT</code> para formatação. Isso significa que <code>i18n.t('orders.notFound')</code> retorna a string do catálogo <code>pt-BR</code>, mas <code>i18n.formatNumber(1234.56, { style: 'currency', currency: 'EUR' })</code> usa as regras de formatação de Portugal (ex: separador decimal). O <code>fallbacks</code> resolve o problema de não manter catálogos separados para cada variante regional, enquanto ainda respeita as convenções locais de formatação.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Lança erro — <code>pt-PT</code> não está em <code>supportedLocales</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Usa o <code>defaultLocale</code> — fallbacks só funcionam para idiomas, não regiões</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — a barra (/) não é o separador de namespace no @nestjs/i18n.',
+    'Correto! O padrão é <namespace>.<chave>. O namespace vem do nome do arquivo JSON, e as chaves dentro do arquivo são acessadas com ponto. Para hierarquias aninhadas: orders.status.pending acessa { "status": { "pending": "..." } }. Isso mantém os catálogos organizados por feature sem conflito entre namespaces diferentes.',
+    'Não — o locale não entra na chave de tradução.',
+    'Não — o namespace é sempre necessário, pois múltiplos arquivos podem ter a mesma chave.',
+  ],
+  q2: [
+    'Não — Accept-Language tem prioridade zero nesta configuração pois é o último resolver.',
+    'Correto! A ordem importa. O primeiro resolver que retornar um locale suportado vence a cadeia. Se um resolver retornar um locale não suportado, ele é ignorado e o próximo tenta. Regiões (pt-BR) também fazem fallback automático para o idioma base (pt) se o idioma base estiver em supportedLocales mas a região não — sem precisar configurar nada.',
+    'Não — o HeaderLocaleResolver está em segundo lugar, não em primeiro.',
+    'Não — conflito não causa reset, apenas a ordem de prioridade determina o vencedor.',
+  ],
+  q3: [
+    'Não — quando a chave aponta para um objeto com categorias plurais e count é passado, a seleção é automática.',
+    'Correto! O mecanismo de pluralização funciona automaticamente quando: (1) a chave no JSON é um objeto, não uma string; (2) o arg count é passado. O módulo chama Intl.PluralRules(locale).select(count) para determinar a categoria e seleciona a forma correspondente. Se a categoria retornada não existir no objeto (ex: "few" para russo), cai em "other". O count também é interpolado no placeholder {count} da mensagem selecionada.',
+    'Não — o módulo usa a categoria correta de acordo com o locale e o valor de count.',
+    'Não — a pluralização é parte do t() padrão, não de uma função separada.',
+  ],
+  q4: [
+    'Não — sem contexto de request, não há como detectar automaticamente o locale do usuário.',
+    'Correto! O i18n middleware só executa durante requests HTTP. Um job agendado (CronJob, Queue worker, event listener) não tem request — então I18nContext.current() retorna undefined e i18n.t() usa o defaultLocale silenciosamente. A solução é I18nContext.run(locale, fn): ele cria um contexto artificial para o código dentro do callback, fazendo i18n.t() se comportar como se estivesse em um request com aquele locale. Essencial para emails, notificações push e relatórios em PDF.',
+    'Não — i18n.t() funciona fora de requests, mas usa o locale padrão.',
+    'Não — contexto de request não persiste entre requests ou jobs.',
+  ],
+  q5: [
+    'Não — \'fallback\' usa o locale default, não a própria chave. \'key\' retorna a própria chave.',
+    'Correto! A escolha entre os dois é fundamentalmente uma trade-off entre experiência do usuário vs. detectabilidade de bugs. Em produção, um erro 500 por uma chave faltando é uma experiência muito pior do que receber o texto em inglês — então \'fallback\' é mais seguro. Em desenvolvimento e CI, você quer que chaves faltando causem falhas visíveis (erros 500 em e2e tests, exceptions em unit tests) para detectar antes do deploy. Muitas equipes também configuram \'fallback\' com um handler que envia o erro ao Sentry.',
+    'Não — a diferença é o comportamento quando a chave não existe, não o nível de log.',
+    'Não — a lógica é o oposto: throw para dev, fallback para produção.',
+  ],
+  q6: [
+    'Não — o nome da propriedade é usado como placeholder {property} dentro da mensagem, não como chave.',
+    'Correto! O I18nValidationPipe usa o nome do constraint como chave de lookup automaticamente. class-validator passa o nome do constraint (como "isEmail", "min", "isNotEmpty") junto com os metadados de validação. O pipe usa esse nome para buscar em validation.<constraintName>. Isso elimina a necessidade de escrever mensagens customizadas em todos os decorators — basta manter os arquivos JSON de validação por locale atualizados.',
+    'Não — as mensagens do class-validator em inglês não são usadas; o pipe faz o lookup nos seus JSONs.',
+    'Não — o namespace padrão é "validation" e a chave é o nome do constraint.',
+  ],
+  q7: [
+    'Não — a região pt-PT ainda é usada para formatação de números e datas.',
+    'Correto! O sistema de fallbacks tem duas camadas: (1) lookup de mensagens: pt-PT não tem catálogo próprio, então usa as mensagens de pt-BR (definido no fallback); (2) formatação: a região original pt-PT ainda é passada ao Intl para formatação de números, datas e moedas, respeitando as convenções de Portugal. Isso resolve o problema prático de não precisar manter dezenas de catálogos regionais (pt-PT, pt-AO, pt-MZ...) enquanto ainda formata corretamente para cada região.',
+    'Não — pt-PT é resolvido via fallback, não causa erro.',
+    'Não — fallbacks funcionam exatamente para regiões e wildcards (pt-*).',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

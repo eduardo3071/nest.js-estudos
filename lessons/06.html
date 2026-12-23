@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Pipes — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3250;
+    --red:#e0234e;--red-dim:#3a0d1e;
+    --blue:#4f8ef7;--blue-dim:#1a2a4a;
+    --green:#3ecf8e;--green-dim:#0d2e20;
+    --yellow:#f7c948;--yellow-dim:#2e2400;
+    --purple:#a78bfa;--purple-dim:#1e1535;
+    --orange:#fb923c;--orange-dim:#2d1200;
+    --teal:#2dd4bf;--teal-dim:#0d2825;
+    --pink:#f472b6;--pink-dim:#2d0a1e;
+    --lime:#a3e635;--lime-dim:#1a2800;
+    --text:#e2e8f0;--text-muted:#7c85a2;
+    --code-bg:#12151f;--tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  header{background:linear-gradient(135deg,#0a1408 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% -5%,rgba(163,230,53,.06) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--lime);color:#0a1408;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(26px,5vw,40px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--lime);}
+  header p{color:var(--text-muted);font-size:15px;max-width:620px;margin:0 auto 28px;}
+
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--lime);color:var(--text);}
+
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--lime);color:#0a1408;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}
+  .box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}
+  .box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}
+  .box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}
+  .box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}
+  .box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}
+  .box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}
+  .box.teal .box-title{color:var(--teal);}
+  .box.lime{background:var(--lime-dim);border-color:#2a4000;border-left-color:var(--lime);}
+  .box.lime .box-title{color:var(--lime);}
+  .box.pink{background:var(--pink-dim);border-color:#4a1028;border-left-color:var(--pink);}
+  .box.pink .box-title{color:var(--pink);}
+
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--lime);padding:2px 8px;border-radius:4px;font-weight:700;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;}.dec{color:#e06c75;}.str{color:#98c379;}
+  .fn{color:#61afef;}.ty{color:#e5c07b;}.cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;}.prop{color:#abb2bf;}
+
+  /* PIPELINE VISUAL */
+  .pipeline{display:flex;align-items:stretch;gap:0;margin:24px 0;overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 16px;}
+  .pipe-step{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:90px;flex:1;}
+  .pipe-icon{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-size:20px;}
+  .pipe-label{font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:1.3;}
+  .pipe-sub{font-size:10px;color:var(--text-muted);text-align:center;line-height:1.3;}
+  .pipe-arrow{display:flex;align-items:center;padding:0 6px;padding-bottom:28px;color:var(--border);font-size:20px;}
+
+  /* DOIS CASOS DE USO */
+  .two-cases{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;}
+  .case-card{border-radius:10px;padding:20px;border:1px solid;}
+  .case-card.transform{background:var(--blue-dim);border-color:#1e3560;}
+  .case-card.validate{background:var(--green-dim);border-color:#1a4a35;}
+  .case-card .case-icon{font-size:28px;margin-bottom:10px;}
+  .case-card h4{font-size:15px;font-weight:700;margin-bottom:8px;}
+  .case-card.transform h4{color:var(--blue);}
+  .case-card.validate h4{color:var(--green);}
+  .case-card p{font-size:13px;color:var(--text-muted);margin:0;}
+
+  /* BUILT-IN PIPES GRID */
+  .pipes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:18px 0;}
+  .pipe-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .pipe-card .pc-name{font-family:monospace;font-size:13px;font-weight:700;color:var(--lime);margin-bottom:5px;}
+  .pipe-card .pc-type{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:8px;display:inline-block;margin-bottom:8px;}
+  .pc-type.t{background:var(--blue-dim);color:var(--blue);}
+  .pc-type.v{background:var(--green-dim);color:var(--green);}
+  .pipe-card p{font-size:12px;color:var(--text-muted);margin:0;}
+
+  /* METADATA TABLE */
+  .meta-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;}
+  .meta-table th{background:var(--surface2);color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  .meta-table td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+  .meta-table tr:last-child td{border-bottom:none;}
+  .meta-table tr:hover td{background:var(--surface);}
+  .meta-table .mono{font-family:monospace;font-size:13px;color:var(--lime);}
+
+  /* SCOPES VISUAL */
+  .scopes-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:20px 0;}
+  .scope-block{border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+  .sb-header{padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .sb-body{background:var(--code-bg);padding:14px;font-family:monospace;font-size:12.5px;line-height:1.9;color:var(--text-muted);}
+  .sb-body .hl{color:#fff;}
+  .scope-block.param .sb-header{background:#1a2a0a;color:var(--lime);}
+  .scope-block.method .sb-header{background:#1a2a4a;color:var(--blue);}
+  .scope-block.controller .sb-header{background:#1e1535;color:var(--purple);}
+  .scope-block.global .sb-header{background:#0d2e20;color:var(--green);}
+
+  /* VALIDATIONPIPE FLUXO */
+  .vp-flow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;}
+  .vp-flow h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .vpf-step{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+  .vpf-step:last-child{border-bottom:none;}
+  .vpf-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;margin-top:2px;}
+  .vpf-num.lime{background:var(--lime-dim);color:var(--lime);border:1px solid #2a4000;}
+  .vpf-num.blue{background:var(--blue-dim);color:var(--blue);border:1px solid #1e3560;}
+  .vpf-num.green{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .vpf-num.red{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  .vpf-content h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:4px;}
+  .vpf-content p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* COMPARAÇÃO */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;}
+  .cmp-col{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .cmp-h{padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .cmp-h.bad{background:#1e0a0a;color:var(--red);}
+  .cmp-h.good{background:#0a1e12;color:var(--green);}
+  .cmp-h.zod{background:#1a2a4a;color:var(--blue);}
+  .cmp-h.cv{background:#1e1535;color:var(--purple);}
+  .cmp-col pre{font-size:12.5px;padding:16px;}
+
+  /* TIMELINE EXECUÇÃO */
+  .exec-row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);}
+  .exec-row:last-child{border-bottom:none;}
+  .exec-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+  .eb-mw{background:var(--orange-dim);color:var(--orange);}
+  .eb-guard{background:var(--blue-dim);color:var(--blue);}
+  .eb-int{background:var(--purple-dim);color:var(--purple);}
+  .eb-pipe{background:var(--lime-dim);color:var(--lime);}
+  .eb-handler{background:var(--green-dim);color:var(--green);}
+  .exec-desc{font-size:13px;color:var(--text-muted);}
+  .exec-desc strong{color:#fff;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:50px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--lime);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .two-cases,.cmp{grid-template-columns:1fr;}
+    .pipeline{flex-wrap:nowrap;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Pipes no <span>NestJS</span></h1>
+  <p>Transformação e validação de dados na entrada da aplicação — antes que qualquer lógica de negócio os toque.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">O que é um Pipe</a>
+  <a href="#s2">Dois casos de uso</a>
+  <a href="#s3">Built-in Pipes</a>
+  <a href="#s4">Binding de Pipes</a>
+  <a href="#s5">PipeTransform & Metadata</a>
+  <a href="#s6">Pipe Customizado</a>
+  <a href="#s7">Validação com Zod</a>
+  <a href="#s8">class-validator</a>
+  <a href="#s9">ValidationPipe interno</a>
+  <a href="#s10">Escopos de Pipe</a>
+  <a href="#s11">Pipe Global</a>
+  <a href="#s12">Transformação</a>
+  <a href="#s13">DefaultValuePipe</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ══════════ S1 ══════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>O que é um Pipe?</h2></div>
+
+  <p>Um <strong>Pipe</strong> é uma classe decorada com <code>@Injectable()</code> que implementa a interface <code>PipeTransform</code>. Ele intercepta os argumentos que chegam para um route handler e pode <strong>transformá-los</strong> ou <strong>validá-los</strong> antes que o método execute.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🚰 Analogia — Filtro de Água</div>
+    <p>Imagine que cada requisição HTTP é água bruta que vem da torneira (cliente). O Pipe é o <strong>filtro</strong> instalado antes do copo (route handler).<br><br>
+    Ele pode <strong>purificar</strong> a água (transformação: converter string em número) ou <strong>verificar</strong> se está potável (validação: checar se todos os campos obrigatórios existem).<br><br>
+    Se a água não passar no filtro, ela é descartada com um erro — o copo nunca é usado.</p>
+  </div>
+
+  <!-- Pipeline completo -->
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--orange-dim);">🛡️</div>
+      <div class="pipe-label">Middleware</div>
+      <div class="pipe-sub">CORS, log, auth básica</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--blue-dim);">🔒</div>
+      <div class="pipe-label">Guards</div>
+      <div class="pipe-sub">autorização</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--purple-dim);">🔄</div>
+      <div class="pipe-label">Interceptors</div>
+      <div class="pipe-sub">pré-handler</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step active">
+      <div class="pipe-icon" style="background:var(--lime-dim);box-shadow:0 0 0 2px var(--lime);">🚰</div>
+      <div class="pipe-label" style="color:var(--lime);">Pipes</div>
+      <div class="pipe-sub">validação & transformação</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--green-dim);">⚙️</div>
+      <div class="pipe-label">Route Handler</div>
+      <div class="pipe-sub">método do Controller</div>
+    </div>
+  </div>
+
+  <div class="box lime">
+    <div class="box-title">📌 Posição no ciclo de vida</div>
+    <p>O Nest executa os pipes <strong>imediatamente antes</strong> do método do controller ser chamado. Os argumentos processados pelo pipe são os que chegam ao parâmetro do método. Se o pipe lançar uma exceção, o route handler <strong>nunca executa</strong> — a exceção vai direto para a camada de exceções.</p>
+  </div>
+</section>
+
+<!-- ══════════ S2 ══════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>Os Dois Casos de Uso</h2></div>
+
+  <div class="two-cases">
+    <div class="case-card transform">
+      <div class="case-icon">🔄</div>
+      <h4>Transformação</h4>
+      <p>Converte o valor de entrada para o formato desejado. O valor <em>retornado</em> pelo pipe substitui o argumento original.<br><br>
+      Exemplos: string → number, string → boolean, id → entidade do banco, string → Date.</p>
+    </div>
+    <div class="case-card validate">
+      <div class="case-icon">✅</div>
+      <h4>Validação</h4>
+      <p>Avalia os dados de entrada. Se válidos, passa o valor sem modificação. Se inválidos, lança uma exceção — o handler não executa.<br><br>
+      Exemplos: verificar se é UUID, checar campos obrigatórios no body, validar enum.</p>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Por que usar Pipe e não validar no Service?</div>
+    <p>Validar e transformar dados <em>dentro</em> do service ou controller viola o <strong>Princípio da Responsabilidade Única (SRP)</strong>. O controller deve apenas orquestrar; o service deve apenas executar lógica de negócio. O Pipe é o lugar certo para garantir que os dados entram corretos no sistema — na <strong>fronteira da aplicação</strong>, antes de qualquer lógica tocar neles.</p>
+  </div>
+</section>
+
+<!-- ══════════ S3 ══════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>Built-in Pipes — Já prontos para usar</h2></div>
+
+  <p>O NestJS já traz uma coleção de pipes prontos, todos exportados de <code>@nestjs/common</code>. Você os usa sem instalar nada extra:</p>
+
+  <div class="pipes-grid">
+    <div class="pipe-card">
+      <div class="pc-name">ValidationPipe</div>
+      <div class="pc-type v">validação</div>
+      <p>O mais completo. Usa class-validator + class-transformer para validar DTOs automaticamente.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseIntPipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Converte string → number inteiro. Lança BadRequest se não for numérico.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseFloatPipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Converte string → número decimal (float).</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseBoolPipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Converte string "true"/"false" → boolean JavaScript.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseArrayPipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Converte string delimitada ou array de strings em array tipado.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseUUIDPipe</div>
+      <div class="pc-type v">validação</div>
+      <p>Verifica se o parâmetro é um UUID válido (v3, v4, v5 ou v7).</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseEnumPipe</div>
+      <div class="pc-type v">validação</div>
+      <p>Verifica se o valor pertence a um enum TypeScript.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseDatePipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Converte string ISO 8601 → objeto Date JavaScript.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">DefaultValuePipe</div>
+      <div class="pc-type t">transformação</div>
+      <p>Fornece um valor padrão quando o parâmetro é null ou undefined.</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">ParseFilePipe</div>
+      <div class="pc-type v">validação</div>
+      <p>Valida arquivos enviados via multipart (tipo, tamanho máximo, etc.).</p>
+    </div>
+    <div class="pipe-card">
+      <div class="pc-name">StandardSchemaValidation<br>Pipe</div>
+      <div class="pc-type v">validação</div>
+      <p>Usa qualquer lib Standard Schema (Zod, Valibot, ArkType) via opção schema.</p>
+    </div>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Parse* vs Validation</div>
+    <p><strong>Parse*</strong> (ParseIntPipe, ParseBoolPipe…) → focados em <em>transformação</em> de tipo. Geralmente usados em parâmetros de rota e query string, que chegam sempre como string.<br><br>
+    <strong>ValidationPipe</strong> → focado em <em>validação estrutural</em> de objetos complexos (DTOs). Geralmente usado no body de POST/PUT.</p>
+  </div>
+</section>
+
+<!-- ══════════ S4 ══════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>Binding de Pipes — Aplicando no parâmetro</h2></div>
+
+  <p>A forma mais comum de aplicar um pipe é diretamente no decorator do parâmetro onde você quer que ele atue. O pipe roda antes de o valor chegar ao método.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">binding no parâmetro de rota</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── Forma 1: Passando a CLASSE (Nest instancia) ────────</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="kw">async</span> <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="ty">ParseIntPipe</span>) id: <span class="ty">number</span>) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findOne</span>(id);
+  <span class="cm">// id já é number — ParseIntPipe converteu "42" → 42</span>
+  <span class="cm">// GET /cats/abc → 400 Bad Request automaticamente</span>
+}
+
+<span class="cm">// ── Forma 2: Passando uma INSTÂNCIA (com opções) ───────</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="kw">async</span> <span class="fn">findOne</span>(
+  <span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="kw">new</span> <span class="ty">ParseIntPipe</span>({
+    errorHttpStatusCode: HttpStatus.<span class="prop">NOT_ACCEPTABLE</span> <span class="cm">// 406 ao invés de 400</span>
+  }))
+  id: <span class="ty">number</span>,
+) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findOne</span>(id);
+}
+
+<span class="cm">// ── Em query string ────────────────────────────────────</span>
+<span class="dec">@Get</span>()
+<span class="kw">async</span> <span class="fn">findOne</span>(<span class="dec">@Query</span>(<span class="str">'id'</span>, <span class="ty">ParseIntPipe</span>) id: <span class="ty">number</span>) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findOne</span>(id);
+  <span class="cm">// GET /cats?id=42 → id = 42 (number)</span>
+  <span class="cm">// GET /cats?id=abc → 400 Bad Request</span>
+}
+
+<span class="cm">// ── ParseUUIDPipe ──────────────────────────────────────</span>
+<span class="dec">@Get</span>(<span class="str">':uuid'</span>)
+<span class="kw">async</span> <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'uuid'</span>, <span class="kw">new</span> <span class="ty">ParseUUIDPipe</span>()) uuid: <span class="ty">string</span>) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findOne</span>(uuid);
+  <span class="cm">// Aceita qualquer versão de UUID por padrão</span>
+  <span class="cm">// new ParseUUIDPipe({ version: '4' }) → só UUIDv4</span>
+}</code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">🔑 Classe vs Instância — Quando usar cada uma</div>
+    <p><strong>Classe</strong> (<code>ParseIntPipe</code>) → o Nest cria e gerencia a instância, com DI funcionando normalmente. Use quando não precisa configurar nada.<br><br>
+    <strong>Instância</strong> (<code>new ParseIntPipe({...})</code>) → você controla a criação e passa opções customizadas. Use quando precisar alterar o comportamento padrão (ex: mudar o código de erro HTTP).</p>
+  </div>
+
+  <p>Quando um pipe de transformação falha, o Nest responde automaticamente com um erro estruturado — o handler <em>nunca é chamado</em>:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">GET /cats/abc — resposta de erro automática</span><span class="cl">JSON</span></div>
+    <pre><code>{
+  <span class="str">"statusCode"</span>: <span class="num">400</span>,
+  <span class="str">"message"</span>: <span class="str">"Validation failed (numeric string is expected)"</span>,
+  <span class="str">"error"</span>: <span class="str">"Bad Request"</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S5 ══════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>PipeTransform & ArgumentMetadata</h2></div>
+
+  <p>Para criar um pipe customizado você implementa a interface <code>PipeTransform</code>, que exige o método <code>transform(value, metadata)</code>. Entender os parâmetros desse método é essencial.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">estrutura base de qualquer pipe</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { PipeTransform, Injectable, ArgumentMetadata } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">MyPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span> {
+
+  <span class="cm">// PipeTransform<T, R>: T = tipo da entrada, R = tipo da saída</span>
+  <span class="fn">transform</span>(
+    value: <span class="kw">any</span>,           <span class="cm">// ← o valor do argumento antes de chegar ao handler</span>
+    metadata: <span class="ty">ArgumentMetadata</span> <span class="cm">// ← contexto: de onde vem, qual tipo esperado</span>
+  ) {
+    <span class="cm">// Aqui você transforma ou valida o value</span>
+    <span class="cm">// O que você RETORNAR aqui é o que o método vai receber</span>
+    <span class="cm">// Se LANÇAR exceção, o método nunca executa</span>
+    <span class="kw">return</span> value;
+  }
+}</code></pre>
+  </div>
+
+  <p>O objeto <code>ArgumentMetadata</code> carrega informações sobre o parâmetro que está sendo processado:</p>
+
+  <table class="meta-table">
+    <thead>
+      <tr><th>Propriedade</th><th>Tipo</th><th>O que contém</th><th>Exemplo</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono">type</span></td>
+        <td>string</td>
+        <td>De onde vem o argumento: <code>'body'</code>, <code>'query'</code>, <code>'param'</code> ou <code>'custom'</code></td>
+        <td><code>'param'</code> para <code>@Param('id')</code></td>
+      </tr>
+      <tr>
+        <td><span class="mono">metatype</span></td>
+        <td>Type | undefined</td>
+        <td>O tipo TypeScript declarado no parâmetro (classe). Undefined se não declarado.</td>
+        <td><code>CreateCatDto</code> para <code>@Body() dto: CreateCatDto</code></td>
+      </tr>
+      <tr>
+        <td><span class="mono">data</span></td>
+        <td>string | undefined</td>
+        <td>A string passada ao decorator. Undefined se vazio.</td>
+        <td><code>'id'</code> para <code>@Param('id')</code>; undefined para <code>@Body()</code></td>
+      </tr>
+      <tr>
+        <td><span class="mono">schema</span></td>
+        <td>StandardSchemaV1 | undefined</td>
+        <td>Schema Standard Schema anexado via opções do decorator.</td>
+        <td><code>@Body({ schema: myZodSchema })</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Interfaces TypeScript somem — use classes nos DTOs</div>
+    <p>A propriedade <code>metatype</code> é preenchida com o tipo declarado no parâmetro. Mas interfaces TypeScript são apagadas após a compilação. Se você usar uma interface como tipo do parâmetro, <code>metatype</code> será <code>Object</code> — inútil para validação. <strong>Use sempre classes como tipo dos DTOs.</strong></p>
+  </div>
+</section>
+
+<!-- ══════════ S6 ══════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>Criando um Pipe Customizado</h2></div>
+
+  <p>Vamos construir um <strong>ParseIntPipe manual</strong> para entender exatamente como um pipe de transformação funciona por dentro. Depois o Nest tem um melhor, mas entender o mecanismo é fundamental.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">parse-int.pipe.ts — pipe customizado do zero</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  PipeTransform, Injectable,
+  ArgumentMetadata, BadRequestException
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ParseIntPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="ty">string</span>, <span class="ty">number</span>&gt; {
+  <span class="cm">//                                     ↑ entrada   ↑ saída</span>
+
+  <span class="fn">transform</span>(value: <span class="ty">string</span>, metadata: <span class="ty">ArgumentMetadata</span>): <span class="ty">number</span> {
+    <span class="cm">// Tenta converter a string em inteiro base 10</span>
+    <span class="kw">const</span> val = <span class="fn">parseInt</span>(value, <span class="num">10</span>);
+
+    <span class="cm">// parseInt("abc") retorna NaN → lança exceção</span>
+    <span class="kw">if</span> (<span class="fn">isNaN</span>(val)) {
+      <span class="kw">throw new</span> <span class="ty">BadRequestException</span>(
+        <span class="str">`Valor inválido: "${value}" não é um número inteiro`</span>
+      );
+    }
+
+    <span class="cm">// Retorna o número — esse é o valor que chega ao handler</span>
+    <span class="kw">return</span> val;
+  }
+}
+
+<span class="cm">// Uso no controller:</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="kw">async</span> <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="kw">new</span> <span class="ty">ParseIntPipe</span>()) id: <span class="ty">number</span>) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findOne</span>(id); <span class="cm">// id é number garantido</span>
+}</code></pre>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔑 A lógica de todo pipe de transformação</div>
+    <p>1. Recebe o <code>value</code> (string, objeto, qualquer coisa)<br>
+    2. Tenta converter / transformar<br>
+    3. Se deu certo → <strong>retorna o novo valor</strong> (que vai ao handler)<br>
+    4. Se falhou → <strong>lança BadRequestException</strong> (handler nunca executa)</p>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">🏦 Pipe que busca entidade no banco</div>
+    <p>Um padrão poderoso é o pipe que converte um <code>id</code> diretamente na entidade do banco — o handler já recebe o objeto pronto:</p>
+    <div class="cb" style="margin-top:12px;">
+      <div class="ch"><span class="cf">user-by-id.pipe.ts</span><span class="cl">TypeScript</span></div>
+      <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">UserByIdPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="ty">string</span>, <span class="ty">Promise</span>&lt;<span class="ty">User</span>&gt;&gt; {
+  <span class="kw">constructor</span>(<span class="kw">private</span> usersService: <span class="ty">UsersService</span>) {}
+
+  <span class="kw">async</span> <span class="fn">transform</span>(id: <span class="ty">string</span>): <span class="ty">Promise</span>&lt;<span class="ty">User</span>&gt; {
+    <span class="kw">const</span> user = <span class="kw">await</span> this.usersService.<span class="fn">findById</span>(id);
+    <span class="kw">if</span> (!user) <span class="kw">throw new</span> <span class="ty">NotFoundException</span>(<span class="str">`User #${id} not found`</span>);
+    <span class="kw">return</span> user; <span class="cm">// handler recebe o objeto User pronto!</span>
+  }
+}
+
+<span class="cm">// Uso declarativo no controller:</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="ty">UserByIdPipe</span>) user: <span class="ty">User</span>) {
+  <span class="kw">return</span> user; <span class="cm">// sem lógica de busca aqui — está no pipe!</span>
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S7 ══════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Validação com Zod</h2></div>
+
+  <p>Para validar objetos complexos (como o body de um POST), precisamos de uma abordagem mais robusta. O <strong>Zod</strong> é uma biblioteca de validação com uma API fluente e tipagem TypeScript excelente.</p>
+
+  <div class="box lime">
+    <div class="box-title">📦 Instalação</div>
+    <code style="display:block;background:var(--code-bg);padding:12px;border-radius:6px;font-family:monospace;font-size:13px;color:var(--lime);margin-top:8px;">$ npm install --save zod</code>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">zod-validation.pipe.ts — pipe genérico com Zod</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { PipeTransform, ArgumentMetadata, BadRequestException } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">ZodType</span>, <span class="ty">ZodError</span> } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="kw">export class</span> <span class="ty">ZodValidationPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span> {
+
+  <span class="cm">// Recebe o schema Zod no construtor — pipe reutilizável!</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> schema: <span class="ty">ZodType</span>) {}
+
+  <span class="fn">transform</span>(value: <span class="kw">unknown</span>, metadata: <span class="ty">ArgumentMetadata</span>) {
+    <span class="kw">try</span> {
+      <span class="cm">// schema.parse() valida E retorna o valor tipado pelo Zod</span>
+      <span class="cm">// Se inválido → lança ZodError → capturado no catch</span>
+      <span class="kw">const</span> parsedValue = this.schema.<span class="fn">parse</span>(value);
+      <span class="kw">return</span> parsedValue;
+    } <span class="kw">catch</span> (error) {
+      <span class="kw">throw new</span> <span class="ty">BadRequestException</span>(<span class="str">'Validation failed'</span>);
+    }
+  }
+}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">create-cat.schema.ts + cats.controller.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// 1. Defina o schema Zod</span>
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="kw">export const</span> createCatSchema = z.<span class="fn">object</span>({
+  name:  z.<span class="fn">string</span>(),
+  age:   z.<span class="fn">number</span>().<span class="fn">min</span>(<span class="num">0</span>).<span class="fn">max</span>(<span class="num">30</span>),
+  breed: z.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num">2</span>),
+});
+
+<span class="cm">// z.infer extrai o tipo TypeScript automaticamente do schema!</span>
+<span class="kw">export type</span> <span class="ty">CreateCatDto</span> = z.<span class="fn">infer</span>&lt;<span class="kw">typeof</span> createCatSchema&gt;;
+<span class="cm">// { name: string; age: number; breed: string }</span>
+
+<span class="cm">// 2. Aplique no controller com @UsePipes()</span>
+<span class="kw">import</span> { UsePipes } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Post</span>()
+<span class="dec">@UsePipes</span>(<span class="kw">new</span> <span class="ty">ZodValidationPipe</span>(createCatSchema)) <span class="cm">// ← nível de método</span>
+<span class="kw">async</span> <span class="fn">create</span>(<span class="dec">@Body</span>() createCatDto: <span class="ty">CreateCatDto</span>) {
+  this.catsService.<span class="fn">create</span>(createCatDto);
+}
+
+<span class="cm">// Ou aplique em parâmetro específico (misturando com ParseIntPipe):</span>
+<span class="dec">@Put</span>(<span class="str">'/:id'</span>)
+<span class="kw">async</span> <span class="fn">update</span>(
+  <span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="ty">ParseIntPipe</span>) id: <span class="ty">number</span>,
+  <span class="dec">@Body</span>(<span class="kw">new</span> <span class="ty">ZodValidationPipe</span>(createCatSchema)) body: <span class="ty">CreateCatDto</span>
+): <span class="ty">Promise</span>&lt;<span class="kw">void</span>&gt; {
+  this.catsService.<span class="fn">update</span>(id, body);
+}</code></pre>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">⚠️ tsconfig.json — strictNullChecks obrigatório</div>
+    <p>A biblioteca Zod exige que o compilador TypeScript tenha <code>"strictNullChecks": true</code> no <code>tsconfig.json</code>. Sem isso, você terá erros de tipo ao usar Zod.</p>
+  </div>
+</section>
+
+<!-- ══════════ S8 ══════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>class-validator — Decorators no DTO</h2></div>
+
+  <p>A abordagem mais popular no ecossistema NestJS é usar <strong>class-validator</strong> com decorators direto no DTO. A vantagem: o DTO vira a <em>única fonte de verdade</em> — define o shape do dado E as regras de validação no mesmo lugar.</p>
+
+  <div class="box lime">
+    <div class="box-title">📦 Instalação</div>
+    <code style="display:block;background:var(--code-bg);padding:12px;border-radius:6px;font-family:monospace;font-size:13px;color:var(--lime);margin-top:8px;">$ npm i --save class-validator class-transformer</code>
+  </div>
+
+  <div class="cmp">
+    <div class="cmp-col">
+      <div class="cmp-h bad">❌ DTO sem validação</div>
+      <pre><code><span class="kw">export class</span> <span class="ty">CreateCatDto</span> {
+  name: <span class="ty">string</span>;
+  age: <span class="ty">number</span>;
+  breed: <span class="ty">string</span>;
+}
+
+<span class="cm">// Qualquer coisa passa...</span>
+<span class="cm">// { name: 123, age: "abc" }</span>
+<span class="cm">// TypeScript avisa em dev,</span>
+<span class="cm">// mas em runtime não há</span>
+<span class="cm">// nenhuma proteção real</span></code></pre>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-h good">✅ DTO com class-validator</div>
+      <pre><code><span class="kw">import</span> { IsString, IsInt, Min } <span class="kw">from</span> <span class="str">'class-validator'</span>;
+
+<span class="kw">export class</span> <span class="ty">CreateCatDto</span> {
+  <span class="dec">@IsString</span>()
+  name: <span class="ty">string</span>;
+
+  <span class="dec">@IsInt</span>()
+  <span class="dec">@Min</span>(<span class="num">0</span>)
+  age: <span class="ty">number</span>;
+
+  <span class="dec">@IsString</span>()
+  breed: <span class="ty">string</span>;
+}
+<span class="cm">// Validação real em runtime!</span></code></pre>
+    </div>
+  </div>
+
+  <p>Para que os decorators funcionem, precisamos de um pipe que os leia e execute a validação. Veja a implementação completa:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">validation.pipe.ts — usando class-validator internamente</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  PipeTransform, Injectable,
+  ArgumentMetadata, BadRequestException
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { validate } <span class="kw">from</span> <span class="str">'class-validator'</span>;
+<span class="kw">import</span> { plainToInstance } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ValidationPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="kw">any</span>&gt; {
+
+  <span class="cm">// async porque class-validator pode ter validações assíncronas</span>
+  <span class="kw">async</span> <span class="fn">transform</span>(value: <span class="kw">any</span>, { metatype }: <span class="ty">ArgumentMetadata</span>) {
+
+    <span class="cm">// 1. Pula validação para tipos nativos (String, Number, Boolean...)</span>
+    <span class="cm">//    Tipos nativos não podem ter decorators de validação</span>
+    <span class="kw">if</span> (!metatype || !this.<span class="fn">toValidate</span>(metatype)) {
+      <span class="kw">return</span> value;
+    }
+
+    <span class="cm">// 2. plainToInstance: converte o objeto plano (JSON do body)</span>
+    <span class="cm">//    em uma INSTÂNCIA da classe DTO — necessário para os decorators</span>
+    <span class="cm">//    do class-validator funcionarem (eles dependem do prototype)</span>
+    <span class="kw">const</span> object = <span class="fn">plainToInstance</span>(metatype, value);
+
+    <span class="cm">// 3. validate: executa os decorators (@IsString, @IsInt...)</span>
+    <span class="cm">//    Retorna array de erros (vazio se OK)</span>
+    <span class="kw">const</span> errors = <span class="kw">await</span> <span class="fn">validate</span>(object);
+
+    <span class="cm">// 4. Se há erros → 400 Bad Request</span>
+    <span class="kw">if</span> (errors.length > <span class="num">0</span>) {
+      <span class="kw">throw new</span> <span class="ty">BadRequestException</span>(<span class="str">'Validation failed'</span>);
+    }
+
+    <span class="cm">// 5. Tudo OK → retorna o value original para o handler</span>
+    <span class="kw">return</span> value;
+  }
+
+  <span class="kw">private</span> <span class="fn">toValidate</span>(metatype: <span class="ty">Function</span>): <span class="ty">boolean</span> {
+    <span class="cm">// Retorna false para tipos nativos → não valida</span>
+    <span class="kw">const</span> types: <span class="ty">Function</span>[] = [String, Boolean, Number, Array, Object];
+    <span class="kw">return</span> !types.<span class="fn">includes</span>(metatype);
+  }
+}</code></pre>
+  </div>
+
+  <div class="vp-flow">
+    <h4>Fluxo interno do ValidationPipe com class-validator</h4>
+    <div class="vpf-step">
+      <div class="vpf-num lime">1</div>
+      <div class="vpf-content">
+        <h5>Body chega como objeto JavaScript plano</h5>
+        <p>O Express desserializa o JSON do body, mas o resultado é um <code>Object</code> genérico — sem prototype de <code>CreateCatDto</code>.</p>
+      </div>
+    </div>
+    <div class="vpf-step">
+      <div class="vpf-num blue">2</div>
+      <div class="vpf-content">
+        <h5>plainToInstance() cria instância real do DTO</h5>
+        <p>O <code>class-transformer</code> cria uma instância real de <code>CreateCatDto</code> com o prototype correto. Agora os decorators <code>@IsString()</code> e <code>@IsInt()</code> são visíveis.</p>
+      </div>
+    </div>
+    <div class="vpf-step">
+      <div class="vpf-num lime">3</div>
+      <div class="vpf-content">
+        <h5>validate() executa as regras dos decorators</h5>
+        <p>Percorre todos os campos e executa as validações. Retorna um array de <code>ValidationError</code> para cada campo inválido.</p>
+      </div>
+    </div>
+    <div class="vpf-step">
+      <div class="vpf-num red">4</div>
+      <div class="vpf-content">
+        <h5>Erros → BadRequestException | Sucesso → continua</h5>
+        <p>Se o array de erros tiver itens, lança <code>BadRequestException</code>. Se vazio, retorna o valor para o handler processar normalmente.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats.controller.ts — usando o ValidationPipe no @Body()</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Post</span>()
+<span class="kw">async</span> <span class="fn">create</span>(
+  <span class="dec">@Body</span>(<span class="kw">new</span> <span class="ty">ValidationPipe</span>()) createCatDto: <span class="ty">CreateCatDto</span>
+) {
+  this.catsService.<span class="fn">create</span>(createCatDto);
+  <span class="cm">// createCatDto garantidamente válido aqui</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S9 ══════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>O ValidationPipe Nativo do NestJS</h2></div>
+
+  <p>Você não precisa construir o ValidationPipe do zero. O NestJS já traz um <strong>muito mais completo e configurável</strong> — com mensagens de erro detalhadas, whitelist, strip de campos extras e muito mais.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">main.ts — usando o ValidationPipe built-in</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { ValidationPipe } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>(<span class="ty">AppModule</span>);
+
+  app.<span class="fn">useGlobalPipes</span>(<span class="kw">new</span> <span class="ty">ValidationPipe</span>({
+    <span class="cm">// whitelist: true → remove campos não declarados no DTO</span>
+    whitelist: <span class="kw">true</span>,
+
+    <span class="cm">// forbidNonWhitelisted: lança erro se vier campo não permitido</span>
+    forbidNonWhitelisted: <span class="kw">true</span>,
+
+    <span class="cm">// transform: converte automaticamente os tipos</span>
+    <span class="cm">// (string "42" → number 42 baseado no tipo do DTO)</span>
+    transform: <span class="kw">true</span>,
+
+    <span class="cm">// transformOptions: habilita conversão implícita de tipos</span>
+    transformOptions: { enableImplicitConversion: <span class="kw">true</span> },
+  }));
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>(process.env.<span class="prop">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">💡 As opções mais usadas do ValidationPipe nativo</div>
+    <p>
+      <code>whitelist: true</code> → remove propriedades que não têm decorator no DTO (segurança!)<br>
+      <code>forbidNonWhitelisted: true</code> → lança erro se chegar campo não esperado (mais restritivo)<br>
+      <code>transform: true</code> → converte tipos automaticamente com base no metatype do DTO<br>
+      <code>disableErrorMessages: true</code> → não expõe mensagens de erro em produção<br>
+      <code>exceptionFactory</code> → customiza o formato da resposta de erro
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ S10 ══════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>Os 4 Escopos de Pipe</h2></div>
+
+  <p>Um pipe pode ser aplicado em 4 níveis diferentes de granularidade. Do mais específico ao mais amplo:</p>
+
+  <div class="scopes-visual">
+    <div class="scope-block param">
+      <div class="sb-header">🎯 Parâmetro</div>
+      <div class="sb-body">
+        <span class="hl">@Param('id', ParseIntPipe)</span><br>
+        id: number<br><br>
+        Aplica apenas<br>em 1 parâmetro
+      </div>
+    </div>
+    <div class="scope-block method">
+      <div class="sb-header">📋 Método</div>
+      <div class="sb-body">
+        <span class="hl">@UsePipes(new ZodPipe(schema))</span><br>
+        async create(@Body() dto)<br><br>
+        Aplica em todos<br>os params do método
+      </div>
+    </div>
+    <div class="scope-block controller">
+      <div class="sb-header">🏗️ Controller</div>
+      <div class="sb-body">
+        <span class="hl">@UsePipes(ValidationPipe)</span><br>
+        @Controller('cats')<br>class CatsController<br><br>
+        Aplica em todos<br>os métodos do controller
+      </div>
+    </div>
+    <div class="scope-block global">
+      <div class="sb-header">🌐 Global</div>
+      <div class="sb-body">
+        <span class="hl">app.useGlobalPipes(...)</span><br>
+        ou APP_PIPE<br><br>
+        Aplica em toda<br>a aplicação
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">todos os escopos em código</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── Parâmetro ─────────────────────────────────────────────</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="ty">ParseIntPipe</span>) id: <span class="ty">number</span>) {}
+
+<span class="cm">// ── Método (com @UsePipes) ────────────────────────────────</span>
+<span class="dec">@Post</span>()
+<span class="dec">@UsePipes</span>(<span class="kw">new</span> <span class="ty">ValidationPipe</span>())
+<span class="fn">create</span>(<span class="dec">@Body</span>() dto: <span class="ty">CreateCatDto</span>) {}
+
+<span class="cm">// ── Controller ────────────────────────────────────────────</span>
+<span class="dec">@UsePipes</span>(<span class="ty">ValidationPipe</span>)
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+  <span class="cm">// Todos os métodos deste controller usam ValidationPipe</span>
+}
+
+<span class="cm">// ── Global (via main.ts) ──────────────────────────────────</span>
+app.<span class="fn">useGlobalPipes</span>(<span class="kw">new</span> <span class="ty">ValidationPipe</span>());</code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📌 Qual escopo usar?</div>
+    <p><strong>Parâmetro</strong> → Parse* pipes (ParseIntPipe, ParseUUIDPipe) que validam um campo específico.<br>
+    <strong>Método</strong> → validação de body em rotas específicas com schema diferente por endpoint.<br>
+    <strong>Controller</strong> → quando todas as rotas do controller usam o mesmo critério de validação.<br>
+    <strong>Global</strong> → ValidationPipe com class-validator. Aplique uma vez e funciona em todo o app.</p>
+  </div>
+</section>
+
+<!-- ══════════ S11 ══════════ -->
+<section id="s11">
+  <div class="sh"><div class="sn">11</div><h2>Pipe Global com Injeção de Dependência</h2></div>
+
+  <p><code>app.useGlobalPipes()</code> funciona, mas o pipe criado assim fica <strong>fora do sistema de DI</strong> — não pode injetar serviços. Para pipes globais que precisam de DI, use o token <code>APP_PIPE</code> no módulo.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts — pipe global com DI via APP_PIPE</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { APP_PIPE } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="ty">ValidationPipe</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Module</span>({
+  providers: [
+    {
+      provide: APP_PIPE,         <span class="cm">// ← token especial do NestJS</span>
+      useClass: <span class="ty">ValidationPipe</span>, <span class="cm">// ← Nest gerencia a instância com DI</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}
+
+<span class="cm">// Vantagem: o pipe é global MAS pode injetar dependências</span>
+<span class="cm">// Registre no módulo onde o pipe está definido</span>
+<span class="cm">// Existe também APP_GUARD (guards) e APP_INTERCEPTOR (interceptors)</span></code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 app.useGlobalPipes vs APP_PIPE</div>
+    <p>
+      <strong>app.useGlobalPipes(new Pipe())</strong> → simples, sem DI, para o ValidationPipe padrão sem dependências.<br><br>
+      <strong>APP_PIPE token</strong> → quando o pipe precisa injetar um service (ex: um pipe de validação que consulta o banco para verificar unicidade). Mantém DI ativo.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ S12 ══════════ -->
+<section id="s12">
+  <div class="sh"><div class="sn">12</div><h2>Transformação — Mais além de validação</h2></div>
+
+  <p>Pipes não são só para validação. Qualquer transformação de dado de entrada é um caso de uso legítimo. O valor <em>retornado</em> pelo método <code>transform()</code> <strong>substitui</strong> o argumento original que o handler recebe.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">exemplos de pipes de transformação</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. TrimPipe: remove espaços em branco ──────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">TrimPipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="ty">string</span>, <span class="ty">string</span>&gt; {
+  <span class="fn">transform</span>(value: <span class="ty">string</span>) {
+    <span class="kw">return</span> <span class="kw">typeof</span> value === <span class="str">'string'</span> ? value.<span class="fn">trim</span>() : value;
+  }
+}
+
+<span class="cm">// ── 2. LowerCasePipe: normaliza para minúsculas ────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">LowerCasePipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="ty">string</span>, <span class="ty">string</span>&gt; {
+  <span class="fn">transform</span>(value: <span class="ty">string</span>) {
+    <span class="kw">return</span> value.<span class="fn">toLowerCase</span>();
+  }
+}
+
+<span class="cm">// ── 3. ParseDatePipe customizado ───────────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ParseDatePipe</span> <span class="kw">implements</span> <span class="ty">PipeTransform</span>&lt;<span class="ty">string</span>, <span class="ty">Date</span>&gt; {
+  <span class="fn">transform</span>(value: <span class="ty">string</span>): <span class="ty">Date</span> {
+    <span class="kw">const</span> date = <span class="kw">new</span> <span class="ty">Date</span>(value);
+    <span class="kw">if</span> (<span class="fn">isNaN</span>(date.<span class="fn">getTime</span>())) {
+      <span class="kw">throw new</span> <span class="ty">BadRequestException</span>(<span class="str">`"${value}" não é uma data válida`</span>);
+    }
+    <span class="kw">return</span> date; <span class="cm">// handler recebe Date, não string!</span>
+  }
+}
+
+<span class="cm">// Uso combinado:</span>
+<span class="dec">@Get</span>(<span class="str">'events'</span>)
+<span class="fn">getEvents</span>(
+  <span class="dec">@Query</span>(<span class="str">'from'</span>, <span class="ty">ParseDatePipe</span>) from: <span class="ty">Date</span>,
+  <span class="dec">@Query</span>(<span class="str">'to'</span>,   <span class="ty">ParseDatePipe</span>) to: <span class="ty">Date</span>
+) {
+  <span class="cm">// from e to já são objetos Date — prontos para usar</span>
+  <span class="kw">return</span> this.eventsService.<span class="fn">find</span>({ from, to });
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S13 ══════════ -->
+<section id="s13">
+  <div class="sh"><div class="sn">13</div><h2>DefaultValuePipe — Valores Padrão</h2></div>
+
+  <p>Os Parse* pipes lançam exceção quando recebem <code>null</code> ou <code>undefined</code>. Mas e os query params opcionais? O <strong>DefaultValuePipe</strong> fornece um fallback antes que o Parse* pipe tente processar o valor.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">usando DefaultValuePipe antes de Parse*</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { DefaultValuePipe, ParseBoolPipe, ParseIntPipe } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Get</span>()
+<span class="kw">async</span> <span class="fn">findAll</span>(
+  <span class="cm">// activeOnly: ?activeOnly=true → true | ?activeOnly não informado → false</span>
+  <span class="dec">@Query</span>(<span class="str">'activeOnly'</span>,
+    <span class="kw">new</span> <span class="ty">DefaultValuePipe</span>(<span class="kw">false</span>),  <span class="cm">// ← 1º: se undefined, usa false</span>
+    <span class="ty">ParseBoolPipe</span>                   <span class="cm">// ← 2º: converte para boolean</span>
+  ) activeOnly: <span class="ty">boolean</span>,
+
+  <span class="cm">// page: ?page=3 → 3 | ?page não informado → 0</span>
+  <span class="dec">@Query</span>(<span class="str">'page'</span>,
+    <span class="kw">new</span> <span class="ty">DefaultValuePipe</span>(<span class="num">0</span>),  <span class="cm">// ← 1º: se undefined, usa 0</span>
+    <span class="ty">ParseIntPipe</span>              <span class="cm">// ← 2º: converte para number</span>
+  ) page: <span class="ty">number</span>,
+
+) {
+  <span class="kw">return</span> this.catsService.<span class="fn">findAll</span>({ activeOnly, page });
+  <span class="cm">// GET /cats → { activeOnly: false, page: 0 }</span>
+  <span class="cm">// GET /cats?activeOnly=true&page=2 → { activeOnly: true, page: 2 }</span>
+}</code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">📋 Ordem importa: Default → Parse*</div>
+    <p>Os pipes em um mesmo parâmetro executam <strong>da esquerda para a direita</strong>. O <code>DefaultValuePipe</code> deve sempre vir <strong>antes</strong> do Parse* correspondente. Se vier depois, o Parse* receberia <code>undefined</code> e lançaria exceção antes do Default ter chance de atuar.</p>
+  </div>
+
+  <hr>
+
+  <!-- TIMELINE FINAL -->
+  <div class="sh"><div class="sn" style="background:var(--text-muted);color:#fff;">★</div><h2>Posição no Request Lifecycle</h2></div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:16px;">
+    <div class="exec-row"><span class="exec-badge eb-mw">MIDDLEWARE</span><span class="exec-desc"><strong>Primeiro.</strong> Acesso bruto a req/res. Logging, CORS, sessões.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-guard">GUARDS</span><span class="exec-desc">Autorização — pode ou não continuar? Conhece o contexto de execução.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int">INTERCEPTORS (pré)</span><span class="exec-desc">Antes do handler. Cache, logging de tempo, transformação de request.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-pipe">PIPES ← você está aqui</span><span class="exec-desc"><strong>Validação e transformação de argumentos.</strong> Se falhar, handler nunca executa.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-handler">ROUTE HANDLER</span><span class="exec-desc">Método do Controller. Recebe argumentos já validados e transformados.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int">INTERCEPTORS (pós)</span><span class="exec-desc">Após o handler. Transformação de resposta, cleanup.</span></div>
+  </div>
+
+  <div class="box lime" style="margin-top:24px;">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Pipes</div>
+    <p>
+      <strong>Pipe</strong> → <code>@Injectable()</code> + <code>PipeTransform</code>, age sobre argumentos antes do handler<br>
+      <strong>Dois casos de uso</strong> → transformação (converte) e validação (verifica ou rejeita)<br>
+      <strong>transform(value, metadata)</strong> → recebe o valor, retorna o novo valor ou lança exceção<br>
+      <strong>ArgumentMetadata</strong> → <code>type</code> (body/query/param), <code>metatype</code> (classe TypeScript), <code>data</code><br>
+      <strong>Parse* pipes</strong> → ParseInt, ParseFloat, ParseBool, ParseUUID, ParseDate, ParseEnum…<br>
+      <strong>Classe vs Instância</strong> → classe para DI automático; instância para customizar opções<br>
+      <strong>Zod</strong> → schema + <code>ZodValidationPipe</code> + <code>@UsePipes()</code> no método<br>
+      <strong>class-validator</strong> → decorators no DTO + <code>ValidationPipe</code> + <code>plainToInstance</code><br>
+      <strong>ValidationPipe built-in</strong> → mais completo: whitelist, forbidNonWhitelisted, transform<br>
+      <strong>Escopos</strong> → parâmetro, método (<code>@UsePipes</code>), controller (<code>@UsePipes</code>), global<br>
+      <strong>app.useGlobalPipes()</strong> → global sem DI | <strong>APP_PIPE</strong> → global com DI<br>
+      <strong>DefaultValuePipe</strong> → fornece fallback antes que Parse* veja undefined
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ QUIZ ══════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Solidifica Pipes</h2>
+  <p>7 perguntas para fixar os conceitos. Boa sorte!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. Qual é a diferença entre um pipe de <strong>transformação</strong> e um pipe de <strong>validação</strong>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> Transformação modifica o valor e retorna um novo; validação verifica e ou passa o valor intacto ou lança exceção</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> Transformação é usada apenas em query params; validação apenas no body</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> Transformação usa @UsePipes(); validação usa @UseGuards()</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> Não há diferença — todo pipe faz as duas coisas</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. Por que o body de uma requisição POST precisa de <code>plainToInstance()</code> antes do <code>validate()</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> Para que o JSON seja descomprimido antes da validação</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> O body chega como objeto plano sem prototype de DTO — plainToInstance cria a instância real da classe para que os decorators @IsString() etc. sejam detectados</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> Para converter o objeto em JSON string antes de validar</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> plainToInstance é necessário apenas quando o DTO usa interfaces, não classes</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. <code>GET /cats/abc</code> chega em um handler que tem <code>@Param('id', ParseIntPipe) id: number</code>. O que acontece?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> id recebe NaN e o handler executa normalmente</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> O Nest converte "abc" para 0 como fallback</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> ParseIntPipe lança BadRequestException 400 automaticamente — o handler nunca executa</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> O TypeScript detecta o erro em tempo de compilação e impede a execução</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. Qual a diferença entre passar <code>ParseIntPipe</code> (classe) e <code>new ParseIntPipe()</code> (instância) como pipe?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> Não há diferença — ambos funcionam exatamente igual</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Passando a classe, o Nest cria e gerencia a instância com DI; passando uma instância, você controla a criação e pode passar opções customizadas</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Instâncias não funcionam no NestJS — apenas classes são aceitas</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> Instâncias são mais performáticas porque não passam pelo DI Container</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Você tem um pipe global registrado com <code>app.useGlobalPipes(new MyPipe())</code> e ele precisa de um <code>ConfigService</code> injetado. O que acontece e como resolver?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Funciona normalmente — app.useGlobalPipes() tem acesso ao DI Container</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> A injeção falhará silenciosamente e ConfigService será undefined; resolva usando o token APP_PIPE no array providers do módulo</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> O Nest detecta o problema e resolve a dependência automaticamente</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Pipes globais nunca podem ter dependências injetadas</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Por que usar <strong>classes</strong> (não interfaces TypeScript) para declarar o tipo de um parâmetro de DTO quando quer usar ValidationPipe?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> Classes são mais rápidas em runtime que interfaces</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Interfaces TypeScript somem após compilação — metatype fica como Object, impossibilitando que o ValidationPipe identifique qual DTO validar</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> Interfaces não suportam decorators de class-validator</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> Tanto classes quanto interfaces funcionam igualmente bem com ValidationPipe</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div class="quiz-q" id="q7">
+    <p>7. Você quer que <code>GET /cats?page=2&activeOnly=true</code> funcione, mas também que <code>GET /cats</code> (sem params) funcione com valores padrão. Como combinar pipes?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(7,'a')"><span class="opt-letter">A</span> Verificar se o valor é undefined dentro do handler e atribuir defaults manualmente</button>
+      <button class="quiz-opt" onclick="answer(7,'b')"><span class="opt-letter">B</span> Usar apenas ParseBoolPipe e ParseIntPipe com a opção optional: true</button>
+      <button class="quiz-opt" onclick="answer(7,'c')"><span class="opt-letter">C</span> Combinar DefaultValuePipe ANTES do Parse* pipe: @Query('page', new DefaultValuePipe(0), ParseIntPipe)</button>
+      <button class="quiz-opt" onclick="answer(7,'d')"><span class="opt-letter">D</span> Usar ?. no handler: page?.toString() ?? '0'</button>
+    </div>
+    <div class="quiz-feedback" id="fb7"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+<script>
+const answers={1:'a',2:'b',3:'c',4:'b',5:'b',6:'b',7:'c'};
+const feedbacks={
+  1:{ok:'✅ Exato! Transformação muda o valor (string → number, id → entidade). Validação verifica sem mudar — ou passa igual ou lança exceção. Um pipe pode fazer as duas coisas, mas geralmente foca em uma.',err:'❌ Transformação retorna um valor diferente (converte o tipo). Validação verifica se o dado é válido e retorna o valor intacto se for, ou lança BadRequestException se não for.'},
+  2:{ok:'✅ Perfeito! O Express entrega o body como {} puro — sem prototype de CreateCatDto. Os decorators @IsString() e @IsInt() estão no prototype da classe. plainToInstance() cria a instância real, tornando os decorators visíveis para o class-validator.',err:'❌ O motivo é que o body chega como Object genérico sem prototype de CreateCatDto. Os decorators do class-validator (@IsString etc.) ficam no prototype da classe. plainToInstance() recria a instância correta para que esses decorators sejam detectados.'},
+  3:{ok:'✅ Certo! ParseIntPipe tenta parseInt("abc") → NaN → lança BadRequestException 400 automaticamente com mensagem "Validation failed (numeric string is expected)". O handler findOne() nunca é chamado.',err:'❌ ParseIntPipe verifica se a string pode ser convertida para número. "abc" não pode → lança BadRequestException 400 antes de o handler executar. Nunca chega ao controller.'},
+  4:{ok:'✅ Perfeito! Classe = Nest cria e injeta a instância (DI funcionando). Instância = você controla a criação, útil para passar opções customizadas como { errorHttpStatusCode: HttpStatus.NOT_ACCEPTABLE }.',err:'❌ Há diferença importante: passando a classe, o Nest cria a instância via DI Container, permitindo injetar dependências no pipe. Passando new ParseIntPipe({...}), você cria manualmente e pode customizar opções mas perde o gerenciamento pelo DI.'},
+  5:{ok:'✅ Correto! app.useGlobalPipes() registra o pipe fora do DI Container — dependências injetadas serão undefined. A solução é usar o token APP_PIPE nos providers do módulo: { provide: APP_PIPE, useClass: MyPipe }. Assim o Nest gerencia a instância com DI completo.',err:'❌ app.useGlobalPipes() opera fora do módulo e do DI Container. O ConfigService não será injetado — será undefined. Para pipes globais com DI, use APP_PIPE nos providers: { provide: APP_PIPE, useClass: MyPipe }.'},
+  6:{ok:'✅ Correto! Interfaces TypeScript são apagadas pelo compilador — viram Object no JS gerado. O pipe lê metatype para saber qual DTO validar. Se metatype for Object, não há como saber e a validação não funciona. Classes permanecem no JS compilado.',err:'❌ A razão é técnica: interfaces TypeScript são erased (apagadas) na compilação para JavaScript. O ValidationPipe usa metatype (o tipo declarado no parâmetro) para criar a instância e validar. Se metatype for Object (resultado de uma interface), o pipe não sabe qual DTO validar.'},
+  7:{ok:'✅ Perfeito! DefaultValuePipe deve vir ANTES do Parse*. A ordem é da esquerda para a direita: DefaultValuePipe verifica se o valor é undefined e fornece o fallback, depois ParseIntPipe converte o valor (que agora sempre tem um valor) para number.',err:'❌ A solução elegante é combinar pipes na ordem correta: @Query("page", new DefaultValuePipe(0), ParseIntPipe). DefaultValuePipe é processado primeiro — se o param vier undefined, fornece 0. Então ParseIntPipe converte para number normalmente.'}
+};
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===7)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 7`;
+  const msgs=['Revise transform(), ValidationPipe e Parse* pipes — os pilares.','Ainda tem bastante para cobrir! Foque nos escopos e na diferença classe vs instância.','Indo bem! Revise plainToInstance e DefaultValuePipe.','Na metade do caminho! Mais um estudo sobre APP_PIPE e class-validator.','Bom resultado! Revise o tópico que errou para fechar o entendimento.','Muito bom! Só um detalhe técnico escapou.','Quase perfeito — um conceito fino ainda pendente.','🎉 100%! Você dominou Pipes no NestJS. Guards é o próximo!'];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

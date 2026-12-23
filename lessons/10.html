@@ -1,0 +1,1386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Custom Providers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens ── */
+:root {
+  --bg:       #0f0f13;
+  --bg2:      #17171e;
+  --bg3:      #1e1e28;
+  --border:   #2a2a38;
+  --muted:    #6b6b8a;
+  --fg:       #e2e2f0;
+  --fg2:      #a8a8c8;
+  --accent:   #818cf8;   /* indigo */
+  --accent2:  #6366f1;
+  --green:    #34d399;
+  --amber:    #fbbf24;
+  --red:      #f87171;
+  --cyan:     #67e8f9;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f8f8fc;
+    --bg2:    #ffffff;
+    --bg3:    #f0f0f8;
+    --border: #ddddf0;
+    --muted:  #8888aa;
+    --fg:     #18182a;
+    --fg2:    #44445a;
+    --accent: #4f46e5;
+    --accent2:#4338ca;
+    --green:  #059669;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --cyan:   #0891b2;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f8f8fc;
+  --bg2:    #ffffff;
+  --bg3:    #f0f0f8;
+  --border: #ddddf0;
+  --muted:  #8888aa;
+  --fg:     #18182a;
+  --fg2:    #44445a;
+  --accent: #4f46e5;
+  --accent2:#4338ca;
+  --green:  #059669;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --cyan:   #0891b2;
+  color-scheme: light;
+}
+
+/* ── reset & base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+img { max-width: 100%; }
+
+/* ── typography ── */
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.2rem, 3vw, 1.55rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: .35rem; }
+p { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .35em;
+  color: var(--cyan);
+}
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px;
+  padding: 4px 14px;
+  margin-bottom: 20px;
+}
+.header-sub {
+  color: var(--fg2);
+  font-size: 1.05rem;
+  margin-top: 12px;
+  max-width: 56ch;
+}
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 28px;
+  align-items: center;
+}
+.breadcrumb a {
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--fg2);
+  cursor: pointer;
+  z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── nav ── */
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  margin-bottom: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+nav a {
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 5px 12px;
+  border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section {
+  margin-bottom: 56px;
+  scroll-margin-top: 64px;
+}
+.section-num {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 1.2rem 0;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang {
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.code-label {
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+pre {
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem;
+  line-height: 1.6;
+  color: var(--fg);
+  tab-size: 2;
+}
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* syntax highlight */
+.kw { color: #c084fc; }   /* purple */
+.fn { color: #60a5fa; }   /* blue */
+.str { color: #86efac; }  /* green */
+.num { color: #fca5a5; }  /* red */
+.cm { color: #6b7280; font-style: italic; }
+.dec { color: var(--amber); }
+.tp { color: var(--cyan); }
+.prop { color: #f9a8d4; }  /* pink */
+
+/* ── callout ── */
+.callout {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 1.2rem 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.callout.info .callout-icon { color: var(--accent); }
+.callout.tip { background: color-mix(in srgb, var(--green) 10%, transparent); border: 1px solid color-mix(in srgb, var(--green) 25%, transparent); }
+.callout.tip .callout-icon { color: var(--green); }
+.callout.warn { background: color-mix(in srgb, var(--amber) 10%, transparent); border: 1px solid color-mix(in srgb, var(--amber) 25%, transparent); }
+.callout.warn .callout-icon { color: var(--amber); }
+.callout.danger { background: color-mix(in srgb, var(--red) 10%, transparent); border: 1px solid color-mix(in srgb, var(--red) 25%, transparent); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── provider type cards ── */
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 1.4rem 0;
+}
+.provider-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  transition: border-color .15s, transform .15s;
+}
+.provider-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.provider-card-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 4px;
+  padding: 2px 8px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.provider-card h3 { font-size: .92rem; color: var(--fg); margin-bottom: 4px; }
+.provider-card p { font-size: .82rem; color: var(--fg2); margin: 0; }
+
+/* ── comparison ── */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 1.2rem 0;
+}
+@media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.compare-label {
+  padding: 8px 14px;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.compare-label.before { background: color-mix(in srgb, var(--red) 8%, transparent); color: var(--red); }
+.compare-label.after  { background: color-mix(in srgb, var(--green) 8%, transparent); color: var(--green); }
+.compare-box pre { padding: 14px 16px; font-size: .78rem; }
+
+/* ── token table ── */
+.token-table-wrap { overflow-x: auto; margin: 1.2rem 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+}
+th, td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+th { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg3); }
+td { color: var(--fg2); }
+td:first-child { font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--cyan); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg3); }
+
+/* ── lifecycle diagram ── */
+.lifecycle {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 1.4rem 0;
+  position: relative;
+}
+.lifecycle::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--border);
+}
+.lifecycle-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 0;
+  position: relative;
+}
+.lifecycle-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+  background: var(--bg2);
+  border: 2px solid var(--border);
+  color: var(--muted);
+}
+.lifecycle-step.active .lifecycle-dot {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.lifecycle-content { padding-top: 8px; }
+.lifecycle-title { font-weight: 600; font-size: .9rem; color: var(--fg); }
+.lifecycle-desc { font-size: .8rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px 24px;
+  margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q { margin-bottom: 24px; }
+.quiz-q-text {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: .85rem;
+  color: var(--fg2);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+  line-height: 1.4;
+  width: 100%;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red) 10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); }
+.quiz-score {
+  display: none;
+  text-align: center;
+  padding: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 24px;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+
+/* ── utility ── */
+.tag {
+  display: inline-block;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+.tag-new { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+.tag-adv { background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
+ul.content-list { margin: .8rem 0 1rem 1.2rem; display: flex; flex-direction: column; gap: 4px; }
+ul.content-list li { color: var(--fg2); font-size: .9rem; }
+ul.content-list li::marker { color: var(--accent); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag">
+    <span>●</span> NestJS Fundamentals · Aula 9
+  </div>
+  <h1>Custom Providers</h1>
+  <p class="header-sub">
+    Além do <code>@Injectable()</code> padrão: controle total do IoC container com
+    <code>useValue</code>, <code>useClass</code>, <code>useFactory</code> e <code>useExisting</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#" class="active">Custom Providers</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#di-fundamentos">DI fundamentos</a>
+    <a href="#shorthand">Shorthand</a>
+    <a href="#tokens">Tokens</a>
+    <a href="#usevalue">useValue</a>
+    <a href="#useclass">useClass</a>
+    <a href="#usefactory">useFactory</a>
+    <a href="#useexisting">useExisting</a>
+    <a href="#interfaces">Interfaces</a>
+    <a href="#export">Export</a>
+    <a href="#debug">Debug</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. DI FUNDAMENTOS -->
+<section id="di-fundamentos">
+  <div class="section-num">01 — Fundamentos</div>
+  <h2>Como o IoC do Nest funciona</h2>
+  <p>
+    <strong>Dependency Injection (DI)</strong> é uma técnica de <em>Inversão de Controle</em> (IoC):
+    em vez de seu código instanciar as dependências, você delega essa responsabilidade ao container.
+    O Nest mantém um <strong>IoC container</strong> que registra, resolve e fornece providers.
+  </p>
+
+  <div class="lifecycle">
+    <div class="lifecycle-step">
+      <div class="lifecycle-dot">1</div>
+      <div class="lifecycle-content">
+        <div class="lifecycle-title">Registro</div>
+        <div class="lifecycle-desc">O módulo declara um provider no array <code>providers</code>. O container aprende o token e como instanciá-lo.</div>
+      </div>
+    </div>
+    <div class="lifecycle-step">
+      <div class="lifecycle-dot">2</div>
+      <div class="lifecycle-content">
+        <div class="lifecycle-title">Análise de dependências</div>
+        <div class="lifecycle-desc">O container percorre o grafo de dependências de forma transitiva — resolve as dependências das dependências primeiro.</div>
+      </div>
+    </div>
+    <div class="lifecycle-step active">
+      <div class="lifecycle-dot">3</div>
+      <div class="lifecycle-content">
+        <div class="lifecycle-title">Instanciação</div>
+        <div class="lifecycle-desc">O container cria a instância (ou reutiliza a existente em escopo singleton) e a injeta onde necessário.</div>
+      </div>
+    </div>
+    <div class="lifecycle-step">
+      <div class="lifecycle-dot">4</div>
+      <div class="lifecycle-content">
+        <div class="lifecycle-title">Cache singleton</div>
+        <div class="lifecycle-desc">Por padrão, cada provider é <strong>singleton por módulo</strong> — a mesma instância é compartilhada entre todos os consumidores.</div>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    O que o <code>@Injectable()</code> faz é marcar a classe para que o container saiba que pode gerenciá-la.
+    Mas o container aceita muito mais do que classes — e é aí que entram os <strong>custom providers</strong>.
+  </p>
+
+  <div class="callout info">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Por que usar custom providers?</strong> Quando você precisa: injetar um valor constante ou mock; escolher a implementação dinamicamente (ex.: por ambiente); criar um provider com lógica assíncrona; criar um alias para um token existente; ou substituir um provider em testes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SHORTHAND -->
+<section id="shorthand">
+  <div class="section-num">02 — Shorthand</div>
+  <h2>A forma abreviada que você já conhece</h2>
+  <p>
+    Quando você escreve <code>providers: [CatsService]</code>, o Nest expande internamente para:
+  </p>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <div class="compare-label before">Shorthand (o que você escreve)</div>
+      <pre><code><span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">CatsService</span>],
+})</code></pre>
+    </div>
+    <div class="compare-box">
+      <div class="compare-label after">Forma completa (o que o Nest vê)</div>
+      <pre><code><span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [{
+    <span class="prop">provide</span>: <span class="tp">CatsService</span>,
+    <span class="prop">useClass</span>: <span class="tp">CatsService</span>,
+  }],
+})</code></pre>
+    </div>
+  </div>
+
+  <p>
+    O objeto <strong>provider completo</strong> tem dois campos obrigatórios:
+    <code>provide</code> (o <strong>token</strong> — a "chave" de busca) e
+    uma das quatro estratégias: <code>useClass</code>, <code>useValue</code>,
+    <code>useFactory</code> ou <code>useExisting</code>.
+  </p>
+</section>
+
+<!-- 3. TOKENS -->
+<section id="tokens">
+  <div class="section-num">03 — Tokens</div>
+  <h2>Tipos de token de injeção</h2>
+  <p>
+    O campo <code>provide</code> aceita diferentes tipos de token. O token é a <strong>identidade</strong>
+    do provider — é o que você usa em <code>@Inject()</code> para buscá-lo:
+  </p>
+
+  <div class="token-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tipo de token</th>
+          <th>Exemplo</th>
+          <th>Recomendado para</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Referência de classe</td>
+          <td><code>CatsService</code></td>
+          <td>Provider padrão — token e implementação são a mesma classe</td>
+        </tr>
+        <tr>
+          <td>String literal</td>
+          <td><code>'CONNECTION'</code></td>
+          <td>Valores externos, libs de terceiros, configurações simples</td>
+        </tr>
+        <tr>
+          <td>Symbol</td>
+          <td><code>Symbol('DB_CONN')</code></td>
+          <td>Libs e apps grandes — evita colisões de nome entre módulos</td>
+        </tr>
+        <tr>
+          <td>Enum</td>
+          <td><code>TokenEnum.CONFIG</code></td>
+          <td>Conjunto fixo de tokens bem nomeados no mesmo domínio</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Atenção com strings:</strong> dois módulos que usam <code>'CONFIG'</code> como token apontam para o mesmo provider. Use <code>Symbol('CONFIG')</code> para garantir unicidade.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">tokens-example.ts</span>
+    </div>
+    <pre><code><span class="cm">// ✅ String token</span>
+<span class="kw">const</span> stringProvider = {
+  <span class="prop">provide</span>: <span class="str">'CONNECTION'</span>,
+  <span class="prop">useValue</span>: myConnection,
+};
+
+<span class="cm">// ✅ Symbol token (sem colisão garantida)</span>
+<span class="kw">export const</span> <span class="tp">DB_CONNECTION</span> = <span class="fn">Symbol</span>(<span class="str">'DB_CONNECTION'</span>);
+
+<span class="kw">const</span> symbolProvider = {
+  <span class="prop">provide</span>: <span class="tp">DB_CONNECTION</span>,
+  <span class="prop">useValue</span>: myDb,
+};
+
+<span class="cm">// ✅ Enum token</span>
+<span class="kw">export enum</span> <span class="tp">AppTokens</span> {
+  <span class="prop">Config</span> = <span class="str">'CONFIG'</span>,
+  <span class="prop">Logger</span> = <span class="str">'LOGGER'</span>,
+}
+
+<span class="kw">const</span> enumProvider = {
+  <span class="prop">provide</span>: <span class="tp">AppTokens</span>.<span class="prop">Config</span>,
+  <span class="prop">useValue</span>: myConfig,
+};</code></pre>
+  </div>
+</section>
+
+<!-- 4. USE VALUE -->
+<section id="usevalue">
+  <div class="section-num">04 — useValue</div>
+  <h2>Value providers</h2>
+  <p>
+    <code>useValue</code> injeta um <strong>valor fixo</strong> — constante, objeto de configuração,
+    ou um <strong>mock</strong> para testes. O tipo só precisa ser <em>estruturalmente compatível</em>
+    com o que o consumidor espera (duck typing do TypeScript).
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.module.ts (teste)</span>
+    </div>
+    <pre><code><span class="kw">const</span> mockCatsService = {
+  <span class="prop">findAll</span>: () =&gt; [{ <span class="prop">name</span>: <span class="str">'Whiskers'</span> }],
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [
+    {
+      <span class="prop">provide</span>: <span class="tp">CatsService</span>,
+      <span class="prop">useValue</span>: mockCatsService, <span class="cm">// ← injeta o mock em vez da classe real</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="tp">CatsModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">config.module.ts (valor externo)</span>
+    </div>
+    <pre><code><span class="kw">const</span> appConfig = {
+  <span class="prop">apiKey</span>: <span class="fn">process</span>.<span class="prop">env</span>.<span class="prop">API_KEY</span>,
+  <span class="prop">debug</span>: <span class="fn">process</span>.<span class="prop">env</span>.<span class="prop">NODE_ENV</span> !== <span class="str">'production'</span>,
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [
+    { <span class="prop">provide</span>: <span class="str">'APP_CONFIG'</span>, <span class="prop">useValue</span>: appConfig },
+  ],
+  <span class="prop">exports</span>: [<span class="str">'APP_CONFIG'</span>],
+})
+<span class="kw">export class</span> <span class="tp">ConfigModule</span> {}
+
+<span class="cm">// Injeção no serviço consumidor</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="str">'APP_CONFIG'</span>) <span class="kw">private</span> <span class="prop">config</span>: <span class="tp">typeof</span> appConfig,
+  ) {}
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">✅</span>
+    <div class="callout-body">
+      <p><strong>Ideal para:</strong> mocks em testes, constantes de configuração lidas no início da aplicação, objetos imutáveis criados fora do Nest (ex.: instâncias de libs externas).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. USE CLASS -->
+<section id="useclass">
+  <div class="section-num">05 — useClass</div>
+  <h2>Class providers</h2>
+  <p>
+    <code>useClass</code> permite que o token aponte para <strong>implementações diferentes da classe
+    originalmente registrada</strong>. O caso clássico é escolher a implementação por ambiente:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">config.module.ts</span>
+    </div>
+    <pre><code><span class="kw">const</span> configServiceProvider = {
+  <span class="prop">provide</span>: <span class="tp">ConfigService</span>,
+  <span class="prop">useClass</span>:
+    <span class="fn">process</span>.<span class="prop">env</span>.<span class="prop">NODE_ENV</span> === <span class="str">'development'</span>
+      ? <span class="tp">DevelopmentConfigService</span>
+      : <span class="tp">ProductionConfigService</span>,
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [configServiceProvider],
+})
+<span class="kw">export class</span> <span class="tp">ConfigModule</span> {}</code></pre>
+  </div>
+
+  <p>
+    Em <strong>desenvolvimento</strong>, o token <code>ConfigService</code> resolve para
+    <code>DevelopmentConfigService</code>. Em <strong>produção</strong>, resolve para
+    <code>ProductionConfigService</code> — sem alterar uma linha no código que consome o serviço.
+  </p>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <div class="compare-label before">Sem useClass (rígido)</div>
+      <pre><code><span class="cm">// Cada ambiente precisa alterar</span>
+<span class="cm">// o código do consumidor</span>
+<span class="kw">constructor</span>(
+  <span class="kw">private</span> <span class="prop">cfg</span>:
+    <span class="tp">DevelopmentConfigService</span>
+) {}</code></pre>
+    </div>
+    <div class="compare-box">
+      <div class="compare-label after">Com useClass (flexível)</div>
+      <pre><code><span class="cm">// Consumidor sempre pede</span>
+<span class="cm">// o mesmo token abstrato</span>
+<span class="kw">constructor</span>(
+  <span class="kw">private</span> <span class="prop">cfg</span>: <span class="tp">ConfigService</span>
+) {}</code></pre>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">✅</span>
+    <div class="callout-body">
+      <p><strong>Ideal para:</strong> substituir implementações por ambiente, estratégia por feature flag, ou injetar um fake em testes (via <code>overrideProvider</code> no TestingModule).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. USE FACTORY -->
+<section id="usefactory">
+  <div class="section-num">06 — useFactory</div>
+  <h2>Factory providers</h2>
+  <p>
+    <code>useFactory</code> é o provider mais poderoso: uma <strong>função que retorna o valor a ser injetado</strong>.
+    Ela pode ser assíncrona, receber dependências via <code>inject</code>, e executar qualquer lógica.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — factory simples</span>
+    </div>
+    <pre><code><span class="kw">const</span> connectionProvider = {
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+  <span class="prop">useFactory</span>: () =&gt; <span class="kw">new</span> <span class="fn">DatabaseConnection</span>({
+    <span class="prop">url</span>: <span class="fn">process</span>.<span class="prop">env</span>.<span class="prop">DATABASE_URL</span>,
+  }),
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [connectionProvider],
+  <span class="prop">exports</span>: [<span class="str">'DB_CONNECTION'</span>],
+})
+<span class="kw">export class</span> <span class="tp">DatabaseModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — factory com dependências (inject)</span>
+    </div>
+    <pre><code><span class="kw">const</span> connectionProvider = {
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+
+  <span class="cm">// Os providers listados em inject são passados</span>
+  <span class="cm">// como argumentos da factory, na mesma ordem</span>
+  <span class="prop">inject</span>: [<span class="tp">OptionsProvider</span>],
+
+  <span class="prop">useFactory</span>: (<span class="prop">options</span>: <span class="tp">OptionsProvider</span>) =&gt;
+    <span class="kw">new</span> <span class="fn">DatabaseConnection</span>(<span class="prop">options</span>.<span class="fn">get</span>()),
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">OptionsProvider</span>, connectionProvider],
+})
+<span class="kw">export class</span> <span class="tp">DatabaseModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — factory assíncrona</span>
+    </div>
+    <pre><code><span class="kw">const</span> asyncConnectionProvider = {
+  <span class="prop">provide</span>: <span class="str">'ASYNC_CONNECTION'</span>,
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+
+  <span class="prop">useFactory</span>: <span class="kw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; {
+    <span class="kw">const</span> conn = <span class="kw">await</span> <span class="fn">createConnection</span>({
+      <span class="prop">host</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_HOST'</span>),
+      <span class="prop">port</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_PORT'</span>),
+    });
+    <span class="kw">return</span> conn; <span class="cm">// ← Nest aguarda a Promise antes de injetar</span>
+  },
+};</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — inject com dependência opcional</span>
+    </div>
+    <pre><code><span class="kw">const</span> connectionProvider = {
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+  <span class="prop">inject</span>: [
+    <span class="tp">ConfigService</span>,
+    { <span class="prop">token</span>: <span class="tp">LoggerService</span>, <span class="prop">optional</span>: <span class="kw">true</span> },
+    <span class="cm">//                             ↑ não lança erro se não existir</span>
+  ],
+  <span class="prop">useFactory</span>: (
+    <span class="prop">config</span>: <span class="tp">ConfigService</span>,
+    <span class="prop">logger</span>?: <span class="tp">LoggerService</span>,
+  ) =&gt; <span class="kw">new</span> <span class="fn">DatabaseConnection</span>(<span class="prop">config</span>, <span class="prop">logger</span>),
+};</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">🔧</span>
+    <div class="callout-body">
+      <p><strong>Resumo do useFactory:</strong></p>
+      <ul class="content-list" style="margin: .4rem 0 0 1rem;">
+        <li>Retorna o valor a ser injetado (pode ser qualquer coisa)</li>
+        <li>Pode ser <code>async</code> — o Nest aguarda a Promise</li>
+        <li><code>inject</code> lista os providers passados como args da factory, em ordem</li>
+        <li>Dependências opcionais: <code>{ token: XService, optional: true }</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7. USE EXISTING -->
+<section id="useexisting">
+  <div class="section-num">07 — useExisting</div>
+  <h2>Alias providers</h2>
+  <p>
+    <code>useExisting</code> cria um <strong>alias</strong>: um segundo token que aponta para o mesmo
+    provider já registrado. Em escopo singleton, ambos os tokens resolvem para a <strong>mesma instância</strong>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">logger.module.ts</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">LoggerService</span> { <span class="cm">/* ... */</span> }
+
+<span class="kw">const</span> loggerAliasProvider = {
+  <span class="prop">provide</span>: <span class="str">'AliasedLoggerService'</span>,
+  <span class="prop">useExisting</span>: <span class="tp">LoggerService</span>,
+  <span class="cm">//            ↑ token do provider já registrado</span>
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">LoggerService</span>, loggerAliasProvider],
+})
+<span class="kw">export class</span> <span class="tp">LoggerModule</span> {}</code></pre>
+  </div>
+
+  <p>
+    Agora <code>@Inject(LoggerService)</code> e <code>@Inject('AliasedLoggerService')</code> entregam
+    a <strong>mesma instância</strong> — nenhuma cópia extra é criada.
+  </p>
+
+  <div class="callout tip">
+    <span class="callout-icon">✅</span>
+    <div class="callout-body">
+      <p><strong>Use quando:</strong> você quer expor um provider sob dois tokens diferentes (ex.: interface pública + nome interno), ou quando uma lib externa espera um token específico mas você já tem a implementação registrada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. INTERFACES -->
+<section id="interfaces">
+  <div class="section-num">08 — Interfaces & Abstract Classes</div>
+  <h2>Interfaces não podem ser tokens</h2>
+  <p>
+    TypeScript compila interfaces para <strong>nada</strong> em JavaScript — elas são apagadas em runtime.
+    Por isso, o container do Nest não consegue usá-las como token.
+  </p>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <div class="compare-label before">❌ Não funciona (interface)</div>
+      <pre><code><span class="cm">// Interface some em runtime!</span>
+<span class="kw">interface</span> <span class="tp">ICatsService</span> {
+  <span class="fn">findAll</span>(): <span class="tp">Cat</span>[];
+}
+
+<span class="cm">// Token inválido — ICatsService</span>
+<span class="cm">// não existe no JS compilado</span>
+<span class="dec">@Inject</span>(<span class="tp">ICatsService</span>)
+<span class="kw">private</span> <span class="prop">service</span>: <span class="tp">ICatsService</span></code></pre>
+    </div>
+    <div class="compare-box">
+      <div class="compare-label after">✅ Funciona (abstract class)</div>
+      <pre><code><span class="cm">// Abstract class existe em runtime</span>
+<span class="kw">abstract class</span> <span class="tp">CatsRepository</span> {
+  <span class="kw">abstract</span> <span class="fn">findAll</span>(): <span class="tp">Cat</span>[];
+}
+
+<span class="cm">// Serve como token E contrato</span>
+<span class="dec">@Inject</span>(<span class="tp">CatsRepository</span>)
+<span class="kw">private</span> <span class="prop">repo</span>: <span class="tp">CatsRepository</span></code></pre>
+    </div>
+  </div>
+
+  <p>
+    A solução para interfaces é usar um <strong>string ou Symbol como token</strong>:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.module.ts — interface com Symbol token</span>
+    </div>
+    <pre><code><span class="cm">// tokens.ts</span>
+<span class="kw">export const</span> <span class="tp">CATS_SERVICE</span> = <span class="fn">Symbol</span>(<span class="str">'CATS_SERVICE'</span>);
+
+<span class="cm">// cats.module.ts</span>
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [{
+    <span class="prop">provide</span>: <span class="tp">CATS_SERVICE</span>,
+    <span class="prop">useClass</span>: <span class="tp">CatsService</span>,
+  }],
+  <span class="prop">exports</span>: [<span class="tp">CATS_SERVICE</span>],
+})
+<span class="kw">export class</span> <span class="tp">CatsModule</span> {}
+
+<span class="cm">// app.service.ts</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">CATS_SERVICE</span>) <span class="kw">private</span> <span class="prop">catsService</span>: <span class="tp">ICatsService</span>,
+    <span class="cm">//       ↑ token é o Symbol       ↑ tipo é a interface (só para TS)</span>
+  ) {}
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div class="callout-body">
+      <p><strong>Abstract class como token:</strong> existe em runtime, funciona como token E contrato ao mesmo tempo. É a solução elegante quando você controla a hierarquia — sem precisar de Symbol separado.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Non-service providers — injetando qualquer valor</h3>
+  <p>Um provider não precisa ser um serviço. Você pode injetar qualquer valor:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts</span>
+    </div>
+    <pre><code><span class="kw">const</span> nonServiceProvider = {
+  <span class="prop">provide</span>: <span class="str">'IS_DEV'</span>,
+  <span class="prop">useValue</span>: <span class="fn">process</span>.<span class="prop">env</span>.<span class="prop">NODE_ENV</span> !== <span class="str">'production'</span>,
+};
+
+<span class="cm">// Injeção de boolean puro</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">LoggingService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="str">'IS_DEV'</span>) <span class="kw">private</span> <span class="prop">isDev</span>: <span class="kw">boolean</span>,
+  ) {}
+
+  <span class="fn">log</span>(<span class="prop">msg</span>: <span class="kw">string</span>) {
+    <span class="kw">if</span> (<span class="kw">this</span>.<span class="prop">isDev</span>) <span class="fn">console</span>.<span class="fn">log</span>(<span class="prop">msg</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 9. EXPORT -->
+<section id="export">
+  <div class="section-num">09 — Exportando</div>
+  <h2>Compartilhando custom providers entre módulos</h2>
+  <p>
+    Por padrão, um provider é <strong>privado ao módulo que o declara</strong>.
+    Para compartilhá-lo, exporte-o — pelo token ou pelo objeto provider inteiro:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — duas formas de exportar</span>
+    </div>
+    <pre><code><span class="kw">const</span> connectionProvider = {
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+  <span class="prop">useFactory</span>: () =&gt; <span class="kw">new</span> <span class="fn">Connection</span>(),
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [connectionProvider],
+
+  <span class="cm">// Forma 1: exportar pelo token</span>
+  <span class="prop">exports</span>: [<span class="str">'DB_CONNECTION'</span>],
+
+  <span class="cm">// Forma 2: exportar pelo objeto provider (equivalente)</span>
+  <span class="cm">// exports: [connectionProvider],</span>
+})
+<span class="kw">export class</span> <span class="tp">DatabaseModule</span> {}
+
+<span class="cm">// Outro módulo importa o DatabaseModule e passa a ter</span>
+<span class="cm">// acesso ao provider 'DB_CONNECTION'</span>
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [<span class="tp">DatabaseModule</span>],
+})
+<span class="kw">export class</span> <span class="tp">RepositoryModule</span> {}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsRepository</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="str">'DB_CONNECTION'</span>) <span class="kw">private</span> <span class="prop">conn</span>: <span class="tp">Connection</span>,
+  ) {}
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📦</span>
+    <div class="callout-body">
+      <p><strong>Regra geral:</strong> exporte pelo <strong>token</strong> (string, Symbol ou classe) para clareza. Exporte pelo objeto provider quando o token for uma referência que pode se perder (ex.: objeto inline sem variável).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10. DEBUG -->
+<section id="debug">
+  <div class="section-num">10 — Debug & Padrões</div>
+  <h2>Debug do IoC container</h2>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">bash</span>
+      <span class="code-label">ativar logs de resolução de dependência</span>
+    </div>
+    <pre><code><span class="cm"># Exibe todo o grafo de resolução no startup</span>
+NEST_DEBUG=<span class="kw">true</span> node dist/main.js</code></pre>
+  </div>
+
+  <p>Com <code>NEST_DEBUG=true</code> o Nest loga cada provider resolvido, em que módulo foi encontrado e a ordem de resolução — útil para diagnosticar <strong>circular dependencies</strong> e <strong>providers não encontrados</strong>.</p>
+
+  <hr class="divider">
+
+  <h3>Quadro-resumo dos 4 tipos de provider</h3>
+  <div class="provider-grid">
+    <div class="provider-card">
+      <div class="provider-card-tag">useValue</div>
+      <h3>Valor fixo</h3>
+      <p>Injeta uma constante, objeto ou mock. Não instancia nada.</p>
+    </div>
+    <div class="provider-card">
+      <div class="provider-card-tag">useClass</div>
+      <h3>Implementação dinâmica</h3>
+      <p>Aponta o token para uma classe diferente. O Nest a instancia normalmente.</p>
+    </div>
+    <div class="provider-card">
+      <div class="provider-card-tag">useFactory</div>
+      <h3>Função fábrica</h3>
+      <p>Executa uma função (pode ser async, recebe inject) e injeta o retorno.</p>
+    </div>
+    <div class="provider-card">
+      <div class="provider-card-tag">useExisting</div>
+      <h3>Alias</h3>
+      <p>Segundo token para o mesmo provider. Mesma instância singleton.</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <h3>Padrões recorrentes no ecossistema</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts — TypeORM / Prisma style</span>
+    </div>
+    <pre><code><span class="cm">// Padrão usado pelo @nestjs/typeorm internamente</span>
+<span class="kw">export const</span> <span class="fn">createDatabaseProviders</span> = (
+  <span class="prop">options</span>: <span class="tp">DatabaseOptions</span>,
+  <span class="prop">entities</span>: <span class="tp">Function</span>[],
+) => [
+  {
+    <span class="prop">provide</span>: <span class="str">'DATA_SOURCE'</span>,
+    <span class="prop">useFactory</span>: <span class="kw">async</span> () =&gt; {
+      <span class="kw">const</span> dataSource = <span class="kw">new</span> <span class="fn">DataSource</span>({
+        ...options,
+        <span class="prop">entities</span>,
+      });
+      <span class="kw">return</span> dataSource.<span class="fn">initialize</span>();
+    },
+  },
+  ...<span class="prop">entities</span>.<span class="fn">map</span>((<span class="prop">entity</span>) =&gt; ({
+    <span class="prop">provide</span>: <span class="fn">getRepositoryToken</span>(<span class="prop">entity</span>),
+    <span class="prop">useFactory</span>: (<span class="prop">dataSource</span>: <span class="tp">DataSource</span>) =&gt;
+      <span class="prop">dataSource</span>.<span class="fn">getRepository</span>(<span class="prop">entity</span>),
+    <span class="prop">inject</span>: [<span class="str">'DATA_SOURCE'</span>],
+  })),
+];</code></pre>
+  </div>
+</section>
+
+<!-- 11. QUIZ -->
+<section id="quiz">
+  <div class="section-num">11 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões cobrindo tudo que vimos sobre Custom Providers no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Custom Providers Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. <code>providers: [CatsService]</code> é shorthand para qual forma completa?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">{ provide: CatsService, useValue: CatsService }</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>{ provide: CatsService, useClass: CatsService }</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">{ provide: CatsService, useFactory: () => CatsService }</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">{ provide: 'CatsService', useClass: CatsService }</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Qual tipo de token <strong>não</strong> pode ser usado diretamente como <code>provide</code> no Nest?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Referência de classe (<code>CatsService</code>)</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">String literal (<code>'CONNECTION'</code>)</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>Interface TypeScript (<code>ICatsService</code>)</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Symbol (<code>Symbol('DB')</code>)</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Você quer injetar um mock do <code>CatsService</code> nos testes. Qual estratégia usar?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0" data-correct>useValue com o objeto mock</button>
+        <button class="quiz-opt" data-q="q3" data-i="1">useClass com a classe mock</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">useFactory retornando undefined</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">useExisting apontando para o service real</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Em um <code>useFactory</code>, como você passa dependências para a função fábrica?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Via <code>@Inject()</code> no construtor da factory</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Listando no array <code>inject</code> do provider object</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Importando diretamente no topo do arquivo de módulo</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Passando como segundo argumento do <code>useFactory</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. O que <code>useExisting</code> faz em escopo singleton?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Cria uma segunda instância do provider</button>
+        <button class="quiz-opt" data-q="q5" data-i="1">Herda o provider e o estende</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>Cria um alias — dois tokens, mesma instância</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Deprecia o token original e redireciona para o novo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Como tornar um provider acessível fora do módulo que o declara?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Adicioná-lo em <code>imports</code> do módulo que o declara</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Adicioná-lo em <code>exports</code> do módulo que o declara</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Marcá-lo com <code>@Global()</code> diretamente no provider</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Registrá-lo em <code>AppModule</code> e em todos os outros módulos</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Um <code>useFactory</code> assíncrono é válido no Nest? O que acontece com a Promise?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Não é válido — factories devem ser síncronas</button>
+        <button class="quiz-opt" data-q="q7" data-i="1">É válido, mas a Promise não é resolvida — você recebe a Promise diretamente</button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct>É válido — o Nest aguarda a Promise antes de disponibilizar o provider</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">É válido apenas se o módulo for marcado com <code>@Async()</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme toggle
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
+  try { localStorage.setItem('theme', root.getAttribute('data-theme')); } catch(e) {}
+}
+try {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+} catch(e) {}
+
+// Nav active on scroll
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a[href^="#"]');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+
+// Quiz
+const feedbacks = {
+  q1: ['Não — useValue injeta o valor direto, não instancia.', 'Correto! O shorthand expande para { provide, useClass }.', 'Não — useFactory recebe uma função, não uma referência.', 'Não — o token deve ser a referência da classe, não uma string.'],
+  q2: ['Não — referência de classe funciona perfeitamente como token.', 'Não — strings são tokens válidos.', 'Correto! Interfaces são apagadas em runtime (TypeScript → JS) e não existem para o container.', 'Não — Symbols são tokens válidos e recomendados para evitar colisões.'],
+  q3: ['Correto! useValue com um objeto compatível (duck typing) é a forma ideal para mocks.', 'useClass também funciona com uma classe mock, mas useValue com objeto literal é mais simples em testes.', 'Não — retornar undefined não é útil como mock.', 'Não — useExisting aponta para outro provider existente, não cria um mock.'],
+  q4: ['Não — @Inject() é para construtores de classes, não para funções factory.', 'Correto! O array inject lista os tokens cujos valores são passados como argumentos, na mesma ordem.', 'Não — importar no arquivo não injeta automaticamente.', 'Não — useFactory recebe apenas a função; inject é uma propriedade separada do objeto provider.'],
+  q5: ['Não — useExisting não cria nova instância.', 'Não — useExisting não herda nem estende.', 'Correto! useExisting cria um alias: dois tokens distintos apontam para a mesma instância singleton.', 'Não — o token original continua válido.'],
+  q6: ['Não — imports é para consumir módulos de fora, não para expor providers.', 'Correto! Adicionar o token (ou objeto provider) no array exports do módulo declarante torna o provider disponível para quem importar esse módulo.', 'Não — @Global() é para o módulo, não para providers individuais.', 'Não — registrar em múltiplos módulos criaria instâncias separadas, não compartilhamento.'],
+  q7: ['Não — factories assíncronas são totalmente suportadas.', 'Não — o Nest resolve a Promise antes de injetar.', 'Correto! O Nest detecta que a factory retornou uma Promise e aguarda sua resolução antes de disponibilizar o provider para injeção.', 'Não — não existe decorator @Async() no Nest para isso.'],
+};
+
+let answered = {};
+
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+
+    const total = document.querySelectorAll('.quiz-q').length;
+    if (Object.keys(answered).length === total) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  const el = document.getElementById('quiz-score');
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Continue estudando! Revise cada seção.', 'Bom começo! Releia as partes que errou.', 'Quase lá! Mais uma revisão e você domina.', 'Muito bom!', 'Excelente! Você domina Custom Providers.', 'Perfeito! 🎉'];
+  document.getElementById('score-msg').textContent = msgs[Math.min(Math.floor(correct / total * 5), 5)];
+  el.classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => {
+    b.disabled = false;
+    b.classList.remove('correct', 'wrong');
+  });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

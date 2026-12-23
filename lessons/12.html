@@ -1,0 +1,1247 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Dynamic Modules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens ── */
+:root {
+  --bg:     #0d1210;
+  --bg2:    #131a17;
+  --bg3:    #1a2320;
+  --border: #243028;
+  --muted:  #5a7066;
+  --fg:     #daeee5;
+  --fg2:    #8db09e;
+  --accent: #34d399;   /* emerald — dynamic, modular feel */
+  --accent2:#10b981;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --purple: #c084fc;
+  --blue:   #60a5fa;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f4faf7;
+    --bg2:    #ffffff;
+    --bg3:    #e8f5ef;
+    --border: #c9e8d9;
+    --muted:  #6b9e88;
+    --fg:     #0c1f17;
+    --fg2:    #2d5c45;
+    --accent: #059669;
+    --accent2:#047857;
+    --green:  #16a34a;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --purple: #9333ea;
+    --blue:   #2563eb;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f4faf7;
+  --bg2:    #ffffff;
+  --bg3:    #e8f5ef;
+  --border: #c9e8d9;
+  --muted:  #6b9e88;
+  --fg:     #0c1f17;
+  --fg2:    #2d5c45;
+  --accent: #059669;
+  --accent2:#047857;
+  --green:  #16a34a;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --purple: #9333ea;
+  --blue:   #2563eb;
+  color-scheme: light;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+img { max-width: 100%; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.15rem, 2.8vw, 1.5rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+ul.prose-list { margin: .7rem 0 1rem 1.3rem; display: flex; flex-direction: column; gap: 4px; }
+ul.prose-list li { color: var(--fg2); font-size: .9rem; }
+ul.prose-list li::marker { color: var(--accent); }
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── nav ── */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw  { color: #c084fc; }
+.fn  { color: #60a5fa; }
+.str { color: #86efac; }
+.num { color: #fca5a5; }
+.cm  { color: #4b5563; font-style: italic; }
+.dec { color: var(--amber); }
+.tp  { color: var(--accent); }
+.prop{ color: #f9a8d4; }
+.aw  { color: #c084fc; font-weight: 600; }
+
+/* ── callout ── */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--blue)   10%, transparent); border: 1px solid color-mix(in srgb, var(--blue)   22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.info  .callout-icon { color: var(--accent); }
+.callout.tip   .callout-icon { color: var(--blue); }
+.callout.warn  .callout-icon { color: var(--amber); }
+
+/* ── compare grid ── */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.2rem 0; }
+@media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.compare-label { padding: 8px 14px; font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.compare-label.static-  { background: color-mix(in srgb, var(--muted)  8%, transparent); color: var(--muted); }
+.compare-label.dynamic- { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); }
+.compare-box pre { padding: 14px 16px; font-size: .78rem; }
+
+/* ── naming convention table ── */
+.conv-table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: .85rem; }
+.conv-table th {
+  text-align: left; font-size: .64rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); padding: 8px 14px;
+  border-bottom: 2px solid var(--border); background: var(--bg3);
+}
+.conv-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+.conv-table tr:last-child td { border-bottom: none; }
+.conv-table td:first-child code { color: var(--accent); }
+.conv-table td strong { color: var(--fg); }
+.conv-table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; overflow-x: auto; }
+
+/* ── builder table ── */
+.builder-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.builder-table th {
+  text-align: left; font-size: .62rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); padding: 8px 12px;
+  border-bottom: 2px solid var(--border); background: var(--bg3); white-space: nowrap;
+}
+.builder-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+.builder-table tr:last-child td { border-bottom: none; }
+.builder-table td:first-child { white-space: nowrap; }
+.builder-table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; overflow-x: auto; margin: 1.2rem 0; }
+
+/* ── step flow ── */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 1.4rem 0; }
+.step { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.step:last-child { border-bottom: none; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.step-body { min-width: 0; }
+.step-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.step-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── module card grid ── */
+.module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 1.2rem 0; }
+.module-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.module-card-method { font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+.module-card-desc { font-size: .78rem; color: var(--fg2); }
+.module-card-example { font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: var(--muted); margin-top: 6px; background: var(--bg3); border-radius: 4px; padding: 4px 8px; }
+
+/* ── diff / highlight ── */
+.diff-add { background: color-mix(in srgb, var(--green) 12%, transparent); border-left: 3px solid var(--green); padding-left: 10px; display: block; }
+.diff-note { background: color-mix(in srgb, var(--amber) 12%, transparent); border-left: 3px solid var(--amber); padding-left: 10px; display: block; }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #0d1210;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+
+/* ── misc ── */
+hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 11</div>
+  <h1>Dynamic Modules</h1>
+  <p class="header-sub">
+    Como criar módulos reutilizáveis que recebem configuração em tempo de importação —
+    com convenções de nomes, <code>ConfigurableModuleBuilder</code> e suporte a <code>registerAsync()</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#" class="active">Dynamic Modules</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#problema">O Problema</a>
+    <a href="#anatomia">Anatomia</a>
+    <a href="#convencoes">Convenções</a>
+    <a href="#manual">Manual</a>
+    <a href="#builder">Builder</a>
+    <a href="#async">Async</a>
+    <a href="#extras">Extras</a>
+    <a href="#extends">Extends</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. O PROBLEMA -->
+<section id="problema">
+  <div class="section-num">01 — O Problema</div>
+  <h2>Módulos estáticos vs. dinâmicos</h2>
+  <p>
+    Em módulos estáticos, um módulo exporta providers e outro os importa — mas o consumidor
+    não tem como <strong>configurar</strong> como os providers se comportam. Isso é ótimo para
+    funcionalidades fixas, mas quebra em cenários onde o mesmo módulo precisa funcionar de
+    forma diferente dependendo do contexto de quem o importa.
+  </p>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <div class="compare-label static-">Módulo estático — sem configuração</div>
+      <pre><code><span class="cm">// UsersModule não consegue configurar</span>
+<span class="cm">// como o IdGeneratorModule se comporta</span>
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [<span class="tp">IdGeneratorModule</span>],
+})
+<span class="kw">export class</span> <span class="tp">UsersModule</span> {}
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [<span class="tp">IdGeneratorModule</span>],
+})
+<span class="kw">export class</span> <span class="tp">OrdersModule</span> {}
+<span class="cm">// ↑ Ambos geram IDs com o mesmo prefixo?</span></code></pre>
+    </div>
+    <div class="compare-box">
+      <div class="compare-label dynamic-">Módulo dinâmico — configurável</div>
+      <pre><code><span class="cm">// Cada importador passa sua própria config</span>
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">IdGeneratorModule</span>.<span class="fn">register</span>({
+      <span class="prop">prefix</span>: <span class="str">'usr'</span>,
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">UsersModule</span> {}
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">IdGeneratorModule</span>.<span class="fn">register</span>({
+      <span class="prop">prefix</span>: <span class="str">'ord'</span>,
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">OrdersModule</span> {}</code></pre>
+    </div>
+  </div>
+
+  <p>
+    Cada chamada a <code>IdGeneratorModule.register()</code> retorna um objeto <code>DynamicModule</code>
+    que o Nest trata como metadados de módulo — com seus próprios providers configurados para aquele contexto.
+    <strong>Cada importador recebe sua própria instância</strong> de <code>IdGenerator</code>,
+    com o prefixo que escolheu.
+  </p>
+
+  <div class="callout info">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Dynamic modules são a base de tudo que é "configurável" no ecossistema NestJS:</strong> <code>TypeOrmModule.forRoot()</code>, <code>ConfigModule.forRoot()</code>, <code>JwtModule.registerAsync()</code> — todos seguem esse padrão.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ANATOMIA -->
+<section id="anatomia">
+  <div class="section-num">02 — Anatomia</div>
+  <h2>O que é um DynamicModule</h2>
+  <p>
+    Um dynamic module é qualquer objeto compatível com a interface <code>DynamicModule</code> do <code>@nestjs/common</code>.
+    Ele tem as mesmas propriedades do decorador <code>@Module()</code>, mais uma propriedade
+    obrigatória extra: <code>module</code>, que aponta para a própria classe do módulo.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Interface DynamicModule (simplificada)</span>
+    </div>
+    <pre><code><span class="kw">interface</span> <span class="tp">DynamicModule</span> {
+  <span class="prop">module</span>: <span class="tp">Type</span>&lt;<span class="kw">any</span>&gt;;        <span class="cm">// ← obrigatório: a própria classe</span>
+  <span class="prop">imports</span>?: <span class="kw">any</span>[];           <span class="cm">// ← opcional (igual ao @Module)</span>
+  <span class="prop">controllers</span>?: <span class="tp">Type</span>&lt;<span class="kw">any</span>&gt;[]; <span class="cm">// ← opcional</span>
+  <span class="prop">providers</span>?: <span class="tp">Provider</span>[];    <span class="cm">// ← opcional</span>
+  <span class="prop">exports</span>?: <span class="kw">any</span>[];           <span class="cm">// ← opcional</span>
+  <span class="prop">global</span>?: <span class="kw">boolean</span>;          <span class="cm">// ← opcional: torna global</span>
+}</code></pre>
+  </div>
+
+  <p>O retorno do método estático pode entrar diretamente no array <code>imports</code> de outro módulo:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.module.ts — estrutura básica</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span>, <span class="tp">DynamicModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">IdGenerator</span> } <span class="kw">from</span> <span class="str">'./id-generator'</span>;
+<span class="kw">import</span> { <span class="tp">IdGeneratorModuleOptions</span>, <span class="tp">ID_GENERATOR_OPTIONS</span> }
+  <span class="kw">from</span> <span class="str">'./id-generator.interfaces'</span>;
+
+<span class="dec">@Module</span>({}) <span class="cm">// ← metadados estáticos ficam vazios</span>
+<span class="kw">export class</span> <span class="tp">IdGeneratorModule</span> {
+
+  <span class="kw">static</span> <span class="fn">register</span>(
+    <span class="prop">options</span>: <span class="tp">IdGeneratorModuleOptions</span>
+  ): <span class="tp">DynamicModule</span> {
+
+    <span class="kw">return</span> {
+      <span class="prop">module</span>: <span class="tp">IdGeneratorModule</span>,  <span class="cm">// ← aponta para si mesmo</span>
+      <span class="prop">providers</span>: [
+        {
+          <span class="prop">provide</span>: <span class="tp">ID_GENERATOR_OPTIONS</span>,
+          <span class="prop">useValue</span>: <span class="prop">options</span>,       <span class="cm">// ← injeta as opções</span>
+        },
+        <span class="tp">IdGenerator</span>,              <span class="cm">// ← provider principal</span>
+      ],
+      <span class="prop">exports</span>: [<span class="tp">IdGenerator</span>],     <span class="cm">// ← exporta para o importador</span>
+    };
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.interfaces.ts</span>
+    </div>
+    <pre><code><span class="kw">export interface</span> <span class="tp">IdGeneratorModuleOptions</span> {
+  <span class="prop">prefix</span>: <span class="kw">string</span>;
+}
+
+<span class="cm">// Constante usada como token de injeção</span>
+<span class="kw">export const</span> <span class="tp">ID_GENERATOR_OPTIONS</span> = <span class="str">'ID_GENERATOR_OPTIONS'</span>;</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.ts — consumindo as opções</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="fn">randomUUID</span> } <span class="kw">from</span> <span class="str">'node:crypto'</span>;
+<span class="kw">import</span> { <span class="tp">IdGeneratorModuleOptions</span>, <span class="tp">ID_GENERATOR_OPTIONS</span> }
+  <span class="kw">from</span> <span class="str">'./id-generator.interfaces'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">IdGenerator</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">ID_GENERATOR_OPTIONS</span>)
+    <span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">options</span>: <span class="tp">IdGeneratorModuleOptions</span>,
+  ) {}
+
+  <span class="fn">generate</span>(): <span class="kw">string</span> {
+    <span class="kw">return</span> <span class="str">`<span class="prop">${this.options.prefix}</span>_<span class="prop">${<span class="fn">randomUUID</span>()}</span>`</span>;
+    <span class="cm">// ex: "usr_7a3f..." ou "ord_c91b..."</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">📁</span>
+    <div class="callout-body">
+      <p>É uma boa prática manter opções e tokens em um arquivo separado (<code>.interfaces.ts</code> ou <code>.constants.ts</code>) para evitar dependências circulares entre <code>module.ts</code>, <code>service.ts</code> e os tipos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CONVENÇÕES -->
+<section id="convencoes">
+  <div class="section-num">03 — Convenções</div>
+  <h2>Nomes dos métodos estáticos</h2>
+  <p>
+    O ecossistema NestJS estabeleceu convenções de nomes para os métodos estáticos de módulos dinâmicos.
+    Seguir essas convenções torna a API do seu módulo previsível para outros desenvolvedores.
+  </p>
+
+  <div class="conv-table-wrap">
+    <table class="conv-table">
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th>Quando usar</th>
+          <th>Async</th>
+          <th>Exemplos no ecossistema</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>register()</code></td>
+          <td><strong>Configuração por chamador.</strong> Cada módulo que importa recebe uma configuração independente. Múltiplos módulos podem chamar com configs diferentes.</td>
+          <td><code>registerAsync()</code></td>
+          <td><code>HttpModule.register()</code>, <code>ClientsModule.register()</code></td>
+        </tr>
+        <tr>
+          <td><code>forRoot()</code></td>
+          <td><strong>Configuração única, compartilhada.</strong> Configurado uma vez no <code>AppModule</code> e a mesma config é usada em toda a aplicação. Geralmente chamado só uma vez.</td>
+          <td><code>forRootAsync()</code></td>
+          <td><code>TypeOrmModule.forRoot()</code>, <code>GraphQLModule.forRoot()</code>, <code>ConfigModule.forRoot()</code></td>
+        </tr>
+        <tr>
+          <td><code>forFeature()</code></td>
+          <td><strong>Ajuste da config do forRoot.</strong> Usa a configuração global do <code>forRoot</code> mas permite customizações locais (quais entidades expor, contexto do logger, etc.).</td>
+          <td><code>forFeatureAsync()</code></td>
+          <td><code>TypeOrmModule.forFeature([Cat])</code>, <code>MongooseModule.forFeature([...])</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="module-grid" style="margin-top: 1.4rem;">
+    <div class="module-card">
+      <div class="module-card-method">register()</div>
+      <div class="module-card-desc">Configuração independente por módulo importador</div>
+      <div class="module-card-example">HttpModule.register({ timeout: 5000 })</div>
+    </div>
+    <div class="module-card">
+      <div class="module-card-method">forRoot()</div>
+      <div class="module-card-desc">Uma configuração para toda a aplicação</div>
+      <div class="module-card-example">TypeOrmModule.forRoot({ type: 'postgres', ... })</div>
+    </div>
+    <div class="module-card">
+      <div class="module-card-method">forFeature()</div>
+      <div class="module-card-desc">Refinamento local da config global</div>
+      <div class="module-card-example">TypeOrmModule.forFeature([CatEntity])</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>Essas convenções são <strong>apenas de nomes</strong> — o Nest não impõe a semântica. A diferença entre <code>register</code> e <code>forRoot</code> está na intenção documentada e na forma como você marca o módulo como global (<code>global: true</code>) ou não.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. IMPLEMENTAÇÃO MANUAL -->
+<section id="manual">
+  <div class="section-num">04 — Implementação Manual</div>
+  <h2>Passo a passo sem helpers</h2>
+  <p>
+    Antes de usar o <code>ConfigurableModuleBuilder</code>, é importante entender o que acontece
+    por baixo — porque o builder gera exatamente isso:
+  </p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Definir a interface de opções e o token</div>
+        <div class="step-desc">Crie um arquivo <code>.interfaces.ts</code> ou <code>.constants.ts</code> com a interface e o token de injeção (string, Symbol ou enum).</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Criar o provider com @Inject</div>
+        <div class="step-desc">O service principal injeta as opções via <code>@Inject(TOKEN)</code> no construtor.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Criar o método estático register()</div>
+        <div class="step-desc">Retorna um objeto <code>DynamicModule</code> com <code>providers</code> (opções + service) e <code>exports</code>.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Importar com configuração</div>
+        <div class="step-desc"><code>imports: [IdGeneratorModule.register({ prefix: 'usr' })]</code> — o retorno é tratado pelo Nest como metadados de módulo.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Exemplo completo — logger configurável</span>
+    </div>
+    <pre><code><span class="cm">// logger.interfaces.ts</span>
+<span class="kw">export interface</span> <span class="tp">LoggerModuleOptions</span> {
+  <span class="prop">context</span>: <span class="kw">string</span>;
+  <span class="prop">level</span>: <span class="str">'debug'</span> | <span class="str">'info'</span> | <span class="str">'warn'</span> | <span class="str">'error'</span>;
+}
+<span class="kw">export const</span> <span class="tp">LOGGER_OPTIONS</span> = <span class="fn">Symbol</span>(<span class="str">'LOGGER_OPTIONS'</span>);
+
+<span class="cm">// logger.service.ts</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppLogger</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">LOGGER_OPTIONS</span>)
+    <span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">opts</span>: <span class="tp">LoggerModuleOptions</span>,
+  ) {}
+
+  <span class="fn">log</span>(<span class="prop">msg</span>: <span class="kw">string</span>) {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`[<span class="prop">${this.opts.context}</span>] <span class="prop">${msg}</span>`</span>);
+  }
+}
+
+<span class="cm">// logger.module.ts</span>
+<span class="dec">@Module</span>({})
+<span class="kw">export class</span> <span class="tp">LoggerModule</span> {
+  <span class="kw">static</span> <span class="fn">forRoot</span>(<span class="prop">options</span>: <span class="tp">LoggerModuleOptions</span>): <span class="tp">DynamicModule</span> {
+    <span class="kw">return</span> {
+      <span class="prop">module</span>: <span class="tp">LoggerModule</span>,
+      <span class="prop">global</span>: <span class="kw">true</span>,  <span class="cm">// ← disponível em toda a app sem reimportar</span>
+      <span class="prop">providers</span>: [
+        { <span class="prop">provide</span>: <span class="tp">LOGGER_OPTIONS</span>, <span class="prop">useValue</span>: <span class="prop">options</span> },
+        <span class="tp">AppLogger</span>,
+      ],
+      <span class="prop">exports</span>: [<span class="tp">AppLogger</span>],
+    };
+  }
+}
+
+<span class="cm">// app.module.ts</span>
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">LoggerModule</span>.<span class="fn">forRoot</span>({ <span class="prop">context</span>: <span class="str">'App'</span>, <span class="prop">level</span>: <span class="str">'info'</span> }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+</section>
+
+<!-- 5. CONFIGURABLE MODULE BUILDER -->
+<section id="builder">
+  <div class="section-num">05 — ConfigurableModuleBuilder</div>
+  <h2>Gerando o boilerplate automaticamente</h2>
+  <p>
+    Implementar <code>register()</code> + <code>registerAsync()</code> manualmente para cada módulo
+    configurable é repetitivo. O <code>ConfigurableModuleBuilder</code> do <code>@nestjs/common</code>
+    gera todo esse boilerplate a partir de um único arquivo de definição.
+  </p>
+
+  <div class="callout info">
+    <span class="callout-icon">✨</span>
+    <div class="callout-body">
+      <p>O builder gera automaticamente: <code>register()</code>, <code>registerAsync()</code>, o token de opções (<code>MODULE_OPTIONS_TOKEN</code>), e os tipos utilitários <code>OPTIONS_TYPE</code> e <code>ASYNC_OPTIONS_TYPE</code>.</p>
+    </div>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Criar o arquivo de definição</div>
+        <div class="step-desc">Crie <code>id-generator.module-definition.ts</code> com o builder.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Extender ConfigurableModuleClass</div>
+        <div class="step-desc">O módulo estende a classe gerada pelo builder para herdar <code>register()</code> e <code>registerAsync()</code>.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Injetar usando MODULE_OPTIONS_TOKEN</div>
+        <div class="step-desc">O service usa <code>@Inject(MODULE_OPTIONS_TOKEN)</code> para receber as opções.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.module-definition.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ConfigurableModuleBuilder</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">IdGeneratorModuleOptions</span> } <span class="kw">from</span> <span class="str">'./id-generator.interfaces'</span>;
+
+<span class="kw">export const</span> {
+  <span class="tp">ConfigurableModuleClass</span>,     <span class="cm">// ← classe para estender</span>
+  <span class="tp">MODULE_OPTIONS_TOKEN</span>,         <span class="cm">// ← token de injeção das opções</span>
+  <span class="tp">OPTIONS_TYPE</span>,                 <span class="cm">// ← tipo das opções síncronas</span>
+  <span class="tp">ASYNC_OPTIONS_TYPE</span>,           <span class="cm">// ← tipo das opções assíncronas</span>
+} = <span class="kw">new</span> <span class="tp">ConfigurableModuleBuilder</span>&lt;<span class="tp">IdGeneratorModuleOptions</span>&gt;()
+  .<span class="fn">setClassMethodName</span>(<span class="str">'forRoot'</span>)    <span class="cm">// ← gera forRoot/forRootAsync</span>
+  .<span class="fn">build</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.module.ts — usando o builder</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">IdGenerator</span> } <span class="kw">from</span> <span class="str">'./id-generator'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigurableModuleClass</span> }
+  <span class="kw">from</span> <span class="str">'./id-generator.module-definition'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">IdGenerator</span>],
+  <span class="prop">exports</span>: [<span class="tp">IdGenerator</span>],
+})
+<span class="kw">export class</span> <span class="tp">IdGeneratorModule</span>
+  <span class="kw">extends</span> <span class="tp">ConfigurableModuleClass</span> {}
+  <span class="cm">//       ↑ herdamos forRoot() e forRootAsync() aqui</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.ts — usando MODULE_OPTIONS_TOKEN</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">MODULE_OPTIONS_TOKEN</span> }
+  <span class="kw">from</span> <span class="str">'./id-generator.module-definition'</span>;
+<span class="kw">import</span> { <span class="tp">IdGeneratorModuleOptions</span> }
+  <span class="kw">from</span> <span class="str">'./id-generator.interfaces'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">IdGenerator</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">MODULE_OPTIONS_TOKEN</span>)
+    <span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">options</span>: <span class="tp">IdGeneratorModuleOptions</span>,
+  ) {}
+
+  <span class="fn">generate</span>(): <span class="kw">string</span> {
+    <span class="kw">return</span> <span class="str">`<span class="prop">${this.options.prefix}</span>_<span class="prop">${<span class="fn">randomUUID</span>()}</span>`</span>;
+  }
+}</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Métodos disponíveis no builder</h3>
+  <div class="builder-table-wrap">
+    <table class="builder-table">
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th>O que faz</th>
+          <th>Padrão</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>.setClassMethodName('forRoot')</code></td>
+          <td>Renomeia os métodos gerados. Gera <code>forRoot()</code> e <code>forRootAsync()</code> em vez de <code>register()</code> e <code>registerAsync()</code>.</td>
+          <td><code>'register'</code></td>
+        </tr>
+        <tr>
+          <td><code>.setFactoryMethodName('create')</code></td>
+          <td>Muda o nome do método que a classe de factory deve implementar ao usar <code>useClass</code>.</td>
+          <td><code>'create'</code></td>
+        </tr>
+        <tr>
+          <td><code>.setExtras(defaults, callback)</code></td>
+          <td>Adiciona opções extras no objeto de configuração que <em>não</em> são passadas para <code>MODULE_OPTIONS_TOKEN</code> — como <code>isGlobal</code>. O callback mescla os extras na definição do módulo.</td>
+          <td>sem extras</td>
+        </tr>
+        <tr>
+          <td><code>.build()</code></td>
+          <td>Retorna o objeto com <code>ConfigurableModuleClass</code>, <code>MODULE_OPTIONS_TOKEN</code>, <code>OPTIONS_TYPE</code> e <code>ASYNC_OPTIONS_TYPE</code>.</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 6. ASYNC -->
+<section id="async">
+  <div class="section-num">06 — Versão Assíncrona</div>
+  <h2>registerAsync() e forRootAsync()</h2>
+  <p>
+    O builder (e a implementação manual equivalente) também gera métodos <code>*Async()</code>
+    que permitem configurar o módulo com valores que só estão disponíveis em tempo de execução
+    — lidos de variáveis de ambiente, bancos de dados, ou outros providers.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">useFactory — com ConfigService</span>
+    </div>
+    <pre><code><span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">IdGeneratorModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],       <span class="cm">// ← módulos das deps da factory</span>
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],      <span class="cm">// ← deps injetadas na factory</span>
+      <span class="prop">useFactory</span>: (<span class="prop">cfg</span>: <span class="tp">ConfigService</span>) =&gt; ({
+        <span class="prop">prefix</span>: <span class="prop">cfg</span>.<span class="fn">getOrThrow</span>&lt;<span class="kw">string</span>&gt;(<span class="str">'USER_ID_PREFIX'</span>),
+      }),
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">useClass — classe implementa a factory</span>
+    </div>
+    <pre><code><span class="cm">// A classe deve implementar o método factory ('create' por padrão)</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">class</span> <span class="tp">IdGeneratorConfigService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">cfg</span>: <span class="tp">ConfigService</span>) {}
+
+  <span class="fn">create</span>(): <span class="tp">IdGeneratorModuleOptions</span> {
+    <span class="kw">return</span> { <span class="prop">prefix</span>: <span class="kw">this</span>.<span class="prop">cfg</span>.<span class="fn">getOrThrow</span>(<span class="str">'USER_ID_PREFIX'</span>) };
+  }
+}
+
+<span class="cm">// No módulo:</span>
+<span class="tp">IdGeneratorModule</span>.<span class="fn">forRootAsync</span>({
+  <span class="prop">useClass</span>: <span class="tp">IdGeneratorConfigService</span>,
+  <span class="cm">// ↑ Nest instancia a classe e chama create()</span>
+})</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">useExisting — reutiliza provider já registrado</span>
+    </div>
+    <pre><code><span class="cm">// Reutiliza um provider já existente no container</span>
+<span class="tp">IdGeneratorModule</span>.<span class="fn">forRootAsync</span>({
+  <span class="prop">useExisting</span>: <span class="tp">IdGeneratorConfigService</span>,
+  <span class="cm">// ↑ diferente de useClass: não cria uma nova instância</span>
+  <span class="cm">//   reutiliza a instância já no container</span>
+})</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Propriedades do objeto de opções async</h3>
+  <div class="builder-table-wrap">
+    <table class="builder-table">
+      <thead>
+        <tr>
+          <th>Propriedade</th>
+          <th>Finalidade</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>imports</code></td>
+          <td>Módulos cujos exports a factory, classe ou provider existente precisa como dependência.</td>
+        </tr>
+        <tr>
+          <td><code>useFactory</code></td>
+          <td>Função (sync ou async) que retorna as opções. Use com <code>inject</code>.</td>
+        </tr>
+        <tr>
+          <td><code>inject</code></td>
+          <td>Providers passados como parâmetros para <code>useFactory</code>, na ordem dos parâmetros.</td>
+        </tr>
+        <tr>
+          <td><code>useClass</code></td>
+          <td>Classe que implementa o método factory (<code>create()</code> por padrão). Nest cria a instância.</td>
+        </tr>
+        <tr>
+          <td><code>useExisting</code></td>
+          <td>Reutiliza uma instância já registrada no container que implementa o mesmo contrato.</td>
+        </tr>
+        <tr>
+          <td><code>provideInjectionTokensFrom</code></td>
+          <td>Filtra providers do módulo pai para passar a um módulo aninhado configurado com <code>useFactory</code>/<code>useExisting</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><code>useFactory</code>, <code>useClass</code> e <code>useExisting</code> são mutuamente exclusivos — use exatamente um deles por chamada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. EXTRAS / isGlobal -->
+<section id="extras">
+  <div class="section-num">07 — Opções Extras (isGlobal)</div>
+  <h2>Propriedades que não entram no token de opções</h2>
+  <p>
+    Às vezes você quer que o módulo aceite uma opção como <code>isGlobal</code> que afeta a
+    <em>definição do módulo</em>, mas não faz sentido estar disponível via <code>MODULE_OPTIONS_TOKEN</code>
+    para os providers internos. O <code>setExtras()</code> do builder cuida disso.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">module-definition.ts — com setExtras</span>
+    </div>
+    <pre><code><span class="kw">export const</span> {
+  <span class="tp">ConfigurableModuleClass</span>,
+  <span class="tp">MODULE_OPTIONS_TOKEN</span>,
+  <span class="tp">OPTIONS_TYPE</span>,
+  <span class="tp">ASYNC_OPTIONS_TYPE</span>,
+} = <span class="kw">new</span> <span class="tp">ConfigurableModuleBuilder</span>&lt;<span class="tp">IdGeneratorModuleOptions</span>&gt;()
+  .<span class="fn">setClassMethodName</span>(<span class="str">'forRoot'</span>)
+  .<span class="fn">setExtras</span>(
+    { <span class="prop">isGlobal</span>: <span class="kw">false</span> },         <span class="cm">// ← valores padrão dos extras</span>
+    (<span class="prop">definition</span>, <span class="prop">extras</span>) =&gt; ({   <span class="cm">// ← callback mescla no módulo</span>
+      ...<span class="prop">definition</span>,
+      <span class="prop">global</span>: <span class="prop">extras</span>.<span class="prop">isGlobal</span>,
+    }),
+  )
+  .<span class="fn">build</span>();
+
+<span class="cm">// isGlobal fica disponível na assinatura do método,</span>
+<span class="cm">// mas NÃO no MODULE_OPTIONS_TOKEN injetado nos providers</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Usando isGlobal</span>
+    </div>
+    <pre><code><span class="cm">// Agora forRoot aceita isGlobal como opção:</span>
+<span class="tp">IdGeneratorModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">prefix</span>: <span class="str">'id'</span>,
+  <span class="prop">isGlobal</span>: <span class="kw">true</span>, <span class="cm">// ← módulo fica global sem reimportar</span>
+})
+
+<span class="cm">// Async também funciona:</span>
+<span class="tp">IdGeneratorModule</span>.<span class="fn">forRootAsync</span>({
+  <span class="prop">isGlobal</span>: <span class="kw">true</span>, <span class="cm">// ← extra disponível aqui também</span>
+  <span class="prop">useFactory</span>: (<span class="prop">cfg</span>: <span class="tp">ConfigService</span>) =&gt; ({
+    <span class="prop">prefix</span>: <span class="prop">cfg</span>.<span class="fn">get</span>(<span class="str">'ID_PREFIX'</span>)!,
+  }),
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+})</code></pre>
+  </div>
+</section>
+
+<!-- 8. ESTENDENDO OS MÉTODOS -->
+<section id="extends">
+  <div class="section-num">08 — Estendendo os Métodos Gerados</div>
+  <h2>Sobrescrevendo register() e registerAsync()</h2>
+  <p>
+    Às vezes você precisa adicionar lógica extra ao executar o método — validações, side effects,
+    logs de diagnóstico. Para isso, sobrescreva o método e chame <code>super</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">id-generator.module.ts — extendendo com lógica extra</span>
+    </div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">ConfigurableModuleClass</span>,
+  <span class="tp">OPTIONS_TYPE</span>,
+  <span class="tp">ASYNC_OPTIONS_TYPE</span>,
+} <span class="kw">from</span> <span class="str">'./id-generator.module-definition'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">IdGenerator</span>],
+  <span class="prop">exports</span>: [<span class="tp">IdGenerator</span>],
+})
+<span class="kw">export class</span> <span class="tp">IdGeneratorModule</span>
+  <span class="kw">extends</span> <span class="tp">ConfigurableModuleClass</span> {
+
+  <span class="cm">// Sobrescreve o método síncrono</span>
+  <span class="kw">static</span> <span class="fn">forRoot</span>(
+    <span class="prop">options</span>: <span class="kw">typeof</span> <span class="tp">OPTIONS_TYPE</span>, <span class="cm">// ← tipo gerado pelo builder</span>
+  ) {
+    <span class="kw">if</span> (!<span class="prop">options</span>.<span class="prop">prefix</span>) {
+      <span class="kw">throw</span> <span class="kw">new</span> <span class="fn">Error</span>(<span class="str">'IdGeneratorModule: prefix is required'</span>);
+    }
+    <span class="kw">return</span> <span class="kw">super</span>.<span class="fn">forRoot</span>(<span class="prop">options</span>); <span class="cm">// ← delega para o pai</span>
+  }
+
+  <span class="cm">// Sobrescreve o método assíncrono</span>
+  <span class="kw">static</span> <span class="fn">forRootAsync</span>(
+    <span class="prop">options</span>: <span class="kw">typeof</span> <span class="tp">ASYNC_OPTIONS_TYPE</span>,
+  ) {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'[IdGeneratorModule] async config applied'</span>);
+    <span class="kw">return</span> <span class="kw">super</span>.<span class="fn">forRootAsync</span>(<span class="prop">options</span>); <span class="cm">// ← delega para o pai</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">📌</span>
+    <div class="callout-body">
+      <p>Use <code>typeof OPTIONS_TYPE</code> e <code>typeof ASYNC_OPTIONS_TYPE</code> (os tipos exportados pelo builder) como tipos dos parâmetros ao sobrescrever. Esses tipos já incluem os extras definidos em <code>setExtras()</code>, mantendo consistência de tipagem.</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <h3>Estrutura de arquivos recomendada</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Bash</span>
+      <span class="code-label">Estrutura de pastas</span>
+    </div>
+    <pre><code>id-generator/
+├── id-generator.interfaces.ts       <span class="cm"># interface de opções</span>
+├── id-generator.module-definition.ts <span class="cm"># builder output</span>
+├── id-generator.module.ts           <span class="cm"># extends ConfigurableModuleClass</span>
+├── id-generator.ts                  <span class="cm"># service (@Inject MODULE_OPTIONS_TOKEN)</span>
+└── index.ts                         <span class="cm"># barrel: re-exporta public API</span></code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Dynamic Modules no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Dynamic Modules Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual propriedade é <strong>obrigatória</strong> no objeto retornado por um método de módulo dinâmico, que não existe no decorador <code>@Module()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">exports</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>module</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">providers</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">global</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Qual convenção de nome indica que um módulo deve ser configurado <strong>uma única vez</strong> no AppModule e compartilhado por toda a aplicação?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">register()</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>forRoot()</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">forFeature()</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">configure()</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Ao usar <code>ConfigurableModuleBuilder</code>, como o service interno injeta as opções configuradas?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Recebe as opções direto no construtor sem decorador</button>
+        <button class="quiz-opt" data-q="q3" data-i="1">Via <code>@Optional()</code> no construtor</button>
+        <button class="quiz-opt" data-q="q3" data-i="2" data-correct>Via <code>@Inject(MODULE_OPTIONS_TOKEN)</code> no construtor</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Via <code>@InjectOptions()</code> gerado pelo builder</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Qual método do <code>ConfigurableModuleBuilder</code> renomeia os métodos gerados de <code>register()</code> para <code>forRoot()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">.setMethodName('forRoot')</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>.setClassMethodName('forRoot')</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">.renameMethod('forRoot')</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">.build('forRoot')</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Qual a diferença entre <code>useClass</code> e <code>useExisting</code> no objeto de configuração async?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0"><code>useClass</code> é para sync e <code>useExisting</code> é para async</button>
+        <button class="quiz-opt" data-q="q5" data-i="1"><code>useClass</code> reutiliza instâncias; <code>useExisting</code> cria novas</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct><code>useClass</code> faz o Nest criar uma nova instância; <code>useExisting</code> reutiliza um provider já registrado no container</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">São equivalentes — apenas aliases um do outro</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Para que serve o método <code>.setExtras()</code> do builder?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Adicionar providers extras ao módulo gerado</button>
+        <button class="quiz-opt" data-q="q6" data-i="1">Exportar providers adicionais para outros módulos</button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct>Adicionar opções que afetam a definição do módulo (como <code>isGlobal</code>) mas não são expostas no <code>MODULE_OPTIONS_TOKEN</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Adicionar validação customizada nas opções</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Qual é o tipo correto a usar como parâmetro ao sobrescrever o método gerado <code>forRoot()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0"><code>IdGeneratorModuleOptions</code> diretamente</button>
+        <button class="quiz-opt" data-q="q7" data-i="1"><code>DynamicModuleOptions</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct><code>typeof OPTIONS_TYPE</code> exportado pelo arquivo de definição</button>
+        <button class="quiz-opt" data-q="q7" data-i="3"><code>PartialType(IdGeneratorModuleOptions)</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+// Nav scroll
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// Quiz
+const feedbacks = {
+  q1: [
+    'Não — exports também existe no @Module() estático.',
+    'Correto! A propriedade module aponta para a própria classe do módulo e é obrigatória no DynamicModule. Ela diz ao Nest qual classe é o módulo host, já que o objeto é retornado por um método estático.',
+    'Não — providers também existe no @Module() estático.',
+    'Não — global também existe no @Module() estático e é opcional.',
+  ],
+  q2: [
+    'Não — register() indica configuração independente por chamador; múltiplos módulos podem chamá-lo com configs diferentes.',
+    'Correto! forRoot() indica que o módulo deve ser configurado uma vez no AppModule (normalmente como global) e reutilizado em toda a aplicação. TypeOrmModule.forRoot() e ConfigModule.forRoot() seguem essa convenção.',
+    'Não — forFeature() usa a config do forRoot() e adiciona customizações locais.',
+    'Não — configure() não é uma convenção do ecossistema NestJS.',
+  ],
+  q3: [
+    'Não — sem @Inject(), o Nest tentaria resolver pelo tipo TypeScript, o que não funciona para tokens não-classe.',
+    'Não — @Optional() indica que uma dependência é opcional, não fornece o valor das opções.',
+    'Correto! O builder gera um token chamado MODULE_OPTIONS_TOKEN. O service usa @Inject(MODULE_OPTIONS_TOKEN) para receber as opções configuradas pelo importador.',
+    'Não — não existe @InjectOptions() no NestJS.',
+  ],
+  q4: [
+    'Não — o método correto se chama setClassMethodName, não setMethodName.',
+    'Correto! .setClassMethodName("forRoot") instrui o builder a gerar forRoot() e forRootAsync() em vez de register() e registerAsync().',
+    'Não — renameMethod não existe no builder.',
+    'Não — .build() é o método final que retorna os artefatos gerados; não aceita argumentos de nome.',
+  ],
+  q5: [
+    'Não — ambos funcionam tanto para fábricas síncronas quanto assíncronas.',
+    'Não — é o contrário: useClass cria, useExisting reutiliza.',
+    'Correto! useClass instrui o Nest a criar uma nova instância da classe fornecida e chamar seu método factory (create() por padrão). useExisting reutiliza uma instância já registrada no container IoC.',
+    'Não — têm comportamentos diferentes; useClass instancia, useExisting delega para uma instância existente.',
+  ],
+  q6: [
+    'Não — para adicionar providers, você usa o array providers na definição de módulo retornada.',
+    'Não — para exportar providers, use o array exports.',
+    'Correto! setExtras() permite que opções que afetam a estrutura do módulo (como isGlobal) apareçam na assinatura do método mas não vazem para o MODULE_OPTIONS_TOKEN. O callback mescla os extras na DynamicModule antes de retorná-la.',
+    'Não — validação das opções é responsabilidade sua dentro do método register/forRoot ou usando class-validator.',
+  ],
+  q7: [
+    'Não — usar a interface diretamente não inclui os extras definidos com setExtras(), como isGlobal.',
+    'Não — DynamicModuleOptions não existe como tipo do NestJS.',
+    'Correto! typeof OPTIONS_TYPE (exportado pelo arquivo de definição do builder) inclui tanto as opções da interface quanto os extras definidos com setExtras(). Usar esse tipo mantém a assinatura do método sobrescrito consistente com o método gerado.',
+    'Não — PartialType é um utilitário do @nestjs/mapped-types para DTOs; não é usado aqui.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    const total = document.querySelectorAll('.quiz-q').length;
+    if (Object.keys(answered).length === total) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

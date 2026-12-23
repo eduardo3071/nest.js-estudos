@@ -1,0 +1,1112 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Execution Context</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (indigo/violet — context, camadas de abstração) ── */
+:root {
+  --bg:     #0b0c14;
+  --bg2:    #11121d;
+  --bg3:    #181926;
+  --border: #242640;
+  --muted:  #4a4d7a;
+  --fg:     #dde1f5;
+  --fg2:    #8890c4;
+  --accent: #818cf8;
+  --accent2:#6366f1;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --cyan:   #22d3ee;
+  --pink:   #f472b6;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f5f5ff;
+    --bg2:    #ffffff;
+    --bg3:    #eeeeff;
+    --border: #d4d4f0;
+    --muted:  #6060b0;
+    --fg:     #0d0e1f;
+    --fg2:    #3d3d80;
+    --accent: #4f46e5;
+    --accent2:#4338ca;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --cyan:   #0891b2;
+    --pink:   #db2777;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f5f5ff;
+  --bg2:    #ffffff;
+  --bg3:    #eeeeff;
+  --border: #d4d4f0;
+  --muted:  #6060b0;
+  --fg:     #0d0e1f;
+  --fg2:    #3d3d80;
+  --accent: #4f46e5;
+  --accent2:#4338ca;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --cyan:   #0891b2;
+  --pink:   #db2777;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #f9a8d4; }
+.en   { color: #fca5a5; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--cyan)   10%, transparent); border: 1px solid color-mix(in srgb, var(--cyan)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--cyan); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* hierarchy diagram */
+.hier {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+  display: flex; flex-direction: column; gap: 0;
+}
+.hier-row { display: flex; align-items: center; gap: 10px; }
+.hier-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600;
+  white-space: nowrap;
+}
+.box-base    { background: color-mix(in srgb, var(--cyan)   14%, transparent); border: 1px solid var(--cyan);   color: var(--cyan); }
+.box-extends { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.box-used    { font-size: .72rem; color: var(--fg2); }
+.hier-arrow  { color: var(--muted); font-size: 1rem; }
+.hier-sep    { width: 2px; height: 20px; background: var(--border); margin-left: 24px; }
+
+/* context cards */
+.ctx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 1.4rem 0; }
+.ctx-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.ctx-header {
+  padding: 10px 14px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+}
+.ctx-http .ctx-header { color: var(--green);  background: color-mix(in srgb, var(--green)  8%, transparent); }
+.ctx-rpc  .ctx-header { color: var(--pink);   background: color-mix(in srgb, var(--pink)   8%, transparent); }
+.ctx-ws   .ctx-header { color: var(--cyan);   background: color-mix(in srgb, var(--cyan)   8%, transparent); }
+.ctx-gql  .ctx-header { color: var(--amber);  background: color-mix(in srgb, var(--amber)  8%, transparent); }
+.ctx-body { padding: 12px 14px; }
+.ctx-method {
+  display: flex; align-items: baseline; gap: 8px; padding: 5px 0;
+  border-bottom: 1px solid var(--border); font-size: .82rem;
+}
+.ctx-method:last-child { border-bottom: none; }
+.ctx-mname { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.ctx-mtype { color: var(--fg2); font-size: .76rem; }
+
+/* method signature cards */
+.method-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1rem 0;
+}
+.method-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
+}
+.method-sig { font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--fg); font-weight: 600; }
+.method-sig .fn-name { color: var(--accent); }
+.method-sig .rettype { color: var(--green); }
+.method-sig .param   { color: var(--amber); }
+.method-badge { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+.badge-base    { background: color-mix(in srgb, var(--cyan)   12%, transparent); color: var(--cyan); }
+.badge-extends { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.method-body { padding: 12px 16px; }
+.method-row  { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.method-row:last-child { border-bottom: none; }
+.method-key  { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--accent); min-width: 110px; flex-shrink: 0; }
+.method-val  { font-size: .82rem; color: var(--fg2); }
+
+/* reflector comparison */
+.refl-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .refl-cmp { grid-template-columns: 1fr; } }
+.refl-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.refl-header {
+  padding: 10px 14px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.refl-override .refl-header { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.refl-merge    .refl-header { color: var(--green);  background: color-mix(in srgb, var(--green)  8%, transparent); }
+.refl-body { padding: 14px; font-size: .82rem; color: var(--fg2); }
+.refl-example { margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: .76rem; padding: 10px; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); }
+.refl-result  { margin-top: 6px; font-size: .74rem; }
+
+/* metadata flow */
+.meta-flow { display: flex; flex-direction: column; gap: 0; margin: 1.4rem 0; }
+.meta-step { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.meta-step:last-child { border-bottom: none; }
+.meta-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.meta-body { min-width: 0; }
+.meta-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.meta-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* quiz */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #0b0c14;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 16</div>
+  <h1>Execution Context</h1>
+  <p class="header-sub">
+    Como o NestJS expõe o contexto de execução para guards, interceptors e filtros —
+    usando <code>ArgumentsHost</code> e <code>ExecutionContext</code> para escrever
+    código agnóstico de transporte, e <code>Reflector</code> para ler metadados
+    em tempo de execução.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dep.</a><span>›</span>
+    <a href="#">Module Ref</a><span>›</span>
+    <a href="#">Lazy Loading</a><span>›</span>
+    <a href="#" class="active">Execution Context</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#arguments-host">ArgumentsHost</a>
+    <a href="#switch">switchTo*()</a>
+    <a href="#execution-context">ExecutionContext</a>
+    <a href="#reflector">Reflector</a>
+    <a href="#set-metadata">SetMetadata</a>
+    <a href="#combinar">Combinar Metadados</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Por que o Execution Context existe</h2>
+  <p>
+    Guards, interceptors e exception filters são escritos <em>uma vez</em> e podem ser
+    aplicados em aplicações HTTP, microservices RPC e WebSockets. Para isso funcionar,
+    o NestJS precisa de uma abstração que encapsule os argumentos do handler sem expor
+    diretamente objetos do Express, Fastify ou outro transporte.
+  </p>
+  <p>
+    Essa abstração é feita em dois níveis: <strong>ArgumentsHost</strong> (base, recebido por
+    exception filters) e <strong>ExecutionContext</strong> (estende ArgumentsHost, recebido por
+    guards e interceptors com informações extras sobre o handler e o controller).
+  </p>
+
+  <div class="hier">
+    <div class="hier-row">
+      <div class="hier-box box-base">ArgumentsHost</div>
+      <div class="hier-arrow">←</div>
+      <div class="box-used">exception filters recebem isso</div>
+    </div>
+    <div class="hier-sep"></div>
+    <div class="hier-row">
+      <div class="hier-box box-extends">ExecutionContext</div>
+      <div class="hier-arrow" style="color: var(--accent)">extends ↑</div>
+      <div class="box-used">guards e interceptors recebem isso</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Agnóstico de transporte:</strong> o mesmo guard ou interceptor pode ser aplicado a uma rota HTTP, um handler de microservice RPC e um gateway WebSocket sem nenhuma modificação — basta usar as APIs de contexto corretas em vez de acessar <code>req</code> diretamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ARGUMENTS HOST -->
+<section id="arguments-host">
+  <div class="section-num">02 — ArgumentsHost</div>
+  <h2>A classe base de contexto</h2>
+  <p>
+    <code>ArgumentsHost</code> é passado para o método <code>catch()</code> dos exception
+    filters. Ele abstrai os argumentos do handler atual e permite que você escolha o
+    transporte correto antes de lê-los.
+  </p>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="fn-name">getArgs</span>(): <span class="rettype">any[]</span></span>
+      <span class="method-badge badge-base">ArgumentsHost</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">retorna</span>
+        <span class="method-val">O array completo de argumentos do handler. Em HTTP: <code>[request, response, next]</code>. Em GraphQL: <code>[root, args, context, info]</code>.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">uso</span>
+        <span class="method-val">Raramente usado diretamente. Prefira <code>switchToHttp()</code> etc., que fornecem tipagem específica ao transporte.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="fn-name">getArgByIndex</span>(<span class="param">index</span>): <span class="rettype">any</span></span>
+      <span class="method-badge badge-base">ArgumentsHost</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">retorna</span>
+        <span class="method-val">Um argumento específico pelo índice no array.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">⚠ evitar</span>
+        <span class="method-val">Acopla o código a um transporte específico. Se a posição dos argumentos mudar (HTTP vs RPC), o código quebra silenciosamente. Use <code>switchTo*()</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="fn-name">getType</span>&lt;<span class="param">TContext</span>&gt;(): <span class="rettype">TContext</span></span>
+      <span class="method-badge badge-base">ArgumentsHost</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">retorna</span>
+        <span class="method-val"><code>'http'</code>, <code>'rpc'</code>, ou <code>'ws'</code>. Com <code>@nestjs/graphql</code> retorna também <code>'graphql'</code>.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">uso</span>
+        <span class="method-val">Use para ramificar a lógica de acordo com o transporte antes de chamar <code>switchTo*()</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Exception filter agnóstico de transporte</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ExceptionFilter</span>, <span class="tp">Catch</span>, <span class="tp">ArgumentsHost</span>, <span class="tp">HttpException</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Catch</span>(<span class="tp">HttpException</span>)
+<span class="kw">export class</span> <span class="tp">HttpExceptionFilter</span> <span class="kw">implements</span> <span class="tp">ExceptionFilter</span> {
+  <span class="fn">catch</span>(<span class="prop">exception</span>: <span class="tp">HttpException</span>, <span class="prop">host</span>: <span class="tp">ArgumentsHost</span>) {
+    <span class="cm">// Descobrir em qual transporte estamos rodando</span>
+    <span class="kw">const</span> <span class="prop">contextType</span> = <span class="prop">host</span>.<span class="fn">getType</span>();
+
+    <span class="kw">if</span> (<span class="prop">contextType</span> === <span class="str">'http'</span>) {
+      <span class="kw">const</span> <span class="prop">ctx</span> = <span class="prop">host</span>.<span class="fn">switchToHttp</span>();
+      <span class="kw">const</span> <span class="prop">response</span> = <span class="prop">ctx</span>.<span class="fn">getResponse</span>();
+      <span class="kw">const</span> <span class="prop">status</span>   = <span class="prop">exception</span>.<span class="fn">getStatus</span>();
+
+      <span class="prop">response</span>.<span class="fn">status</span>(<span class="prop">status</span>).<span class="fn">json</span>({
+        <span class="prop">statusCode</span>: <span class="prop">status</span>,
+        <span class="prop">message</span>: <span class="prop">exception</span>.<span class="fn">message</span>,
+      });
+    } <span class="kw">else if</span> (<span class="prop">contextType</span> === <span class="str">'rpc'</span>) {
+      <span class="cm">// Tratar erro em contexto de microservice</span>
+      <span class="kw">const</span> <span class="prop">data</span> = <span class="prop">host</span>.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>();
+      <span class="cm">// ...</span>
+    }
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 3. SWITCH TO -->
+<section id="switch">
+  <div class="section-num">03 — switchTo*()</div>
+  <h2>Helpers específicos por transporte</h2>
+  <p>
+    Os três métodos <code>switch</code> retornam objetos tipados com métodos específicos
+    para cada protocolo. Chame apenas o <code>switch</code> correspondente ao tipo
+    retornado por <code>getType()</code>.
+  </p>
+
+  <div class="ctx-grid">
+    <div class="ctx-card ctx-http">
+      <div class="ctx-header">🌐 switchToHttp()</div>
+      <div class="ctx-body">
+        <div class="ctx-method">
+          <span class="ctx-mname">getRequest&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ objeto Request (Express/Fastify)</span>
+        </div>
+        <div class="ctx-method">
+          <span class="ctx-mname">getResponse&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ objeto Response</span>
+        </div>
+        <div class="ctx-method">
+          <span class="ctx-mname">getNext&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ função next() do middleware</span>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-card ctx-rpc">
+      <div class="ctx-header">📡 switchToRpc()</div>
+      <div class="ctx-body">
+        <div class="ctx-method">
+          <span class="ctx-mname">getData&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ payload da mensagem RPC</span>
+        </div>
+        <div class="ctx-method">
+          <span class="ctx-mname">getContext&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ contexto do microservice</span>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-card ctx-ws">
+      <div class="ctx-header">🔌 switchToWs()</div>
+      <div class="ctx-body">
+        <div class="ctx-method">
+          <span class="ctx-mname">getData&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ payload do evento WS</span>
+        </div>
+        <div class="ctx-method">
+          <span class="ctx-mname">getClient&lt;T&gt;()</span>
+          <span class="ctx-mtype">→ instância do socket cliente</span>
+        </div>
+      </div>
+    </div>
+    <div class="ctx-card ctx-gql">
+      <div class="ctx-header">🔷 GraphQL (via @nestjs/graphql)</div>
+      <div class="ctx-body">
+        <div class="ctx-method">
+          <span class="ctx-mname">getType()</span>
+          <span class="ctx-mtype">→ <code>'graphql'</code></span>
+        </div>
+        <div class="ctx-method">
+          <span class="ctx-mname">getArgs()[2]</span>
+          <span class="ctx-mtype">→ context GraphQL (onde fica o request)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">switchToHttp() — acessar request e response tipados</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ArgumentsHost</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Request</span>, <span class="tp">Response</span> } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="fn">catch</span>(<span class="prop">exception</span>: <span class="tp">unknown</span>, <span class="prop">host</span>: <span class="tp">ArgumentsHost</span>) {
+  <span class="kw">const</span> <span class="prop">ctx</span> = <span class="prop">host</span>.<span class="fn">switchToHttp</span>();
+
+  <span class="kw">const</span> <span class="prop">request</span>  = <span class="prop">ctx</span>.<span class="fn">getRequest</span>&lt;<span class="tp">Request</span>&gt;();
+  <span class="kw">const</span> <span class="prop">response</span> = <span class="prop">ctx</span>.<span class="fn">getResponse</span>&lt;<span class="tp">Response</span>&gt;();
+  <span class="kw">const</span> <span class="prop">next</span>     = <span class="prop">ctx</span>.<span class="fn">getNext</span>&lt;<span class="kw">Function</span>&gt;();
+
+  <span class="prop">response</span>.<span class="fn">status</span>(<span class="num">500</span>).<span class="fn">json</span>({ <span class="prop">message</span>: <span class="str">'Internal error'</span> });
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>Use genéricos (<code>&lt;Request&gt;</code>, <code>&lt;Response&gt;</code>) nos métodos <code>getRequest</code> e <code>getResponse</code> para obter tipagem forte. Para Fastify, passe <code>FastifyRequest</code> e <code>FastifyReply</code> dos tipos do Fastify.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. EXECUTION CONTEXT -->
+<section id="execution-context">
+  <div class="section-num">04 — ExecutionContext</div>
+  <h2>O contexto estendido para guards e interceptors</h2>
+  <p>
+    <code>ExecutionContext</code> estende <code>ArgumentsHost</code> e adiciona dois métodos
+    que expõem informações sobre <em>o que está prestes a ser executado</em>: o método handler
+    e o controller. Isso é o que torna possível ler metadados de decorators em tempo de execução.
+  </p>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="fn-name">getHandler</span>(): <span class="rettype">Function</span></span>
+      <span class="method-badge badge-extends">ExecutionContext</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">retorna</span>
+        <span class="method-val">Referência ao <strong>método</strong> do controller que será executado (ex: a função <code>findAll</code>).</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">uso</span>
+        <span class="method-val">Passado ao <code>Reflector.get()</code> para ler metadados definidos no método/rota.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="fn-name">getClass</span>(): <span class="rettype">Type&lt;any&gt;</span></span>
+      <span class="method-badge badge-extends">ExecutionContext</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">retorna</span>
+        <span class="method-val">A <strong>classe</strong> do controller (ex: <code>CatsController</code>), não uma instância.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">uso</span>
+        <span class="method-val">Passado ao <code>Reflector.get()</code> para ler metadados definidos no controller (nível de classe).</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Guard usando getHandler() e getClass()</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">CanActivate</span>, <span class="tp">ExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Reflector</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">RolesGuard</span> <span class="kw">implements</span> <span class="tp">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">reflector</span>: <span class="tp">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>): <span class="bool">boolean</span> {
+    <span class="cm">// getHandler() → referência ao método da rota</span>
+    <span class="kw">const</span> <span class="prop">handler</span> = <span class="prop">context</span>.<span class="fn">getHandler</span>();
+    <span class="cm">// getClass()   → referência ao controller inteiro</span>
+    <span class="kw">const</span> <span class="prop">controller</span> = <span class="prop">context</span>.<span class="fn">getClass</span>();
+
+    <span class="cm">// Inspecionar o handler atual (nome, metadados, etc.)</span>
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="prop">handler</span>.<span class="prop">name</span>);       <span class="cm">// ex: "create"</span>
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="prop">controller</span>.<span class="prop">name</span>);    <span class="cm">// ex: "CatsController"</span>
+
+    <span class="kw">const</span> <span class="prop">roles</span> = <span class="kw">this</span>.<span class="prop">reflector</span>.<span class="fn">get</span>(<span class="tp">Roles</span>, <span class="prop">handler</span>);
+    <span class="kw">if</span> (!<span class="prop">roles</span>) <span class="kw">return true</span>;
+
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="prop">context</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">user</span>;
+    <span class="kw">return</span> <span class="prop">roles</span>.<span class="fn">some</span>((<span class="prop">role</span>) => <span class="prop">user</span>?.<span class="prop">roles</span>?.<span class="fn">includes</span>(<span class="prop">role</span>));
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 5. REFLECTOR -->
+<section id="reflector">
+  <div class="section-num">05 — Reflector e Metadados</div>
+  <h2>Lendo metadados em tempo de execução</h2>
+  <p>
+    <code>Reflector</code> (de <code>@nestjs/core</code>) é o mecanismo que guards e
+    interceptors usam para ler metadados anexados via decorators. Há duas formas de
+    criar decorators com metadados: a moderna (<code>Reflector.createDecorator</code>)
+    e a de baixo nível (<code>@SetMetadata</code>).
+  </p>
+
+  <h3 style="margin-top: 1.4rem; margin-bottom: .6rem;">Abordagem 1 — Reflector.createDecorator (recomendada)</h3>
+
+  <div class="meta-flow">
+    <div class="meta-step">
+      <div class="meta-num">1</div>
+      <div class="meta-body">
+        <div class="meta-title">Criar o decorator tipado</div>
+        <div class="meta-desc">Use <code>Reflector.createDecorator&lt;T&gt;()</code> para gerar um decorator cujo tipo de dado é inferido automaticamente.</div>
+      </div>
+    </div>
+    <div class="meta-step">
+      <div class="meta-num">2</div>
+      <div class="meta-body">
+        <div class="meta-title">Aplicar no controller ou no método</div>
+        <div class="meta-desc">Use o decorator na rota ou na classe de controller onde o metadado deve valer.</div>
+      </div>
+    </div>
+    <div class="meta-step">
+      <div class="meta-num">3</div>
+      <div class="meta-body">
+        <div class="meta-title">Ler no guard/interceptor com reflector.get()</div>
+        <div class="meta-desc">Injete <code>Reflector</code> e chame <code>get(Decorator, target)</code> onde <code>target</code> é <code>context.getHandler()</code> ou <code>context.getClass()</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">roles.decorator.ts — criando com Reflector.createDecorator</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Reflector</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="cm">// Decorator tipado — aceita string[]</span>
+<span class="kw">export const</span> <span class="tp">Roles</span> = <span class="tp">Reflector</span>.<span class="fn">createDecorator</span>&lt;<span class="kw">string</span>[]&gt;();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.controller.ts — aplicando o decorator</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Controller</span>, <span class="tp">Get</span>, <span class="tp">Post</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Roles</span> } <span class="kw">from</span> <span class="str">'./roles.decorator'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="tp">CatsController</span> {
+  <span class="dec">@Post</span>()
+  <span class="dec">@Roles</span>([<span class="str">'admin'</span>])         <span class="cm">// metadado no nível do MÉTODO</span>
+  <span class="fn">create</span>() { <span class="cm">/* ... */</span> }
+
+  <span class="dec">@Get</span>()
+  <span class="fn">findAll</span>() { <span class="cm">/* ... */</span> }  <span class="cm">// sem decorator → roles = undefined</span>
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">roles.guard.ts — lendo com reflector.get()</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">CanActivate</span>, <span class="tp">ExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Reflector</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">Roles</span> } <span class="kw">from</span> <span class="str">'./roles.decorator'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">RolesGuard</span> <span class="kw">implements</span> <span class="tp">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">reflector</span>: <span class="tp">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>): <span class="bool">boolean</span> {
+    <span class="cm">// Ler metadado do método (nível de rota)</span>
+    <span class="kw">const</span> <span class="prop">roles</span> = <span class="kw">this</span>.<span class="prop">reflector</span>.<span class="fn">get</span>(<span class="tp">Roles</span>, <span class="prop">context</span>.<span class="fn">getHandler</span>());
+
+    <span class="kw">if</span> (!<span class="prop">roles</span>) <span class="kw">return true</span>;  <span class="cm">// nenhuma role exigida → permitir</span>
+
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="prop">context</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">user</span>;
+    <span class="kw">return</span> <span class="prop">roles</span>.<span class="fn">some</span>((<span class="prop">r</span>) => <span class="prop">user</span>.<span class="prop">roles</span>?.<span class="fn">includes</span>(<span class="prop">r</span>));
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 6. SET METADATA -->
+<section id="set-metadata">
+  <div class="section-num">06 — @SetMetadata</div>
+  <h2>Abordagem de baixo nível</h2>
+  <p>
+    <code>@SetMetadata(key, value)</code> de <code>@nestjs/common</code> é a API primitiva
+    por baixo do <code>Reflector.createDecorator</code>. É mais verboso e menos tipado,
+    mas útil quando você precisa de controle total sobre a chave de metadado.
+  </p>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>A documentação oficial <strong>desaconselha</strong> usar <code>@SetMetadata()</code> diretamente em rotas. Em vez disso, crie um decorator customizado que o encapsula — assim o contrato de tipo fica no decorator, não espalhado pelo código.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">roles.decorator.ts — encapsulando @SetMetadata</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">SetMetadata</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// A chave 'roles' é a mesma usada no Reflector.get()</span>
+<span class="kw">export const</span> <span class="fn">Roles</span> = (...<span class="prop">roles</span>: <span class="kw">string</span>[]) =>
+  <span class="fn">SetMetadata</span>(<span class="str">'roles'</span>, <span class="prop">roles</span>);</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Lendo metadado por chave string no guard</span>
+    </div>
+    <pre><code><span class="cm">// Com @SetMetadata, usa-se a chave string em vez do decorator</span>
+<span class="kw">const</span> <span class="prop">roles</span> = <span class="kw">this</span>.<span class="prop">reflector</span>.<span class="fn">get</span>&lt;<span class="kw">string</span>[]&gt;(<span class="str">'roles'</span>, <span class="prop">context</span>.<span class="fn">getHandler</span>());</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Usando no controller — forma encapsulada (correta)</span>
+    </div>
+    <pre><code><span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="tp">CatsController</span> {
+  <span class="dec">@Post</span>()
+  <span class="dec">@Roles</span>(<span class="str">'admin'</span>)   <span class="cm">// usa o decorator que encapsula SetMetadata</span>
+  <span class="fn">create</span>() {}
+
+  <span class="cm">// ❌ Evite usar @SetMetadata diretamente assim:</span>
+  <span class="cm">// @SetMetadata('roles', ['admin'])  ← não faça isso</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- 7. COMBINAR -->
+<section id="combinar">
+  <div class="section-num">07 — Combinando Metadados</div>
+  <h2>getAllAndOverride() e getAllAndMerge()</h2>
+  <p>
+    Quando um decorator de metadado é aplicado <em>tanto no controller (nível de classe)
+    quanto no método (nível de rota)</em>, você precisa decidir qual tem precedência ou
+    se devem ser combinados. O <code>Reflector</code> oferece dois métodos para isso.
+  </p>
+
+  <div class="refl-cmp">
+    <div class="refl-card refl-override">
+      <div class="refl-header">getAllAndOverride()</div>
+      <div class="refl-body">
+        <p>Retorna o valor do <strong>primeiro target</strong> que tiver o metadado definido. Ordem dos targets = ordem de precedência.</p>
+        <div class="refl-example">
+          Controller: <code>@Roles(['user'])</code><br>
+          Method: &nbsp;&nbsp;<code>@Roles(['admin'])</code><br><br>
+          <code>getAllAndOverride(Roles, [handler, class])</code>
+        </div>
+        <div class="refl-result" style="color: var(--accent);">→ <code>['admin']</code> (método tem precedência)</div>
+      </div>
+    </div>
+    <div class="refl-card refl-merge">
+      <div class="refl-header">getAllAndMerge()</div>
+      <div class="refl-body">
+        <p>Concatena os valores de <strong>todos os targets</strong>. Use quando o metadado de um nível não anula o do outro.</p>
+        <div class="refl-example">
+          Controller: <code>@Roles(['user'])</code><br>
+          Method: &nbsp;&nbsp;<code>@Roles(['admin'])</code><br><br>
+          <code>getAllAndMerge(Roles, [handler, class])</code>
+        </div>
+        <div class="refl-result" style="color: var(--green);">→ <code>['admin', 'user']</code> (ambos combinados)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Exemplo completo com getAllAndOverride</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">RolesGuard</span> <span class="kw">implements</span> <span class="tp">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">reflector</span>: <span class="tp">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>): <span class="bool">boolean</span> {
+    <span class="cm">// getAllAndOverride: método tem precedência sobre o controller</span>
+    <span class="kw">const</span> <span class="prop">roles</span> = <span class="kw">this</span>.<span class="prop">reflector</span>.<span class="fn">getAllAndOverride</span>(<span class="tp">Roles</span>, [
+      <span class="prop">context</span>.<span class="fn">getHandler</span>(),  <span class="cm">// verificado primeiro</span>
+      <span class="prop">context</span>.<span class="fn">getClass</span>(),    <span class="cm">// fallback se não encontrar no método</span>
+    ]);
+
+    <span class="kw">if</span> (!<span class="prop">roles</span>?.length) <span class="kw">return true</span>;
+
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="prop">context</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">user</span>;
+    <span class="kw">return</span> <span class="prop">roles</span>.<span class="fn">some</span>((<span class="prop">r</span>) => <span class="prop">user</span>.<span class="prop">roles</span>?.<span class="fn">includes</span>(<span class="prop">r</span>));
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Controller com metadado em ambos os níveis</span>
+    </div>
+    <pre><code><span class="dec">@Roles</span>([<span class="str">'user'</span>])          <span class="cm">// nível de CONTROLLER — afeta todas as rotas</span>
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="tp">CatsController</span> {
+  <span class="dec">@Post</span>()
+  <span class="dec">@Roles</span>([<span class="str">'admin'</span>])        <span class="cm">// nível de MÉTODO — sobrescreve com getAllAndOverride</span>
+  <span class="fn">create</span>() {}
+
+  <span class="dec">@Get</span>()
+  <span class="fn">findAll</span>() {}              <span class="cm">// herda ['user'] do controller</span>
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Qual usar?</strong> Use <code>getAllAndOverride()</code> para controle de acesso onde a rota específica deve poder <em>substituir</em> a política do controller. Use <code>getAllAndMerge()</code> para coisas como tags de auditoria ou escopos de autorização acumulativos, onde ambos os níveis devem ser respeitados simultaneamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">08 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Execution Context no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Execution Context Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual é a diferença entre <code>ArgumentsHost</code> e <code>ExecutionContext</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0"><code>ArgumentsHost</code> é para HTTP; <code>ExecutionContext</code> é para WebSocket e RPC</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct><code>ArgumentsHost</code> é a interface base (recebida por exception filters) que abstrai os argumentos do handler. <code>ExecutionContext</code> a estende adicionando <code>getHandler()</code> e <code>getClass()</code> — métodos para acessar o handler e o controller (disponível para guards e interceptors)</button>
+        <button class="quiz-opt" data-q="q1" data-i="2"><code>ExecutionContext</code> é a versão depreciada; <code>ArgumentsHost</code> é a API mais nova</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">São a mesma interface com nomes diferentes para retrocompatibilidade</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Por que <code>getArgByIndex(0)</code> é desaconselhado em exception filters genéricos?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Porque é mais lento que <code>switchToHttp().getRequest()</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>Porque acopla o código a um transporte específico — a posição dos argumentos no array é diferente entre HTTP (<code>[req, res, next]</code>), GraphQL (<code>[root, args, ctx, info]</code>) e RPC. Um filter genérico deve usar <code>switchTo*()</code> que oferece uma interface tipada e estável</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Porque o índice 0 é reservado para metadados internos do NestJS</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Porque lança exceção quando o contexto é WebSocket</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Qual método do <code>ArgumentsHost</code> deve ser chamado antes de usar <code>switchToHttp()</code> em um filter que também suporta WebSocket?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0"><code>getArgs()</code> — para verificar o tamanho do array</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct><code>getType()</code> — que retorna <code>'http'</code>, <code>'rpc'</code> ou <code>'ws'</code>, permitindo ramificar a lógica antes de chamar o switch correto</button>
+        <button class="quiz-opt" data-q="q3" data-i="2"><code>getHandler()</code> — disponível apenas em <code>ExecutionContext</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Nenhum — <code>switchToHttp()</code> retorna <code>null</code> automaticamente se o contexto não for HTTP</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. O que <code>context.getHandler()</code> retorna dentro de um guard?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">O resultado da execução do handler (a resposta que seria enviada ao cliente)</button>
+        <button class="quiz-opt" data-q="q4" data-i="1">Uma string com o nome do método (<code>"create"</code>)</button>
+        <button class="quiz-opt" data-q="q4" data-i="2" data-correct>A referência à <strong>função</strong> (método) do controller que está prestes a ser executada — usada para ler metadados via <code>Reflector.get(Decorator, handler)</code></button>
+        <button class="quiz-opt" data-q="q4" data-i="3">A instância do controller (<code>this</code> do método)</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Qual é a vantagem de usar <code>Reflector.createDecorator&lt;T&gt;()</code> em vez de <code>@SetMetadata(key, value)</code> diretamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0"><code>createDecorator</code> é mais rápido em tempo de execução</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>O tipo <code>T</code> é propagado automaticamente — o decorator fica tipado, e <code>reflector.get()</code> retorna o tipo correto sem necessidade de cast manual. Com <code>@SetMetadata</code>, a chave é uma string genérica e o tipo tem que ser declarado explicitamente em cada leitura</button>
+        <button class="quiz-opt" data-q="q5" data-i="2"><code>createDecorator</code> suporta GraphQL; <code>@SetMetadata</code> só funciona em HTTP</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Não há vantagem — são exatamente equivalentes, apenas sintaxe diferente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Num controller com <code>@Roles(['user'])</code> na classe e <code>@Roles(['admin'])</code> no método, o que <code>reflector.getAllAndOverride(Roles, [context.getHandler(), context.getClass()])</code> retorna?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0"><code>['user', 'admin']</code> — ambos concatenados</button>
+        <button class="quiz-opt" data-q="q6" data-i="1"><code>['user']</code> — o controller tem precedência por ser declarado primeiro</button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct><code>['admin']</code> — <code>getAllAndOverride</code> verifica os targets na ordem dada e retorna o valor do primeiro que tiver o metadado definido; como <code>getHandler()</code> vem primeiro, o valor do método (<code>['admin']</code>) prevalece</button>
+        <button class="quiz-opt" data-q="q6" data-i="3"><code>undefined</code> — metadados conflitantes são descartados</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Quando você deve usar <code>getAllAndMerge()</code> em vez de <code>getAllAndOverride()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Quando o metadado é um número e não um array</button>
+        <button class="quiz-opt" data-q="q7" data-i="1">Quando o controller tem mais precedência que o método</button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct>Quando os metadados de controller e método devem ser <strong>combinados</strong>, não um substituindo o outro. Por exemplo: tags de auditoria acumulativas, escopos de autorização aditivos, ou qualquer lista que deve incluir tanto a política da classe quanto a específica da rota</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Quando o decorator foi criado com <code>@SetMetadata</code> em vez de <code>Reflector.createDecorator</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — ambos suportam todos os transportes (HTTP, RPC, WS). A diferença não é sobre qual transporte eles suportam.',
+    'Correto! ArgumentsHost é a interface base, fornecida pelo NestJS para exception filters: ela abstrai os argumentos do handler atual (request/response/next no HTTP, payload/ctx no RPC, etc.) e permite chamar getType() e switchTo*(). ExecutionContext a estende com dois métodos adicionais: getHandler() (referência ao método que será executado) e getClass() (referência ao controller). Essa extensão é necessária para guards e interceptors porque eles precisam ler metadados do handler/controller antes de decidir se a requisição pode prosseguir.',
+    'Não — ExecutionContext é a versão mais completa e moderna. ArgumentsHost é a base sobre a qual ela é construída.',
+    'Não — são interfaces distintas com propósitos específicos, formando uma hierarquia de herança.',
+  ],
+  q2: [
+    'Não — performance não é a razão. A razão é de acoplamento semântico.',
+    'Correto! Diferentes transportes empacotam seus dados em posições diferentes no array de argumentos. HTTP: index 0 = Request, 1 = Response, 2 = next. GraphQL: 0 = root, 1 = args, 2 = context, 3 = info. RPC: 0 = data, 1 = context. Um filter que usa getArgByIndex(0) está silenciosamente assumindo que o índice 0 é sempre o request HTTP — o que quebra em outros contextos. Os métodos switchTo*() encapsulam essa posição em uma API semântica e estável.',
+    'Não — o índice 0 não é reservado. O problema é que o significado semântico do índice depende do transporte.',
+    'Não — não lança exceção — simplesmente retorna o objeto errado sem aviso.',
+  ],
+  q3: [
+    'Não — getArgs() retorna o array completo mas não informa o tipo de contexto.',
+    'Correto! getType() é o método do ArgumentsHost que informa em qual tipo de contexto o código está rodando: "http", "rpc", "ws", ou "graphql" (quando usando @nestjs/graphql). Verificar o tipo antes de chamar o switch evita chamar switchToHttp() em um contexto WebSocket, o que resultaria em dados incorretos ou erros em runtime.',
+    'Não — getHandler() é de ExecutionContext, não ArgumentsHost. E ele retorna o método do controller, não o tipo de transporte.',
+    'Não — switchToHttp() não retorna null automaticamente. Ele tentará interpretar os argumentos como se fossem de HTTP independentemente do contexto real, resultando em dados incorretos.',
+  ],
+  q4: [
+    'Não — getHandler() é chamado ANTES da execução do handler (é justamente para decidir se ele pode executar ou não). O resultado do handler não está disponível nesse momento.',
+    'Não — retorna a função em si, não uma string. Para o nome, você acessaria handler.name.',
+    'Correto! context.getHandler() retorna a referência à função JavaScript que representa o método do controller (ex: a função create do CatsController). Essa referência é usada para ler metadados via reflector.get(DecoratorToken, handler) — o Reflect.metadata guardou os dados naquela função específica quando o decorator foi aplicado. Ter a referência da função é exatamente o que o sistema de metadados precisa como chave de busca.',
+    'Não — a instância do controller não está diretamente acessível via getHandler(). Para a classe (não instância), use getClass().',
+  ],
+  q5: [
+    'Não — a diferença não é de performance, é de tipo e ergonomia de desenvolvimento.',
+    'Correto! Reflector.createDecorator<string[]>() cria um token de decorator que carrega a informação de tipo. Quando você chama reflector.get(Roles, handler), o TypeScript sabe que o retorno é string[] | undefined sem você precisar escrever reflector.get<string[]>("roles", handler). Com @SetMetadata, a chave é uma string arbitrária — sem tipo associado — então cada leitura com reflector.get() precisa declarar o tipo manualmente (risk de inconsistência). Além disso, createDecorator elimina a possibilidade de conflito de chaves por typos ("roles" vs "Roles").',
+    'Não — ambas as abordagens funcionam em todos os transportes e contextos do NestJS.',
+    'Não — Reflector.createDecorator é essencialmente um wrapper tipado sobre @SetMetadata, mas a diferença de ergonomia e segurança de tipos é significativa.',
+  ],
+  q6: [
+    'Não — esse seria o resultado de getAllAndMerge(), não getAllAndOverride().',
+    'Não — a ordem dos targets no array é o que define a precedência, não a ordem de declaração no código.',
+    'Correto! getAllAndOverride() itera pelos targets na ordem dada e retorna o valor do PRIMEIRO que tiver o metadado definido. No exemplo, [context.getHandler(), context.getClass()] significa "verifique o método primeiro, depois o controller". O método tem @Roles(["admin"]), então o valor encontrado é ["admin"] — e getAllAndOverride para por aqui, sem checar o controller.',
+    'Não — getAllAndOverride() nunca descarta metadados válidos. Sempre retorna o primeiro valor encontrado.',
+  ],
+  q7: [
+    'Não — ambos os métodos funcionam com qualquer tipo de valor. A diferença é de semântica (sobrepor vs combinar), não de tipo.',
+    'Não — nem getAllAndMerge() nem getAllAndOverride() fazem o controller ter mais precedência. A ordem de precedência em getAllAndOverride() é definida pela ordem do array passado como segundo argumento.',
+    'Correto! getAllAndMerge() é ideal quando os metadados dos dois níveis (método e controller) são complementares, não excludentes. Exemplo clássico: um sistema de permissões onde o controller exige o escopo ["read"] e uma rota específica exige adicionalmente o escopo ["write"] — com getAllAndMerge, o guard receberá ["write", "read"] e poderá verificar ambos os escopos. Com getAllAndOverride, apenas ["write"] seria verificado e o ["read"] do controller seria ignorado.',
+    'Não — ambos os métodos funcionam com decorators criados tanto com createDecorator quanto com @SetMetadata.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

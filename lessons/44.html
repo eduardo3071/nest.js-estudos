@@ -1,0 +1,1597 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS WS Adapters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS — dark-first (azul-cobalto)
+═══════════════════════════════════════════ */
+:root {
+  --bg:      #030e1f;
+  --bg2:     #071a33;
+  --bg3:     #0d2d57;
+  --border:  #1e4080;
+  --muted:   #2563a8;
+  --fg:      #eff6ff;
+  --fg2:     #bfdbfe;
+  --accent:  #60a5fa;
+  --accent2: #3b82f6;
+  --info-bg:    #0a1f40;
+  --info-bd:    #1d4ed8;
+  --tip-bg:     #042f2e;
+  --tip-bd:     #0d9488;
+  --warn-bg:    #2a1700;
+  --warn-bd:    #d97706;
+  --danger-bg:  #2a0a0a;
+  --danger-bd:  #dc2626;
+  --success-bg: #042314;
+  --success-bd: #16a34a;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #eff6ff;
+    --bg2:     #ffffff;
+    --bg3:     #dbeafe;
+    --border:  #bfdbfe;
+    --muted:   #1e40af;
+    --fg:      #1e3a5f;
+    --fg2:     #1d4ed8;
+    --accent:  #1d4ed8;
+    --accent2: #1e40af;
+    --info-bg:    #dbeafe;
+    --info-bd:    #3b82f6;
+    --tip-bg:     #d1fae5;
+    --tip-bd:     #059669;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #eff6ff;
+  --bg2:     #ffffff;
+  --bg3:     #dbeafe;
+  --border:  #bfdbfe;
+  --muted:   #1e40af;
+  --fg:      #1e3a5f;
+  --fg2:     #1d4ed8;
+  --accent:  #1d4ed8;
+  --accent2: #1e40af;
+  --info-bg:    #dbeafe;
+  --info-bd:    #3b82f6;
+  --tip-bg:     #d1fae5;
+  --tip-bd:     #059669;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  background: var(--bg);
+  color: var(--fg);
+  padding-inline: 0;
+}
+h1,h2,h3,h4 { text-wrap: balance; line-height: 1.25; }
+code, pre { font-family: 'JetBrains Mono', monospace; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+#theme-toggle {
+  position: fixed;
+  top: 14px; right: 16px;
+  z-index: 1000;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 50%;
+  width: 36px; height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+#theme-toggle:hover { background: var(--border); }
+
+/* ═══════════════════════════════════════════
+   STICKY NAV
+═══════════════════════════════════════════ */
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 900;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner {
+  display: flex;
+  gap: 0;
+  padding: 0 16px;
+  min-width: max-content;
+}
+.nav-link {
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg2);
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav-link:hover { color: var(--fg); }
+.nav-link.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero {
+  padding: 56px 24px 48px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse 60% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 20px;
+  padding: 4px 12px;
+  margin-bottom: 20px;
+}
+.hero h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 14px;
+}
+.hero h1 span { color: var(--accent); }
+.hero p {
+  font-size: 16px;
+  color: var(--fg2);
+  max-width: 580px;
+  margin: 0 auto 24px;
+}
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.hero-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg2);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+/* ═══════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════ */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 20px 80px;
+}
+section {
+  padding-top: 64px;
+}
+section h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 24px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+section h2 .s-icon {
+  width: 32px; height: 32px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+section h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 28px 0 14px;
+}
+
+/* ═══════════════════════════════════════════
+   FLOW DIAGRAM
+═══════════════════════════════════════════ */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 24px 0;
+  padding: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.flow-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  min-width: 110px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.flow-box .fb-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.flow-box .fb-name  { font-size: 13px; font-weight: 600; color: var(--fg); }
+.flow-box.accent    { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg3)); }
+.flow-box.accent .fb-name { color: var(--accent); }
+.flow-arr { color: var(--muted); font-size: 20px; flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════
+   CARD GRID
+═══════════════════════════════════════════ */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: var(--accent); }
+.card-icon { font-size: 24px; margin-bottom: 10px; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+.card-desc  { font-size: 13px; color: var(--fg2); line-height: 1.55; }
+
+/* ═══════════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════════ */
+.callout {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 20px 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.6;
+  border-left: 4px solid;
+}
+.callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.callout.info    { background: var(--info-bg);    border-color: var(--info-bd);    color: var(--fg); }
+.callout.tip     { background: var(--tip-bg);     border-color: var(--tip-bd);     color: var(--fg); }
+.callout.warn    { background: var(--warn-bg);    border-color: var(--warn-bd);    color: var(--fg); }
+.callout.danger  { background: var(--danger-bg);  border-color: var(--danger-bd);  color: var(--fg); }
+.callout.success { background: var(--success-bg); border-color: var(--success-bd); color: var(--fg); }
+.callout strong  { font-weight: 700; }
+
+/* ═══════════════════════════════════════════
+   CODE BLOCKS
+═══════════════════════════════════════════ */
+.code-wrap { margin: 20px 0; }
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+}
+.code-lang {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.code-copy {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--fg2);
+  font-size: 11px;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  padding: 2px 8px;
+  transition: background .15s, color .15s;
+}
+.code-copy:hover { background: var(--border); color: var(--fg); }
+pre {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fg);
+}
+pre code { background: none; padding: 0; }
+/* when no .code-wrap */
+section > pre, .tab-content > pre {
+  border-radius: 8px;
+  margin: 16px 0;
+}
+.kw  { color: #93c5fd; }
+.cn  { color: #c4b5fd; }
+.fn  { color: #67e8f9; }
+.st  { color: #86efac; }
+.cm  { color: #64748b; font-style: italic; }
+.dc  { color: #f9a8d4; }
+.nm  { color: #fca5a5; }
+.op  { color: var(--fg2); }
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs-wrap { margin: 24px 0; }
+.tab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: -1px;
+}
+.tab-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--bg2);
+  color: var(--fg2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.tab-btn.active {
+  background: var(--bg3);
+  color: var(--accent);
+  border-color: var(--accent);
+  border-bottom-color: var(--bg3);
+}
+.tab-content {
+  display: none;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 0 8px 8px 8px;
+  padding: 20px;
+}
+.tab-content.active { display: block; }
+.tab-content pre { border-radius: 6px; margin: 12px 0; }
+
+/* ═══════════════════════════════════════════
+   TABLES
+═══════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; margin: 24px 0; border-radius: 10px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; min-width: 480px; }
+thead { background: var(--bg3); }
+thead th { padding: 11px 16px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); text-align: left; border-bottom: 1px solid var(--border); }
+tbody tr:not(:last-child) { border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+tbody td { padding: 11px 16px; font-size: 13.5px; vertical-align: top; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+td code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════
+   INTERFACE SPEC BLOCK
+═══════════════════════════════════════════ */
+.iface-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 24px 0;
+}
+.iface-header {
+  background: var(--bg3);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iface-header .ih-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.iface-header .ih-name  { font-size: 15px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+.iface-method {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: start;
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+}
+.iface-method:last-child { border-bottom: none; }
+.im-sig { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--fg2); white-space: nowrap; }
+.im-desc { font-size: 13px; color: var(--fg2); line-height: 1.55; }
+.im-desc strong { color: var(--fg); }
+.im-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-right: 4px;
+}
+.im-badge.required { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.im-badge.optional { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+
+/* ═══════════════════════════════════════════
+   COMPARISON TABLE (special)
+═══════════════════════════════════════════ */
+.cmp-table th:first-child { width: 180px; }
+.cmp-table td.yes { color: #4ade80; font-weight: 600; }
+.cmp-table td.no  { color: #f87171; font-weight: 600; }
+.cmp-table td.mid { color: #fbbf24; font-weight: 600; }
+
+/* ═══════════════════════════════════════════
+   STEP LIST
+═══════════════════════════════════════════ */
+.steps { margin: 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.step  {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.step-num {
+  width: 32px; height: 32px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.step-body { padding-top: 5px; }
+.step-body strong { color: var(--fg); display: block; font-size: 14px; margin-bottom: 4px; }
+.step-body p { font-size: 13px; color: var(--fg2); margin: 0; }
+.step-body code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════════ */
+.quiz-section { margin-top: 24px; }
+.quiz-q {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.quiz-q .q-num { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.quiz-q .q-text { font-size: 15px; font-weight: 600; color: var(--fg); margin-bottom: 16px; line-height: 1.4; }
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  font-size: 13.5px;
+  color: var(--fg);
+  text-align: left;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4;
+  width: 100%;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg3)); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt .opt-mark { width: 20px; height: 20px; border: 1.5px solid var(--border); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-top: 1px; }
+.quiz-opt.correct   { border-color: #22c55e; background: color-mix(in srgb, #22c55e 10%, var(--bg3)); }
+.quiz-opt.wrong     { border-color: #ef4444; background: color-mix(in srgb, #ef4444 10%, var(--bg3)); }
+.quiz-opt.correct .opt-mark { border-color: #22c55e; color: #22c55e; }
+.quiz-opt.wrong   .opt-mark { border-color: #ef4444; color: #ef4444; }
+.q-feedback { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; display: none; }
+.q-feedback.show { display: block; }
+.q-feedback.ok  { background: color-mix(in srgb, #22c55e 12%, transparent); border: 1px solid #22c55e; color: var(--fg); }
+.q-feedback.err { background: color-mix(in srgb, #ef4444 12%, transparent); border: 1px solid #ef4444; color: var(--fg); }
+.quiz-score {
+  display: none;
+  text-align: center;
+  padding: 32px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 16px;
+}
+.quiz-score.show { display: block; }
+.score-num { font-size: 48px; font-weight: 800; color: var(--accent); }
+.score-label { font-size: 15px; color: var(--fg2); margin-top: 6px; }
+.score-msg { font-size: 14px; color: var(--fg); margin-top: 10px; }
+.btn-restart {
+  margin-top: 20px;
+  padding: 10px 24px;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-restart:hover { opacity: .85; }
+
+/* ═══════════════════════════════════════════
+   MISC UTILS
+═══════════════════════════════════════════ */
+.mt16 { margin-top: 16px; }
+.mb16 { margin-bottom: 16px; }
+p + p { margin-top: 10px; }
+ul { padding-left: 20px; color: var(--fg2); font-size: 13.5px; }
+ul li { margin-bottom: 6px; }
+ul li strong { color: var(--fg); }
+ul code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+.desc { font-size: 14px; color: var(--fg2); margin-bottom: 20px; line-height: 1.65; }
+.desc code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--fg); }
+.section-lead { font-size: 15px; color: var(--fg2); margin-bottom: 28px; line-height: 1.65; }
+.section-lead code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 13px; color: var(--fg); }
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-ioadapter">IoAdapter</span>
+    <span class="nav-link" data-target="s-redis">Redis Scaling</span>
+    <span class="nav-link" data-target="s-wsadapter">WsAdapter</span>
+    <span class="nav-link" data-target="s-custom">Custom Adapter</span>
+    <span class="nav-link" data-target="s-comparativo">Comparativo</span>
+    <span class="nav-link" data-target="s-registro">Registro</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">🔌 Aula 42 · WebSockets</div>
+  <h1>WebSocket <span>Adapters</span></h1>
+  <p>Troque, estenda ou crie do zero o mecanismo de transporte WebSocket do NestJS — de socket.io a WebSockets nativos.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">WebSocketAdapter</span>
+    <span class="hero-tag">IoAdapter</span>
+    <span class="hero-tag">WsAdapter</span>
+    <span class="hero-tag">Redis Scaling</span>
+    <span class="hero-tag">Custom Adapter</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> Por que Adapters existem?</h2>
+  <p class="section-lead">
+    O módulo de WebSockets do NestJS é <strong>platform-agnostic</strong>: o mesmo Gateway funciona com <code>socket.io</code> ou com WebSockets nativos sem mudar uma linha do código da aplicação. Essa magia é possível porque a biblioteca de transporte fica escondida atrás de um <strong>Adapter</strong>.
+  </p>
+
+  <div class="flow">
+    <div class="flow-box">
+      <div class="fb-label">Gateway</div>
+      <div class="fb-name">@WebSocketGateway</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <div class="fb-label">Adapter</div>
+      <div class="fb-name">WebSocketAdapter</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <div class="fb-label">Padrão</div>
+      <div class="fb-name">socket.io</div>
+    </div>
+    <div class="flow-arr">ou</div>
+    <div class="flow-box">
+      <div class="fb-label">Nativo</div>
+      <div class="fb-name">ws</div>
+    </div>
+    <div class="flow-arr">ou</div>
+    <div class="flow-box">
+      <div class="fb-label">Custom</div>
+      <div class="fb-name">qualquer lib</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🏭</div>
+      <div class="card-title">Platform-Agnostic</div>
+      <div class="card-desc">O Gateway não conhece a biblioteca subjacente. Trocar o adapter não exige reescrita de handlers, decorators ou events.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔧</div>
+      <div class="card-title">Extensível</div>
+      <div class="card-desc">Estenda o <code>IoAdapter</code> para personalizar o servidor socket.io: adicione Redis, configure CORS, defina limites de concorrência.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Alta Performance</div>
+      <div class="card-desc">Use o <code>WsAdapter</code> (WebSockets nativos via <code>ws</code>) quando precisar de menos overhead e não precisar de namespaces.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Totalmente Customizável</div>
+      <div class="card-desc">Implemente a interface <code>WebSocketAdapter</code> do zero e use qualquer biblioteca WebSocket: <code>uWebSockets.js</code>, <code>sockjs</code> etc.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>Adapter padrão:</strong> Sem configuração extra, o NestJS usa o <strong>IoAdapter</strong> (wraps socket.io). Se você nunca chamou <code>app.useWebSocketAdapter()</code>, está usando socket.io implicitamente.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 2 — INTERFACE WebSocketAdapter
+══════════════════════════════════════════ -->
+<section id="s-ioadapter">
+  <h2><span class="s-icon">🛡️</span> IoAdapter — O Padrão</h2>
+  <p class="section-lead">
+    O <code>IoAdapter</code> é o adapter padrão do NestJS. Ele encapsula o <strong>socket.io</strong> e cria um servidor IO para cada gateway. Para personalizar o comportamento, estenda <code>IoAdapter</code> e sobrescreva <code>createIOServer()</code>.
+  </p>
+
+  <!-- Interface -->
+  <h3>Interface WebSocketAdapter</h3>
+  <div class="iface-block">
+    <div class="iface-header">
+      <div class="ih-label">interface</div>
+      <div class="ih-name">WebSocketAdapter&lt;TServer, TClient, TOptions&gt;</div>
+    </div>
+    <div class="iface-method">
+      <div class="im-sig"><span class="im-badge required">required</span>create(port, options?)</div>
+      <div class="im-desc"><strong>Cria e retorna o servidor WebSocket.</strong> Recebe a porta e opções de configuração. É aqui que você inicializa a biblioteca de transporte.</div>
+    </div>
+    <div class="iface-method">
+      <div class="im-sig"><span class="im-badge required">required</span>bindClientConnect(server, cb)</div>
+      <div class="im-desc"><strong>Escuta novas conexões de clientes.</strong> Chama <code>callback(client)</code> cada vez que um cliente conecta ao servidor.</div>
+    </div>
+    <div class="iface-method">
+      <div class="im-sig"><span class="im-badge required">required</span>bindMessageHandlers(client, handlers, process)</div>
+      <div class="im-desc"><strong>Conecta as mensagens recebidas aos handlers do gateway.</strong> Recebe o cliente, a lista de handlers com seus event names, e a função <code>process</code> que executa o handler correto.</div>
+    </div>
+    <div class="iface-method">
+      <div class="im-sig"><span class="im-badge required">required</span>close(server)</div>
+      <div class="im-desc"><strong>Fecha o servidor WebSocket</strong> ao encerrar a aplicação. Usado no graceful shutdown.</div>
+    </div>
+    <div class="iface-method">
+      <div class="im-sig"><span class="im-badge optional">optional</span>bindClientDisconnect(client, cb)</div>
+      <div class="im-desc"><strong>Escuta desconexão de clientes.</strong> Opcional — útil para limpeza de recursos quando um cliente se desconecta.</div>
+    </div>
+  </div>
+
+  <!-- Estendendo IoAdapter -->
+  <h3>Estendendo o IoAdapter</h3>
+  <p class="desc">O caso mais comum é sobrescrever <code>createIOServer()</code> para passar opções extras ao socket.io — como configurações de CORS ou limites:</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ioa-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="ioa-js">JavaScript</button>
+    </div>
+    <div id="ioa-ts" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// io-adapter.ts</span>
+<span class="kw">import</span> { IoAdapter } <span class="kw">from</span> <span class="st">'@nestjs/platform-socket.io'</span>;
+<span class="kw">import</span> { ServerOptions } <span class="kw">from</span> <span class="st">'socket.io'</span>;
+
+<span class="kw">export class</span> <span class="cn">CustomIoAdapter</span> <span class="kw">extends</span> <span class="cn">IoAdapter</span> {
+  createIOServer(port: <span class="nm">number</span>, options?: <span class="cn">ServerOptions</span>): <span class="kw">any</span> {
+    <span class="kw">const</span> server = <span class="kw">super</span>.createIOServer(port, {
+      ...options,
+      cors: {
+        origin: <span class="st">'https://meusite.com'</span>,
+        methods: [<span class="st">'GET'</span>, <span class="st">'POST'</span>],
+      },
+    });
+    <span class="kw">return</span> server;
+  }
+}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// main.ts</span>
+<span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+app.<span class="fn">useWebSocketAdapter</span>(<span class="kw">new</span> <span class="cn">CustomIoAdapter</span>(app));
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+    </div>
+    <div id="ioa-js" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// io-adapter.js</span>
+<span class="kw">const</span> { IoAdapter } = <span class="fn">require</span>(<span class="st">'@nestjs/platform-socket.io'</span>);
+
+<span class="kw">class</span> <span class="cn">CustomIoAdapter</span> <span class="kw">extends</span> <span class="cn">IoAdapter</span> {
+  createIOServer(port, options = {}) {
+    <span class="kw">return super</span>.createIOServer(port, {
+      ...options,
+      cors: { origin: <span class="st">'https://meusite.com'</span> },
+    });
+  }
+}
+
+module.exports = { <span class="cn">CustomIoAdapter</span> };</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 3 — REDIS SCALING
+══════════════════════════════════════════ -->
+<section id="s-redis">
+  <h2><span class="s-icon">🔴</span> Escalonamento Horizontal com Redis</h2>
+  <p class="section-lead">
+    Com múltiplas instâncias da sua aplicação atrás de um load balancer, cada instância tem seu próprio servidor socket.io isolado. Um <code>broadcast</code> em uma instância não alcança clientes conectados em outra. O <strong>Redis Adapter</strong> resolve isso usando pub/sub para sincronizar todos os servidores.
+  </p>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div>
+      <strong>Problema de múltiplas instâncias:</strong> sem Redis, o cliente A conectado na instância 1 não recebe mensagens emitidas pela instância 2 — mesmo usando namespaces ou rooms.
+    </div>
+  </div>
+
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install redis @socket.io/redis-adapter</code></pre>
+  </div>
+
+  <h3>Implementando o RedisIoAdapter</h3>
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="redis-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="redis-js">JavaScript</button>
+    </div>
+    <div id="redis-ts" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// redis-io.adapter.ts</span>
+<span class="kw">import</span> { IoAdapter } <span class="kw">from</span> <span class="st">'@nestjs/platform-socket.io'</span>;
+<span class="kw">import</span> { ServerOptions } <span class="kw">from</span> <span class="st">'socket.io'</span>;
+<span class="kw">import</span> { createAdapter } <span class="kw">from</span> <span class="st">'@socket.io/redis-adapter'</span>;
+<span class="kw">import</span> { createClient } <span class="kw">from</span> <span class="st">'redis'</span>;
+
+<span class="kw">export class</span> <span class="cn">RedisIoAdapter</span> <span class="kw">extends</span> <span class="cn">IoAdapter</span> {
+  <span class="kw">private</span> adapterConstructor: ReturnType&lt;<span class="kw">typeof</span> createAdapter&gt;;
+
+  <span class="kw">async</span> <span class="fn">connectToRedis</span>(): <span class="cn">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">const</span> pubClient = <span class="fn">createClient</span>({ url: <span class="st">'redis://localhost:6379'</span> });
+    <span class="kw">const</span> subClient = pubClient.<span class="fn">duplicate</span>();
+
+    <span class="kw">await</span> <span class="cn">Promise</span>.<span class="fn">all</span>([pubClient.<span class="fn">connect</span>(), subClient.<span class="fn">connect</span>()]);
+
+    <span class="kw">this</span>.adapterConstructor = <span class="fn">createAdapter</span>(pubClient, subClient);
+  }
+
+  createIOServer(port: <span class="nm">number</span>, options?: <span class="cn">ServerOptions</span>): <span class="kw">any</span> {
+    <span class="kw">const</span> server = <span class="kw">super</span>.<span class="fn">createIOServer</span>(port, options);
+    server.<span class="fn">adapter</span>(<span class="kw">this</span>.adapterConstructor);
+    <span class="kw">return</span> server;
+  }
+}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+<span class="kw">const</span> redisIoAdapter = <span class="kw">new</span> <span class="cn">RedisIoAdapter</span>(app);
+<span class="kw">await</span> redisIoAdapter.<span class="fn">connectToRedis</span>();   <span class="cm">// conecta antes de registrar</span>
+
+app.<span class="fn">useWebSocketAdapter</span>(redisIoAdapter);
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+    </div>
+    <div id="redis-js" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { IoAdapter } = <span class="fn">require</span>(<span class="st">'@nestjs/platform-socket.io'</span>);
+<span class="kw">const</span> { createAdapter } = <span class="fn">require</span>(<span class="st">'@socket.io/redis-adapter'</span>);
+<span class="kw">const</span> { createClient } = <span class="fn">require</span>(<span class="st">'redis'</span>);
+
+<span class="kw">class</span> <span class="cn">RedisIoAdapter</span> <span class="kw">extends</span> <span class="cn">IoAdapter</span> {
+  <span class="kw">async</span> <span class="fn">connectToRedis</span>() {
+    <span class="kw">const</span> pubClient = <span class="fn">createClient</span>({ url: <span class="st">'redis://localhost:6379'</span> });
+    <span class="kw">const</span> subClient = pubClient.<span class="fn">duplicate</span>();
+    <span class="kw">await</span> <span class="cn">Promise</span>.<span class="fn">all</span>([pubClient.<span class="fn">connect</span>(), subClient.<span class="fn">connect</span>()]);
+    <span class="kw">this</span>.adapterConstructor = <span class="fn">createAdapter</span>(pubClient, subClient);
+  }
+
+  createIOServer(port, options) {
+    <span class="kw">const</span> server = <span class="kw">super</span>.<span class="fn">createIOServer</span>(port, options);
+    server.<span class="fn">adapter</span>(<span class="kw">this</span>.adapterConstructor);
+    <span class="kw">return</span> server;
+  }
+}
+
+module.exports = { <span class="cn">RedisIoAdapter</span> };</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">🚨</div>
+    <div>
+      <strong>Sticky Sessions obrigatórias!</strong> Com múltiplas instâncias e socket.io usando long-polling (HTTP), o load balancer deve rotear <em>todas as requisições de um cliente</em> para a mesma instância. Sem isso, o handshake do socket.io falha. <strong>Solução alternativa:</strong> configure o cliente socket.io com <code>transports: ['websocket']</code> — WebSocket puro não sofre desse problema.
+    </div>
+  </div>
+
+  <h3>Opções do Redis Adapter</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Opção</th>
+          <th>Padrão</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>maxConcurrentMessages</code></td>
+          <td>1000</td>
+          <td>Mensagens processadas simultaneamente por evento. Excedido → cliente desconecta.</td>
+        </tr>
+        <tr>
+          <td><code>maxWaitingMessages</code></td>
+          <td>10000</td>
+          <td>Mensagens aguardando por evento antes de desconectar o cliente.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 4 — WsAdapter
+══════════════════════════════════════════ -->
+<section id="s-wsadapter">
+  <h2><span class="s-icon">⚡</span> WsAdapter — WebSockets Nativos</h2>
+  <p class="section-lead">
+    O <code>WsAdapter</code>, exportado por <code>@nestjs/platform-ws</code>, usa a biblioteca <code>ws</code> diretamente — sem o overhead do socket.io. É mais rápido e usa menos memória, mas abre mão de funcionalidades como rooms, namespaces e auto-reconnect.
+  </p>
+
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install @nestjs/platform-ws</code></pre>
+  </div>
+
+  <h3>Configuração</h3>
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ws-main">main.ts</button>
+      <button class="tab-btn" data-tab="ws-gw">Gateway</button>
+      <button class="tab-btn" data-tab="ws-opts">Opções</button>
+    </div>
+    <div id="ws-main" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// main.ts</span>
+<span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">WsAdapter</span> } <span class="kw">from</span> <span class="st">'@nestjs/platform-ws'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+  app.<span class="fn">useWebSocketAdapter</span>(<span class="kw">new</span> <span class="cn">WsAdapter</span>(app));
+  <span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+    <div id="ws-gw" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// WsAdapter NÃO suporta namespaces!</span>
+<span class="cm">// Use `path` como alternativa para rotear diferentes gateways</span>
+
+<span class="dc">@WebSocketGateway</span>({ path: <span class="st">'/users'</span> })
+<span class="kw">export class</span> <span class="cn">UsersGateway</span> {}
+
+<span class="dc">@WebSocketGateway</span>({ path: <span class="st">'/orders'</span> })
+<span class="kw">export class</span> <span class="cn">OrdersGateway</span> {}
+
+<span class="cm">// Cliente conectando:</span>
+<span class="cm">// new WebSocket('ws://localhost:3000/users')</span>
+<span class="cm">// new WebSocket('ws://localhost:3000/orders')</span></code></pre>
+      </div>
+    </div>
+    <div id="ws-opts" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Opções disponíveis no WsAdapter</span>
+app.<span class="fn">useWebSocketAdapter</span>(<span class="kw">new</span> <span class="cn">WsAdapter</span>(app, {
+  <span class="cm">// Tempo para upgrade HTTP→WS antes de rejeitar (ms)</span>
+  unclaimedUpgradeTimeout: <span class="nm">1000</span>,
+
+  <span class="cm">// Habilita graceful shutdown (aguarda conexões fecharem)</span>
+  gracefulShutdown: <span class="kw">true</span>,
+
+  <span class="cm">// Tempo máximo para aguardar conexões fecharem (ms)</span>
+  gracePeriod: <span class="nm">10_000</span>,
+
+  <span class="cm">// Tamanho máximo de mensagem em bytes (1 MiB)</span>
+  maxPayload: <span class="nm">1</span> * <span class="nm">1024</span> * <span class="nm">1024</span>,
+
+  <span class="cm">// Tamanho máximo do buffer de envio por cliente (128 MiB)</span>
+  maxSendBufferSize: <span class="nm">128</span> * <span class="nm">1024</span> * <span class="nm">1024</span>,
+
+  <span class="cm">// Mensagens concorrentes por cliente (padrão: 1000)</span>
+  maxConcurrentMessages: <span class="nm">500</span>,
+}));</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div>
+      <strong>Formato de mensagem:</strong> Com o <code>WsAdapter</code>, as mensagens devem seguir o formato <code>{ "event": "nome", "data": {...} }</code>. O socket.io usa um protocolo próprio diferente; <strong>os clientes não são compatíveis entre si</strong>.
+    </div>
+  </div>
+
+  <h3>Parser de mensagens customizado</h3>
+  <p class="desc">Precisa de um formato diferente de <code>{ event, data }</code>? Use <code>setMessageParser()</code>:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">WsAdapter</span> } <span class="kw">from</span> <span class="st">'@nestjs/platform-ws'</span>;
+
+<span class="kw">const</span> adapter = <span class="kw">new</span> <span class="cn">WsAdapter</span>(app);
+
+<span class="cm">// Parseia formato: "EVENTO:payload_json"</span>
+adapter.<span class="fn">setMessageParser</span>((rawMessage: <span class="nm">string</span>) => {
+  <span class="kw">const</span> colonIdx = rawMessage.<span class="fn">indexOf</span>(<span class="st">':'</span>);
+  <span class="kw">return</span> {
+    event: rawMessage.<span class="fn">slice</span>(<span class="nm">0</span>, colonIdx),
+    data:  <span class="cn">JSON</span>.<span class="fn">parse</span>(rawMessage.<span class="fn">slice</span>(colonIdx + <span class="nm">1</span>)),
+  };
+});
+
+app.<span class="fn">useWebSocketAdapter</span>(adapter);</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 5 — CUSTOM ADAPTER
+══════════════════════════════════════════ -->
+<section id="s-custom">
+  <h2><span class="s-icon">🔨</span> Custom Adapter do Zero</h2>
+  <p class="section-lead">
+    Quando IoAdapter e WsAdapter não atendem, implemente a interface <code>WebSocketAdapter</code> diretamente. O exemplo abaixo usa a biblioteca <code>ws</code> sem nenhum wrapper do NestJS.
+  </p>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div>
+      <strong>Dica prática:</strong> Para usar <code>ws</code> diretamente, o <code>WsAdapter</code> de <code>@nestjs/platform-ws</code> já faz isso com muito mais recursos. Um custom adapter faz sentido para bibliotecas não suportadas (<code>uWebSockets.js</code>, <code>sockjs</code>, etc.).
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="custom-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="custom-js">JavaScript</button>
+      <button class="tab-btn" data-tab="custom-reg">Registro</button>
+    </div>
+    <div id="custom-ts" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — my-ws.adapter.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">WebSocketAdapter</span>, <span class="cn">MessageMappingProperties</span>, <span class="cn">INestApplicationContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span>, <span class="fn">fromEvent</span>, EMPTY } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+<span class="kw">import</span> { <span class="fn">mergeMap</span>, <span class="fn">filter</span> } <span class="kw">from</span> <span class="st">'rxjs/operators'</span>;
+<span class="kw">import</span> { <span class="cn">WebSocketServer</span> } <span class="kw">from</span> <span class="st">'ws'</span>;
+
+<span class="kw">export class</span> <span class="cn">MyWsAdapter</span> <span class="kw">implements</span> <span class="cn">WebSocketAdapter</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> app: <span class="cn">INestApplicationContext</span>) {}
+
+  <span class="cm">// 1. Cria o servidor WS na porta</span>
+  <span class="fn">create</span>(port: <span class="nm">number</span>, options: <span class="kw">any</span> = {}): <span class="cn">WebSocketServer</span> {
+    <span class="kw">return new</span> <span class="cn">WebSocketServer</span>({ port, ...options });
+  }
+
+  <span class="cm">// 2. Escuta por conexões de novos clientes</span>
+  <span class="fn">bindClientConnect</span>(server: <span class="cn">WebSocketServer</span>, callback: <span class="cn">Function</span>) {
+    server.on(<span class="st">'connection'</span>, callback);
+  }
+
+  <span class="cm">// 3. Roteia mensagens recebidas para os handlers corretos</span>
+  <span class="fn">bindMessageHandlers</span>(
+    client: <span class="kw">any</span>,
+    handlers: <span class="cn">MessageMappingProperties</span>[],
+    process: (<span class="nm">data</span>: <span class="kw">any</span>) => <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt;,
+  ) {
+    <span class="fn">fromEvent</span>(client, <span class="st">'message'</span>)
+      .pipe(
+        <span class="fn">mergeMap</span>(data => <span class="kw">this</span>.<span class="fn">bindMessageHandler</span>(data, handlers, process)),
+        <span class="fn">filter</span>(result => result),
+      )
+      .subscribe(response => client.send(<span class="cn">JSON</span>.<span class="fn">stringify</span>(response)));
+  }
+
+  <span class="cm">// helper: encontra handler e executa</span>
+  <span class="fn">bindMessageHandler</span>(buffer: <span class="kw">any</span>, handlers: <span class="cn">MessageMappingProperties</span>[], process: <span class="cn">Function</span>) {
+    <span class="kw">const</span> message = <span class="cn">JSON</span>.<span class="fn">parse</span>(buffer.data);
+    <span class="kw">const</span> handler = handlers.find(h => h.message === message.event);
+    <span class="kw">if</span> (!handler) <span class="kw">return</span> EMPTY;
+    <span class="kw">return</span> <span class="fn">process</span>(handler.<span class="fn">callback</span>(message.data));
+  }
+
+  <span class="cm">// 4. Fecha o servidor</span>
+  <span class="fn">close</span>(server: <span class="cn">WebSocketServer</span>) {
+    server.<span class="fn">close</span>();
+  }
+}</code></pre>
+      </div>
+    </div>
+    <div id="custom-js" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript — my-ws.adapter.js</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { <span class="fn">fromEvent</span>, EMPTY } = <span class="fn">require</span>(<span class="st">'rxjs'</span>);
+<span class="kw">const</span> { <span class="fn">mergeMap</span>, <span class="fn">filter</span> } = <span class="fn">require</span>(<span class="st">'rxjs/operators'</span>);
+<span class="kw">const</span> { <span class="cn">WebSocketServer</span> } = <span class="fn">require</span>(<span class="st">'ws'</span>);
+
+<span class="kw">class</span> <span class="cn">MyWsAdapter</span> {
+  <span class="kw">constructor</span>(app) { <span class="kw">this</span>.app = app; }
+
+  <span class="fn">create</span>(port, options = {}) {
+    <span class="kw">return new</span> <span class="cn">WebSocketServer</span>({ port, ...options });
+  }
+
+  <span class="fn">bindClientConnect</span>(server, callback) {
+    server.on(<span class="st">'connection'</span>, callback);
+  }
+
+  <span class="fn">bindMessageHandlers</span>(client, handlers, process) {
+    <span class="fn">fromEvent</span>(client, <span class="st">'message'</span>)
+      .pipe(
+        <span class="fn">mergeMap</span>(data => <span class="kw">this</span>.<span class="fn">bindMessageHandler</span>(data, handlers, process)),
+        <span class="fn">filter</span>(result => result),
+      )
+      .subscribe(response => client.send(<span class="cn">JSON</span>.<span class="fn">stringify</span>(response)));
+  }
+
+  <span class="fn">bindMessageHandler</span>(buffer, handlers, process) {
+    <span class="kw">const</span> message = <span class="cn">JSON</span>.<span class="fn">parse</span>(buffer.data);
+    <span class="kw">const</span> handler = handlers.find(h => h.message === message.event);
+    <span class="kw">if</span> (!handler) <span class="kw">return</span> EMPTY;
+    <span class="kw">return</span> <span class="fn">process</span>(handler.callback(message.data));
+  }
+
+  <span class="fn">close</span>(server) { server.close(); }
+}
+
+module.exports = { <span class="cn">MyWsAdapter</span> };</code></pre>
+      </div>
+    </div>
+    <div id="custom-reg" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">MyWsAdapter</span> } <span class="kw">from</span> <span class="st">'./my-ws.adapter'</span>;
+
+<span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+app.<span class="fn">useWebSocketAdapter</span>(<span class="kw">new</span> <span class="cn">MyWsAdapter</span>(app));
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);
+
+<span class="cm">// Gateway funciona normalmente — nenhuma mudança necessária:</span>
+<span class="dc">@WebSocketGateway</span>()
+<span class="kw">export class</span> <span class="cn">EventsGateway</span> {
+  <span class="dc">@SubscribeMessage</span>(<span class="st">'events'</span>)
+  <span class="fn">handleEvent</span>(client: <span class="kw">any</span>, data: <span class="nm">string</span>) {
+    <span class="kw">return</span> data; <span class="cm">// ecoa de volta ao cliente</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 6 — COMPARATIVO
+══════════════════════════════════════════ -->
+<section id="s-comparativo">
+  <h2><span class="s-icon">⚖️</span> Comparativo: Qual adapter escolher?</h2>
+
+  <div class="table-wrap">
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th>Critério</th>
+          <th>IoAdapter (socket.io)</th>
+          <th>WsAdapter (nativo)</th>
+          <th>Custom Adapter</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Performance</td>
+          <td class="mid">Moderada</td>
+          <td class="yes">Alta</td>
+          <td class="yes">Máxima*</td>
+        </tr>
+        <tr>
+          <td>Namespaces</td>
+          <td class="yes">✓ Suporte nativo</td>
+          <td class="no">✗ Use <code>path</code></td>
+          <td class="mid">Depende da lib</td>
+        </tr>
+        <tr>
+          <td>Rooms / Broadcast</td>
+          <td class="yes">✓ Nativo</td>
+          <td class="no">✗ Manual</td>
+          <td class="mid">Depende da lib</td>
+        </tr>
+        <tr>
+          <td>Escalonamento</td>
+          <td class="yes">Redis Adapter</td>
+          <td class="no">Manual</td>
+          <td class="mid">Depende da lib</td>
+        </tr>
+        <tr>
+          <td>Auto-reconnect</td>
+          <td class="yes">✓ Cliente socket.io</td>
+          <td class="no">✗ Manual</td>
+          <td class="mid">Depende da lib</td>
+        </tr>
+        <tr>
+          <td>Fallback HTTP</td>
+          <td class="yes">✓ Long-polling</td>
+          <td class="no">✗ Apenas WS</td>
+          <td class="mid">Depende da lib</td>
+        </tr>
+        <tr>
+          <td>Complexidade de config</td>
+          <td class="yes">Simples</td>
+          <td class="yes">Simples</td>
+          <td class="no">Alta</td>
+        </tr>
+        <tr>
+          <td>Caso de uso ideal</td>
+          <td><em>Chat, apps colaborativos, escalonamento</em></td>
+          <td><em>APIs WS puras, alta performance</em></td>
+          <td><em>Lib específica ou protocolo custom</em></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">💡</div>
+    <div>
+      <strong>Regra geral:</strong> comece com <code>IoAdapter</code> (padrão). Migre para <code>WsAdapter</code> se precisar de performance e abrir mão de rooms/namespaces. Crie um Custom Adapter apenas quando precisar de uma biblioteca de transporte completamente diferente.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 7 — REGISTRO
+══════════════════════════════════════════ -->
+<section id="s-registro">
+  <h2><span class="s-icon">🚀</span> Registro e Configuração</h2>
+  <p class="section-lead">
+    Todo adapter é registrado via <code>app.useWebSocketAdapter()</code> <strong>antes</strong> de <code>app.listen()</code>. Para adapters assíncronos (como Redis), complete a inicialização antes de registrar.
+  </p>
+
+  <h3>Passo a passo de registro</h3>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <strong>Instancie o adapter</strong>
+        <p>Crie a instância, passando <code>app</code> para adapters que precisam do contexto NestJS (acesso a serviços via DI).</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <strong>Inicialize recursos assíncronos (se necessário)</strong>
+        <p>Para RedisIoAdapter, chame <code>await adapter.connectToRedis()</code> antes do próximo passo.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <strong>Registre com <code>app.useWebSocketAdapter()</code></strong>
+        <p>Substitui o IoAdapter padrão. Deve ser chamado <strong>antes</strong> de <code>app.listen()</code>.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <strong>Inicie a aplicação</strong>
+        <p><code>await app.listen(3000)</code> — o adapter escolhido estará em uso a partir daqui.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Acesso a serviços NestJS dentro do adapter</h3>
+  <p class="desc">O adapter recebe <code>INestApplicationContext</code>. Use <code>app.get()</code> para injetar serviços:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">IoAdapter</span> } <span class="kw">from</span> <span class="st">'@nestjs/platform-socket.io'</span>;
+<span class="kw">import</span> { <span class="cn">ConfigService</span> } <span class="kw">from</span> <span class="st">'@nestjs/config'</span>;
+
+<span class="kw">export class</span> <span class="cn">ConfigurableIoAdapter</span> <span class="kw">extends</span> <span class="cn">IoAdapter</span> {
+  <span class="kw">private</span> configService: <span class="cn">ConfigService</span>;
+
+  <span class="kw">constructor</span>(app: <span class="kw">any</span>) {
+    <span class="kw">super</span>(app);
+    <span class="cm">// Acessa ConfigService via DI do NestJS</span>
+    <span class="kw">this</span>.configService = app.<span class="fn">get</span>(<span class="cn">ConfigService</span>);
+  }
+
+  createIOServer(port: <span class="nm">number</span>, options?: <span class="kw">any</span>): <span class="kw">any</span> {
+    <span class="kw">const</span> origin = <span class="kw">this</span>.configService.<span class="fn">get</span>(<span class="st">'CORS_ORIGIN'</span>);
+    <span class="kw">return super</span>.<span class="fn">createIOServer</span>(port, { ...options, cors: { origin } });
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-icon">✅</div>
+    <div>
+      <strong>Referência de código:</strong> O repositório oficial do NestJS possui o exemplo <code>16-gateways-ws</code> demonstrando o custom adapter com a biblioteca <code>ws</code>. Consulte em <a href="https://github.com/nestjs/nest/tree/master/sample/16-gateways-ws" target="_blank" rel="noopener">github.com/nestjs/nest/tree/master/sample/16-gateways-ws</a>.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 8 — QUIZ
+══════════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Adapters</h2>
+  <p class="section-lead">Teste seu entendimento sobre WebSocket Adapters no NestJS.</p>
+
+  <div class="quiz-section" id="quiz">
+    <!-- Q1 -->
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Qual adapter o NestJS usa por padrão, sem nenhuma configuração adicional?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>WsAdapter (ws nativo)</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>IoAdapter (socket.io)</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Custom Adapter</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>HttpAdapter</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">Quais são os 4 métodos <strong>obrigatórios</strong> da interface <code>WebSocketAdapter</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>init, start, handleMessage, stop</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>create, bindClientConnect, bindMessageHandlers, close</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>connect, listen, dispatch, destroy</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>setup, attach, route, teardown</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">Para escalonar horizontalmente com múltiplas instâncias usando socket.io, qual é a solução correta?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Usar o WsAdapter em vez do IoAdapter</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Implementar um custom adapter com round-robin</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Adicionar @socket.io/redis-adapter ao IoAdapter via createIOServer()</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Usar WebSockets nativos que suportam broadcast global</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O <code>WsAdapter</code> de <code>@nestjs/platform-ws</code> <strong>não</strong> suporta namespaces. Como separar múltiplos gateways?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Usando rooms distintas por gateway</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Usando a opção <code>path</code> em @WebSocketGateway</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Criando instâncias separadas da aplicação</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>WsAdapter não permite múltiplos gateways</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Por que o uso de múltiplas instâncias com socket.io e Redis requer <strong>sticky sessions</strong> no load balancer?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Porque o Redis não suporta múltiplas conexões simultâneas</span></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Porque o long-polling do socket.io envia múltiplas requisições HTTP que precisam chegar à mesma instância</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Porque o Redis armazena o estado da sessão por instância</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Porque o NestJS bloqueia conexões de instâncias diferentes</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Como o <code>RedisIoAdapter</code> deve ser registrado em <code>main.ts</code>? O que é necessário antes de <code>app.useWebSocketAdapter()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Apenas instanciar e registrar: <code>app.useWebSocketAdapter(new RedisIoAdapter(app))</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Instanciar, chamar <code>await adapter.connectToRedis()</code>, depois registrar</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Registrar via módulo com <code>forRoot({ redis: true })</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Apenas instalar <code>redis</code>; o NestJS detecta automaticamente</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Qual método do <code>WebSocketAdapter</code> você sobrescreve no <code>IoAdapter</code> para personalizar o servidor socket.io (como adicionar CORS ou o Redis Adapter)?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>bindClientConnect()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>create()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>createIOServer()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>bindMessageHandlers()</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME TOGGLE ══ */
+const root = document.documentElement;
+const btn  = document.getElementById('theme-toggle');
+let theme  = 'dark';
+
+function applyTheme(t) {
+  theme = t;
+  root.setAttribute('data-theme', t);
+  btn.textContent = t === 'dark' ? '☀︎' : '☾';
+  try { localStorage.setItem('ws-adapters-theme', t); } catch(_) {}
+}
+
+try {
+  const saved = localStorage.getItem('ws-adapters-theme');
+  applyTheme(saved || 'dark');
+} catch(_) { applyTheme('dark'); }
+
+btn.addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = document.querySelectorAll('section[id]');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.dataset.target === e.target.id));
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+sections.forEach(s => observer.observe(s));
+
+navLinks.forEach(link => {
+  link.addEventListener('click', () => {
+    const target = document.getElementById(link.dataset.target);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group => {
+  const wrap = group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.tab;
+      group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      wrap.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(id)?.classList.add('active');
+    });
+  });
+});
+
+/* ══ CODE COPY ══ */
+document.querySelectorAll('.code-copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.closest('.code-wrap')?.querySelector('pre code');
+    if (!code) return;
+    const text = code.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copiado';
+      setTimeout(() => btn.textContent = 'Copiar', 2000);
+    }).catch(() => {
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    });
+  });
+});
+
+/* ══ QUIZ ══ */
+const correct = [1, 1, 2, 1, 1, 1, 2];
+
+const feedbacks = [
+  [
+    "Errado. WsAdapter usa WebSockets nativos via a lib ws — precisa de instalação explícita via @nestjs/platform-ws.",
+    "Correto! 🎉 O NestJS usa IoAdapter (socket.io) por padrão, sem qualquer configuração adicional.",
+    "Errado. Um Custom Adapter requer implementação manual da interface WebSocketAdapter.",
+    "Errado. HttpAdapter é o adapter para HTTP, não para WebSockets.",
+  ],
+  [
+    "Errado. Esses métodos não existem na interface WebSocketAdapter.",
+    "Correto! 🎉 Os 4 métodos obrigatórios são: create, bindClientConnect, bindMessageHandlers e close. bindClientDisconnect é opcional.",
+    "Errado. connect, listen, dispatch e destroy não fazem parte da interface WebSocketAdapter.",
+    "Errado. Esses métodos não correspondem à interface WebSocketAdapter do NestJS.",
+  ],
+  [
+    "Errado. O WsAdapter resolve o problema de performance, mas não de sincronização entre instâncias com socket.io.",
+    "Errado. Embora possa funcionar para HTTP, não resolve a sincronização de mensagens entre instâncias socket.io.",
+    "Correto! 🎉 O @socket.io/redis-adapter usa pub/sub do Redis para sincronizar todos os servidores socket.io, resolvendo o problema de múltiplas instâncias.",
+    "Errado. WebSockets nativos também sofrem do mesmo problema de isolamento entre instâncias.",
+  ],
+  [
+    "Errado. Rooms são um conceito do socket.io e não existem no WsAdapter nativo.",
+    "Correto! 🎉 Com o WsAdapter, namespaces não são suportados. Use a opção path em @WebSocketGateway({ path: '/usuarios' }) para separar gateways.",
+    "Errado. Criar instâncias separadas é excessivo e desnecessário para esse caso.",
+    "Errado. O WsAdapter permite múltiplos gateways — só não suporta namespaces, usando path como alternativa.",
+  ],
+  [
+    "Errado. O Redis suporta muitas conexões simultâneas — esse não é o problema.",
+    "Correto! 🎉 O socket.io usa long-polling HTTP como fallback. Cada requisição de polling pode ir para uma instância diferente, corrompendo o handshake de upgrade para WebSocket. Solução: sticky sessions OU transports: ['websocket'] no cliente.",
+    "Errado. O Redis armazena mensagens para pub/sub, não sessões por instância.",
+    "Errado. O NestJS não bloqueia conexões de instâncias diferentes — o problema é no protocolo socket.io.",
+  ],
+  [
+    "Errado. Apenas instanciar e registrar funciona para adapters síncronos. O Redis exige conexão async antes.",
+    "Correto! 🎉 O RedisIoAdapter tem um método connectToRedis() assíncrono que deve ser aguardado (await) antes de useWebSocketAdapter(), garantindo que a conexão Redis esteja ativa.",
+    "Errado. O NestJS não tem um forRoot com opção redis para adapters.",
+    "Errado. O NestJS não detecta automaticamente o Redis — a configuração é sempre explícita.",
+  ],
+  [
+    "Errado. bindClientConnect apenas escuta por novas conexões de clientes.",
+    "Errado. create() cria o servidor WebSocket, mas não é um método do IoAdapter — é herdado indiretamente.",
+    "Correto! 🎉 createIOServer() é o método do IoAdapter que cria e configura o servidor socket.io. É aqui que você chama super.createIOServer() com suas opções extras e aplica o Redis adapter.",
+    "Errado. bindMessageHandlers roteia mensagens para handlers — não é o lugar para configurar o servidor.",
+  ],
+];
+
+let answered = new Array(7).fill(false);
+let score = 0;
+
+document.querySelectorAll('.quiz-q').forEach((qEl, qi) => {
+  qEl.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (answered[qi]) return;
+      answered[qi] = true;
+      const chosen = parseInt(opt.dataset.idx);
+      const fb = qEl.querySelector('.q-feedback');
+      qEl.querySelectorAll('.quiz-opt').forEach(o => {
+        o.disabled = true;
+        const idx = parseInt(o.dataset.idx);
+        if (idx === correct[qi]) { o.classList.add('correct'); o.querySelector('.opt-mark').textContent = '✓'; }
+      });
+      if (chosen === correct[qi]) {
+        score++;
+        fb.className = 'q-feedback ok show';
+      } else {
+        opt.classList.add('wrong');
+        opt.querySelector('.opt-mark').textContent = '✗';
+        fb.className = 'q-feedback err show';
+      }
+      fb.textContent = feedbacks[qi][chosen];
+      if (answered.every(Boolean)) showScore();
+    });
+  });
+});
+
+function showScore() {
+  const scoreEl = document.getElementById('quiz-score');
+  scoreEl.classList.add('show');
+  document.getElementById('score-num').textContent = score;
+  const pct = score / 7;
+  const msg = pct === 1
+    ? 'Perfeito! 🏆 Você dominou WebSocket Adapters no NestJS!'
+    : pct >= 0.7
+    ? '🎉 Muito bem! Você tem um sólido entendimento de Adapters.'
+    : pct >= 0.5
+    ? '📚 Bom progresso! Revise os conceitos de IoAdapter e Redis scaling.'
+    : '💪 Continue estudando! Os Adapters são fundamentais para escalonamento.';
+  document.getElementById('score-msg').textContent = msg;
+  scoreEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  answered.fill(false);
+  score = 0;
+  document.querySelectorAll('.quiz-q').forEach(qEl => {
+    qEl.querySelectorAll('.quiz-opt').forEach(o => {
+      o.disabled = false;
+      o.className = 'quiz-opt';
+      o.querySelector('.opt-mark').textContent = '';
+    });
+    const fb = qEl.querySelector('.q-feedback');
+    fb.className = 'q-feedback';
+    fb.textContent = '';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({ behavior: 'smooth' });
+});
+</script>
+
+</body></html>

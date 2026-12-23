@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Controllers — Aula Completa</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --red: #e0234e;
+    --red-dim: #3a0d1e;
+    --blue: #4f8ef7;
+    --blue-dim: #1a2a4a;
+    --green: #3ecf8e;
+    --green-dim: #0d2e20;
+    --yellow: #f7c948;
+    --yellow-dim: #2e2400;
+    --purple: #a78bfa;
+    --purple-dim: #1e1535;
+    --text: #e2e8f0;
+    --text-muted: #7c85a2;
+    --text-dim: #4a5278;
+    --code-bg: #12151f;
+    --tag-bg: #1e2235;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #1a0a14 0%, #0f1117 60%);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 32px 32px;
+    text-align: center;
+  }
+  .logo-badge {
+    display: inline-block;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  header h1 {
+    font-size: clamp(24px, 5vw, 38px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  header h1 span { color: var(--red); }
+  header p {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 600px;
+    margin: 0 auto 24px;
+  }
+
+  /* ── Índice de Seções ── */
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 0 32px 32px;
+  }
+  .toc a {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    transition: all .2s;
+  }
+  .toc a:hover { border-color: var(--red); color: var(--text); }
+
+  /* ── Layout ── */
+  main { max-width: 860px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ── Seções ── */
+  section { margin-top: 56px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .section-number {
+    background: var(--red);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .section-header h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* ── Caixas de Texto ── */
+  p { color: var(--text); margin-bottom: 14px; }
+  p:last-child { margin-bottom: 0; }
+
+  .explain-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+  }
+  .explain-box .box-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 8px;
+  }
+
+  .analogy-box {
+    background: var(--yellow-dim);
+    border: 1px solid #4a3800;
+    border-left: 3px solid var(--yellow);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+  }
+  .analogy-box .box-title { color: var(--yellow); }
+
+  .warn-box {
+    background: var(--red-dim);
+    border: 1px solid #5a1020;
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+  }
+  .warn-box .box-title { color: var(--red); }
+
+  .tip-box {
+    background: var(--green-dim);
+    border: 1px solid #1a4a35;
+    border-left: 3px solid var(--green);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+  }
+  .tip-box .box-title { color: var(--green); }
+
+  .box-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* ── Código ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 18px 0;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #181b29;
+    border-bottom: 1px solid var(--border);
+  }
+  .code-filename {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+  }
+  .code-lang {
+    font-size: 11px;
+    background: var(--tag-bg);
+    color: var(--blue);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  pre {
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  code { color: #abb2bf; }
+  .kw { color: #c678dd; }   /* keyword */
+  .dec { color: #e06c75; }  /* decorator */
+  .str { color: #98c379; }  /* string */
+  .fn { color: #61afef; }   /* function/method */
+  .ty { color: #e5c07b; }   /* type */
+  .cm { color: #5c6370; font-style: italic; } /* comment */
+  .num { color: #d19a66; }
+
+  /* ── Anotações inline no código ── */
+  .code-annotated {
+    position: relative;
+  }
+
+  /* ── Tabela de decorators ── */
+  .decorator-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    font-size: 13px;
+  }
+  .decorator-table th {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .decorator-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .decorator-table tr:last-child td { border-bottom: none; }
+  .decorator-table tr:hover td { background: var(--surface); }
+  .decorator-table .mono {
+    font-family: 'Cascadia Code', monospace;
+    color: var(--red);
+    font-size: 12.5px;
+  }
+  .decorator-table .equiv {
+    font-family: 'Cascadia Code', monospace;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  /* ── Fluxo visual ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 20px 0;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 100px;
+  }
+  .flow-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+  }
+  .flow-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    font-weight: 600;
+  }
+  .flow-arrow {
+    color: var(--border);
+    font-size: 22px;
+    padding: 0 6px;
+    margin-bottom: 20px;
+  }
+
+  /* ── CRUD cards ── */
+  .crud-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .crud-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .crud-card .method {
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .get { background: var(--blue-dim); color: var(--blue); }
+  .post { background: var(--green-dim); color: var(--green); }
+  .put { background: var(--yellow-dim); color: var(--yellow); }
+  .del { background: var(--red-dim); color: var(--red); }
+  .patch { background: var(--purple-dim); color: var(--purple); }
+  .crud-card h4 { font-size: 13px; color: #fff; margin-bottom: 4px; }
+  .crud-card p { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+  /* ── Quiz ── */
+  .quiz-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    margin-top: 56px;
+  }
+  .quiz-section h2 {
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .quiz-section > p {
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+  .quiz-q { margin-bottom: 28px; }
+  .quiz-q p { color: var(--text); font-weight: 600; margin-bottom: 12px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-size: 14px;
+    color: var(--text);
+    text-align: left;
+    width: 100%;
+  }
+  .quiz-opt:hover { border-color: var(--blue); }
+  .quiz-opt.correct { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .quiz-opt.wrong { border-color: var(--red); background: var(--red-dim); color: var(--red); }
+  .quiz-opt.disabled { cursor: default; }
+  .quiz-opt .opt-letter {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .quiz-feedback {
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 10px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: var(--green-dim); color: var(--green); border: 1px solid #1a4a35; }
+  .quiz-feedback.err { background: var(--red-dim); color: var(--red); border: 1px solid #5a1020; }
+
+  /* ── Score ── */
+  #score-display {
+    display: none;
+    text-align: center;
+    padding: 24px;
+    background: var(--surface2);
+    border-radius: 10px;
+    margin-top: 20px;
+  }
+  #score-display h3 { font-size: 22px; color: #fff; margin-bottom: 8px; }
+  #score-display p { color: var(--text-muted); }
+
+  /* ── Separador ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  /* ── Pill ── */
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 12px;
+    vertical-align: middle;
+  }
+  .pill-red { background: var(--red-dim); color: var(--red); }
+  .pill-green { background: var(--green-dim); color: var(--green); }
+  .pill-blue { background: var(--blue-dim); color: var(--blue); }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    header { padding: 28px 20px 20px; }
+    main { padding: 0 16px 60px; }
+    .flow { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">NestJS · Bootcamp</div>
+  <h1>Controllers no <span>NestJS</span></h1>
+  <p>Aula completa — do zero ao CRUD, com teoria, código anotado e quiz final.</p>
+</header>
+
+<div class="toc">
+  <a href="#s1">O que é um Controller</a>
+  <a href="#s2">Routing & Decorators</a>
+  <a href="#s3">Request Object</a>
+  <a href="#s4">Métodos HTTP (CRUD)</a>
+  <a href="#s5">Parâmetros de Rota</a>
+  <a href="#s6">Query Params & Body</a>
+  <a href="#s7">Status Code & Headers</a>
+  <a href="#s8">Async & DTO</a>
+  <a href="#s9">CRUD Completo</a>
+  <a href="#s10">Registrando no Módulo</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s1">
+  <div class="section-header">
+    <div class="section-number">1</div>
+    <h2>O que é um Controller?</h2>
+  </div>
+
+  <p>Pensa no seu backend como um restaurante. O <strong>Controller</strong> é o garçom: ele recebe o pedido do cliente (requisição HTTP), leva para a cozinha (camada de serviço), e traz de volta o prato (resposta HTTP). Ele não cozinha — só intermedia.</p>
+
+  <div class="analogy-box">
+    <div class="box-title">🍽️ Analogia</div>
+    <p><strong>Cliente (browser/app)</strong> → faz um pedido (HTTP Request)<br>
+    <strong>Controller</strong> → garçom que recebe e encaminha<br>
+    <strong>Service</strong> → cozinheiro que processa a lógica<br>
+    <strong>Resposta</strong> → prato entregue de volta</p>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-icon" style="background:#1a2a4a;">🌐</div>
+      <div class="flow-label">Cliente<br>(HTTP Request)</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon" style="background:#3a0d1e;">🎯</div>
+      <div class="flow-label">Controller<br>(roteamento)</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon" style="background:#0d2e20;">⚙️</div>
+      <div class="flow-label">Service<br>(lógica)</div>
+    </div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">
+      <div class="flow-icon" style="background:#2e2400;">💾</div>
+      <div class="flow-label">Database<br>(dados)</div>
+    </div>
+    <div class="flow-arrow">←</div>
+    <div class="flow-step">
+      <div class="flow-icon" style="background:#1a2a4a;">📦</div>
+      <div class="flow-label">Response<br>(JSON)</div>
+    </div>
+  </div>
+
+  <div class="explain-box">
+    <div class="box-title">📖 Definição Técnica</div>
+    <p>Controllers são responsáveis por receber <strong>requisições</strong> HTTP e retornar <strong>respostas</strong> ao cliente. O mecanismo de <em>routing</em> determina qual controller cuida de cada requisição. Controllers são classes TypeScript decoradas com <code>@Controller()</code>.</p>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s2">
+  <div class="section-header">
+    <div class="section-number">2</div>
+    <h2>Routing & Decorators</h2>
+  </div>
+
+  <p>No NestJS, <strong>decorators</strong> são a mágica que transforma uma classe TypeScript comum em um controller. Um decorator é aquele <code>@</code> antes da classe ou método — ele adiciona metadados que o Nest usa para montar o mapa de rotas.</p>
+
+  <div class="analogy-box">
+    <div class="box-title">🏷️ Analogia</div>
+    <p>Pensa no decorator como uma <strong>etiqueta</strong> que você cola na porta do restaurante: <em>"@Controller('cats') — aqui só entra pedido de gatos"</em>. E dentro, cada mesa tem sua própria etiqueta: <em>"@Get() — pedido de listagem"</em>.</p>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// 1. Importa os decorators necessários</span>
+<span class="kw">import</span> { Controller, Get } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// 2. @Controller('cats') define o PREFIXO de rota</span>
+<span class="cm">//    Todas as rotas desta classe começarão com /cats</span>
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="cm">// 3. @Get() mapeia o método HTTP GET</span>
+  <span class="cm">//    Sem argumento = rota base → GET /cats</span>
+  <span class="dec">@Get</span>()
+  <span class="fn">findAll</span>(): <span class="ty">string</span> {
+    <span class="kw">return</span> <span class="str">'Lista de todos os gatos'</span>;
+  }
+
+  <span class="cm">// 4. @Get('breed') adiciona sub-rota → GET /cats/breed</span>
+  <span class="dec">@Get</span>(<span class="str">'breed'</span>)
+  <span class="fn">findByBreed</span>(): <span class="ty">string</span> {
+    <span class="kw">return</span> <span class="str">'Lista por raça'</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="tip-box">
+    <div class="box-title">💡 Como o Nest monta a rota</div>
+    <p><strong>Rota final = prefixo do @Controller + caminho do @Get/@Post/@Put...</strong><br><br>
+    Se <code>@Controller('cats')</code> e o método tem <code>@Get('breed')</code> → rota = <code>GET /cats/breed</code><br>
+    Se o método tem <code>@Get()</code> sem argumento → rota = <code>GET /cats</code></p>
+  </div>
+
+  <div class="tip-box">
+    <div class="box-title">⚡ CLI do NestJS</div>
+    <p>Não precisa criar na mão. O CLI gera o arquivo automaticamente:</p>
+    <code style="display:block; background: var(--code-bg); padding:12px; border-radius:6px; font-family:monospace; font-size:13px; color: var(--green); margin-top:10px;">$ nest g controller cats</code>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s3">
+  <div class="section-header">
+    <div class="section-number">3</div>
+    <h2>O Objeto Request</h2>
+  </div>
+
+  <p>Quando o cliente faz uma requisição, ela carrega muita informação: cabeçalhos, corpo, parâmetros de URL, IP, etc. O Nest te dá decorators específicos para acessar cada parte — sem precisar pegar o objeto <code>request</code> inteiro.</p>
+
+  <table class="decorator-table">
+    <thead>
+      <tr>
+        <th>Decorator</th>
+        <th>O que extrai</th>
+        <th>Equivalente Express</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono">@Req()</span></td>
+        <td>Objeto request completo</td>
+        <td><span class="equiv">req</span></td>
+      </tr>
+      <tr>
+        <td><span class="mono">@Param('id')</span></td>
+        <td>Parâmetro de rota (<code>:id</code>)</td>
+        <td><span class="equiv">req.params['id']</span></td>
+      </tr>
+      <tr>
+        <td><span class="mono">@Body()</span></td>
+        <td>Corpo da requisição (JSON)</td>
+        <td><span class="equiv">req.body</span></td>
+      </tr>
+      <tr>
+        <td><span class="mono">@Query('age')</span></td>
+        <td>Query string (<code>?age=2</code>)</td>
+        <td><span class="equiv">req.query['age']</span></td>
+      </tr>
+      <tr>
+        <td><span class="mono">@Headers('auth')</span></td>
+        <td>Header HTTP</td>
+        <td><span class="equiv">req.headers['auth']</span></td>
+      </tr>
+      <tr>
+        <td><span class="mono">@Ip()</span></td>
+        <td>IP do cliente</td>
+        <td><span class="equiv">req.ip</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="warn-box">
+    <div class="box-title">⚠️ Evite usar @Req() diretamente</div>
+    <p>Você <em>pode</em> injetar o objeto request inteiro com <code>@Req()</code>, mas isso amarra o código ao Express e dificulta testes. Prefira sempre os decorators específicos — <code>@Body()</code>, <code>@Param()</code>, <code>@Query()</code> — que são mais limpos e portáveis.</p>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s4">
+  <div class="section-header">
+    <div class="section-number">4</div>
+    <h2>Métodos HTTP — O CRUD</h2>
+  </div>
+
+  <p>Cada operação CRUD mapeada para um método HTTP. O Nest tem um decorator para cada um deles.</p>
+
+  <div class="crud-grid">
+    <div class="crud-card">
+      <div class="method get">GET</div>
+      <h4>@Get()</h4>
+      <p>Buscar dados. Não altera estado.</p>
+    </div>
+    <div class="crud-card">
+      <div class="method post">POST</div>
+      <h4>@Post()</h4>
+      <p>Criar novo recurso. Status padrão: 201.</p>
+    </div>
+    <div class="crud-card">
+      <div class="method put">PUT</div>
+      <h4>@Put()</h4>
+      <p>Atualizar recurso inteiro (substituir).</p>
+    </div>
+    <div class="crud-card">
+      <div class="method patch">PATCH</div>
+      <h4>@Patch()</h4>
+      <p>Atualizar parcialmente (campos específicos).</p>
+    </div>
+    <div class="crud-card">
+      <div class="method del">DELETE</div>
+      <h4>@Delete()</h4>
+      <p>Remover recurso pelo id.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Controller, Get, Post, Put, Delete, Patch } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dec">@Post</span>()      <span class="cm">// POST /cats</span>
+  <span class="fn">create</span>() { <span class="kw">return</span> <span class="str">'cria um gato'</span>; }
+
+  <span class="dec">@Get</span>()       <span class="cm">// GET /cats</span>
+  <span class="fn">findAll</span>() { <span class="kw">return</span> <span class="str">'lista todos'</span>; }
+
+  <span class="dec">@Get</span>(<span class="str">':id'</span>)  <span class="cm">// GET /cats/42</span>
+  <span class="fn">findOne</span>() { <span class="kw">return</span> <span class="str">'busca por id'</span>; }
+
+  <span class="dec">@Put</span>(<span class="str">':id'</span>)  <span class="cm">// PUT /cats/42</span>
+  <span class="fn">update</span>() { <span class="kw">return</span> <span class="str">'atualiza por id'</span>; }
+
+  <span class="dec">@Delete</span>(<span class="str">':id'</span>) <span class="cm">// DELETE /cats/42</span>
+  <span class="fn">remove</span>() { <span class="kw">return</span> <span class="str">'deleta por id'</span>; }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s5">
+  <div class="section-header">
+    <div class="section-number">5</div>
+    <h2>Parâmetros de Rota</h2>
+  </div>
+
+  <p>Quando você precisa que o id ou outro valor dinâmico faça parte da URL (ex: <code>/cats/42</code>), você usa <strong>route parameters</strong>. Defina com <code>:nomeDoPArametro</code> na rota e capture com <code>@Param()</code>.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// Opção 1: pegar todos os params como objeto</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(<span class="dec">@Param</span>() params: <span class="kw">any</span>): <span class="ty">string</span> {
+  console.log(params.id); <span class="cm">// ex: "42"</span>
+  <span class="kw">return</span> <span class="str">`Gato #${params.id}`</span>;
+}
+
+<span class="cm">// Opção 2 (recomendada): extrair direto pelo nome</span>
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) id: <span class="ty">string</span>): <span class="ty">string</span> {
+  <span class="kw">return</span> <span class="str">`Gato #${id}`</span>;
+  <span class="cm">// GET /cats/42 → "Gato #42"</span>
+}</code></pre>
+  </div>
+
+  <div class="warn-box">
+    <div class="box-title">⚠️ Ordem importa! Static antes de Param</div>
+    <p>Rotas estáticas devem vir ANTES das dinâmicas. Caso contrário, <code>GET /cats/me</code> seria capturado por <code>:id</code> e nunca chegaria ao handler certo.</p>
+    <div style="margin-top:12px; background: var(--code-bg); padding:14px; border-radius:8px; font-family:monospace; font-size:13px; line-height:1.8;">
+      <span style="color:var(--green)">✅ CERTO</span><br>
+      <span style="color:var(--text-muted)">@Get('me')   ← estático primeiro</span><br>
+      <span style="color:var(--text-muted)">@Get(':id')  ← dinâmico depois</span><br><br>
+      <span style="color:var(--red)">❌ ERRADO</span><br>
+      <span style="color:var(--text-muted)">@Get(':id')  ← captura "me" antes de chegar abaixo</span><br>
+      <span style="color:var(--text-muted)">@Get('me')   ← nunca é alcançado!</span>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s6">
+  <div class="section-header">
+    <div class="section-number">6</div>
+    <h2>Query Params & Body</h2>
+  </div>
+
+  <p><strong>Query params</strong> vêm depois do <code>?</code> na URL (<code>/cats?age=2&breed=persa</code>). <strong>Body</strong> vem no corpo da requisição — tipicamente em POST e PUT.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ── Query Params ──────────────────────────────</span>
+<span class="dec">@Get</span>()
+<span class="kw">async</span> <span class="fn">findAll</span>(
+  <span class="dec">@Query</span>(<span class="str">'age'</span>) age: <span class="ty">number</span>,
+  <span class="dec">@Query</span>(<span class="str">'breed'</span>) breed: <span class="ty">string</span>
+) {
+  <span class="kw">return</span> <span class="str">`Gatos com age=${age} e breed=${breed}`</span>;
+  <span class="cm">// Requisição: GET /cats?age=2&breed=Persian</span>
+}
+
+<span class="cm">// ── Body (POST) ───────────────────────────────</span>
+
+<span class="cm">// 1. Primeiro, crie o DTO (Data Transfer Object)</span>
+<span class="cm">//    Arquivo: create-cat.dto.ts</span>
+<span class="kw">export class</span> <span class="ty">CreateCatDto</span> {
+  name: <span class="ty">string</span>;
+  age: <span class="ty">number</span>;
+  breed: <span class="ty">string</span>;
+}
+
+<span class="cm">// 2. Use o DTO no handler</span>
+<span class="dec">@Post</span>()
+<span class="kw">async</span> <span class="fn">create</span>(<span class="dec">@Body</span>() createCatDto: <span class="ty">CreateCatDto</span>) {
+  <span class="cm">// createCatDto.name, .age, .breed</span>
+  <span class="kw">return</span> <span class="str">'Gato criado!'</span>;
+  <span class="cm">// Body: { "name": "Mimi", "age": 2, "breed": "Persa" }</span>
+}</code></pre>
+  </div>
+
+  <div class="explain-box">
+    <div class="box-title">📦 O que é um DTO?</div>
+    <p><strong>Data Transfer Object</strong> é um contrato que define exatamente quais campos chegam em uma requisição. Usando uma <strong>classe</strong> (não interface), o Nest consegue validar os dados em runtime com pipes como o <code>ValidationPipe</code>. Interfaces TypeScript somem após a compilação — classes ficam no JS final.</p>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s7">
+  <div class="section-header">
+    <div class="section-number">7</div>
+    <h2>Status Code & Headers</h2>
+  </div>
+
+  <p>Por padrão, GET retorna <strong>200</strong> e POST retorna <strong>201</strong>. Para customizar, use decorators ou redirecione.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { HttpCode, Header, Redirect } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// ── Customizar Status Code ────────────────────</span>
+<span class="dec">@Post</span>()
+<span class="dec">@HttpCode</span>(<span class="num">204</span>) <span class="cm">// No Content — ex: delete sem retorno</span>
+<span class="fn">create</span>() {
+  <span class="kw">return</span> <span class="str">'Criado, sem conteúdo retornado'</span>;
+}
+
+<span class="cm">// ── Adicionar Headers ─────────────────────────</span>
+<span class="dec">@Post</span>()
+<span class="dec">@Header</span>(<span class="str">'Cache-Control'</span>, <span class="str">'no-store'</span>)
+<span class="fn">createNoCache</span>() {
+  <span class="kw">return</span> <span class="str">'Resposta sem cache'</span>;
+}
+
+<span class="cm">// ── Redirecionamento ──────────────────────────</span>
+<span class="dec">@Get</span>()
+<span class="dec">@Redirect</span>(<span class="str">'https://nestjs.com'</span>, <span class="num">301</span>)
+<span class="fn">redirectToNest</span>() {} <span class="cm">// redireciona permanentemente</span>
+
+<span class="cm">// ── Redirect dinâmico ─────────────────────────</span>
+<span class="dec">@Get</span>(<span class="str">'docs'</span>)
+<span class="dec">@Redirect</span>(<span class="str">'https://docs.nestjs.com'</span>, <span class="num">302</span>)
+<span class="fn">getDocs</span>(<span class="dec">@Query</span>(<span class="str">'version'</span>) version: <span class="ty">string</span>) {
+  <span class="kw">if</span> (version === <span class="str">'5'</span>) {
+    <span class="kw">return</span> { url: <span class="str">'https://docs.nestjs.com/v5/'</span> }; <span class="cm">// sobrescreve o Redirect</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s8">
+  <div class="section-header">
+    <div class="section-number">8</div>
+    <h2>Async/Await & Promises</h2>
+  </div>
+
+  <p>Na vida real, quase toda operação de backend é assíncrona — consulta no banco, chamada de API externa, etc. O NestJS tem suporte nativo a <code>async/await</code> e a <strong>Observables</strong> do RxJS.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ── Opção 1: async/await (mais comum) ────────</span>
+<span class="dec">@Get</span>()
+<span class="kw">async</span> <span class="fn">findAll</span>(): <span class="ty">Promise</span>&lt;<span class="ty">Cat</span>[]&gt; {
+  <span class="kw">return</span> <span class="kw">await</span> this.catsService.<span class="fn">findAll</span>();
+  <span class="cm">// O Nest resolve a Promise automaticamente</span>
+}
+
+<span class="cm">// ── Opção 2: Observable do RxJS ───────────────</span>
+<span class="kw">import</span> { Observable } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+
+<span class="dec">@Get</span>()
+<span class="fn">findAll</span>(): <span class="ty">Observable</span>&lt;<span class="ty">Cat</span>[]&gt; {
+  <span class="kw">return</span> this.catsService.<span class="fn">findAll$</span>();
+  <span class="cm">// O Nest assina o Observable e retorna o último valor emitido</span>
+}</code></pre>
+  </div>
+
+  <div class="explain-box">
+    <div class="box-title">📖 Por que async é importante?</div>
+    <p>Node.js roda em uma única thread. Se uma operação bloquear (ex: esperar resposta do banco sem async), todo o servidor trava. Com <code>async/await</code>, a thread fica livre para processar outras requisições enquanto aguarda a resposta — isso é o que torna o Node eficiente.</p>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s9">
+  <div class="section-header">
+    <div class="section-number">9</div>
+    <h2>Controller CRUD Completo</h2>
+  </div>
+
+  <p>Aqui está um controller completo com todos os conceitos integrados. Leia com calma — cada linha tem seu propósito.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> {
+  Controller, Get, Post, Put, Delete,
+  Param, Body, Query
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CreateCatDto</span> } <span class="kw">from</span> <span class="str">'./dto/create-cat.dto'</span>;
+<span class="kw">import</span> { <span class="ty">UpdateCatDto</span> } <span class="kw">from</span> <span class="str">'./dto/update-cat.dto'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)            <span class="cm">// ← Prefixo: todas as rotas → /cats/...</span>
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dec">@Post</span>()                       <span class="cm">// POST /cats</span>
+  <span class="fn">create</span>(<span class="dec">@Body</span>() dto: <span class="ty">CreateCatDto</span>) {
+    <span class="kw">return</span> dto;
+  }
+
+  <span class="dec">@Get</span>()                        <span class="cm">// GET /cats?limit=10</span>
+  <span class="fn">findAll</span>(<span class="dec">@Query</span>(<span class="str">'limit'</span>) limit: <span class="ty">string</span>) {
+    <span class="kw">return</span> <span class="str">`Buscando ${limit} gatos`</span>;
+  }
+
+  <span class="dec">@Get</span>(<span class="str">':id'</span>)                  <span class="cm">// GET /cats/42</span>
+  <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) id: <span class="ty">string</span>) {
+    <span class="kw">return</span> <span class="str">`Gato #${id}`</span>;
+  }
+
+  <span class="dec">@Put</span>(<span class="str">':id'</span>)                  <span class="cm">// PUT /cats/42</span>
+  <span class="fn">update</span>(
+    <span class="dec">@Param</span>(<span class="str">'id'</span>) id: <span class="ty">string</span>,
+    <span class="dec">@Body</span>() dto: <span class="ty">UpdateCatDto</span>
+  ) {
+    <span class="kw">return</span> <span class="str">`Gato #${id} atualizado`</span>;
+  }
+
+  <span class="dec">@Delete</span>(<span class="str">':id'</span>)              <span class="cm">// DELETE /cats/42</span>
+  <span class="fn">remove</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) id: <span class="ty">string</span>) {
+    <span class="kw">return</span> <span class="str">`Gato #${id} removido`</span>;
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="s10">
+  <div class="section-header">
+    <div class="section-number">10</div>
+    <h2>Registrando no Módulo</h2>
+  </div>
+
+  <p>Criar o controller não é suficiente — o Nest precisa saber da existência dele. Todo controller deve ser registrado em um <strong>Módulo</strong> através da propriedade <code>controllers</code>.</p>
+
+  <div class="analogy-box">
+    <div class="box-title">🏢 Analogia</div>
+    <p>O Módulo é o <strong>organograma da empresa</strong>. Se você contrata um garçom (Controller) mas não coloca ele no organograma, ninguém vai chamar ele para trabalhar. O Nest só instancia e usa controllers que estão listados em algum módulo.</p>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">app.module.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CatsController</span> } <span class="kw">from</span> <span class="str">'./cats/cats.controller'</span>;
+
+<span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>],  <span class="cm">// ← registra aqui!</span>
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="tip-box">
+    <div class="box-title">💡 Boas práticas de organização</div>
+    <p>Na prática, você terá um módulo por recurso: <code>CatsModule</code>, <code>UsersModule</code>, etc. Cada módulo declara seus próprios controllers. O <code>AppModule</code> apenas importa os módulos filhos.</p>
+    <div style="margin-top:12px; background: var(--code-bg); padding:14px; border-radius:8px; font-family:monospace; font-size:13px; line-height:1.8; color: var(--text-muted);">
+      src/<br>
+      ├── cats/<br>
+      │   ├── cats.controller.ts<br>
+      │   ├── cats.service.ts<br>
+      │   ├── cats.module.ts  ← controllers: [CatsController]<br>
+      │   └── dto/<br>
+      └── app.module.ts  ← imports: [CatsModule]
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="explain-box">
+    <div class="box-title">🗺️ Mapa mental — tudo junto</div>
+    <p>
+      <strong>@Controller('cats')</strong> → agrupa rotas com prefixo <code>/cats</code><br>
+      <strong>@Get(), @Post()...</strong> → define qual verbo HTTP e sub-rota<br>
+      <strong>@Param('id')</strong> → captura <code>:id</code> da URL<br>
+      <strong>@Query('age')</strong> → captura <code>?age=</code> da query string<br>
+      <strong>@Body()</strong> → captura o JSON do corpo da requisição<br>
+      <strong>@HttpCode(204)</strong> → customiza o status HTTP de retorno<br>
+      <strong>DTO (classe)</strong> → contrato que define formato dos dados<br>
+      <strong>@Module({ controllers: [] })</strong> → registra o controller no Nest
+    </p>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────────── -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Testa Seu Conhecimento</h2>
+  <p>5 perguntas para fixar o que você aprendeu. Sem consultar acima!</p>
+
+  <!-- Q1 -->
+  <div class="quiz-q" id="q1">
+    <p>1. Se um controller tem <code>@Controller('users')</code> e um método com <code>@Get('profile')</code>, qual é a rota completa?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> GET /profile</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> GET /users/profile</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> GET /users</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> GET /profile/users</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="quiz-q" id="q2">
+    <p>2. Para capturar o parâmetro <code>id</code> de uma URL como <code>/cats/42</code>, qual decorator você usa?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> @Query('id')</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> @Body('id')</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> @Param('id')</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> @Headers('id')</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="quiz-q" id="q3">
+    <p>3. Por que devemos usar <strong>classes</strong> em vez de <em>interfaces</em> TypeScript para DTOs?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> Classes são mais rápidas no runtime</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> Interfaces não suportam propriedades opcionais</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> Interfaces são removidas na compilação — classes permanecem no JS e habilitam validação em runtime</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> O Nest só aceita classes como parâmetros de métodos</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="quiz-q" id="q4">
+    <p>4. Qual é o status HTTP padrão retornado por um handler com <code>@Post()</code> no NestJS?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> 200 OK</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> 201 Created</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> 204 No Content</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> 202 Accepted</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="quiz-q" id="q5">
+    <p>5. Você criou o <code>CatsController</code> mas ao testar a rota <code>GET /cats</code> recebe 404. Qual é a causa mais provável?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Faltou o decorator @Get() no método</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> O controller não foi registrado no array <code>controllers</code> de nenhum módulo</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> A classe precisa implementar uma interface do NestJS</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> O NestJS não suporta rotas sem prefixo</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const answers = { 1: 'b', 2: 'c', 3: 'c', 4: 'b', 5: 'b' };
+const feedbacks = {
+  1: { ok: '✅ Correto! Rota final = prefixo do @Controller + caminho do @Get. Resultado: /users/profile.', err: '❌ Lembra: a rota final combina o prefixo do @Controller("users") + o caminho do @Get("profile") → /users/profile.' },
+  2: { ok: '✅ Exato! @Param("id") captura valores dinâmicos da URL (:id).', err: '❌ @Param() é para capturar partes dinâmicas da URL como /cats/42. @Query() é para ?id=42.' },
+  3: { ok: '✅ Perfeito! Interfaces TypeScript somem após transpilação. Classes viram JS real, permitindo que pipes como ValidationPipe acessem os metadados.', err: '❌ A razão correta é que interfaces TypeScript são apagadas no JavaScript compilado. Classes permanecem e permitem validação em runtime.' },
+  4: { ok: '✅ Certo! O NestJS retorna 201 Created para POST por padrão. Para GET é 200.', err: '❌ O padrão para @Post() no NestJS é 201 Created. Para GET é 200. Você pode mudar com @HttpCode(204).' },
+  5: { ok: '✅ Exatamente! O Nest só instancia e registra rotas de controllers que estão listados no array controllers de um módulo.', err: '❌ A causa mais comum de 404 após criar um controller é esquecer de registrá-lo no módulo: controllers: [CatsController].' }
+};
+
+const answered = {};
+let score = 0;
+
+function answer(q, opt) {
+  if (answered[q]) return;
+  answered[q] = true;
+  score += (opt === answers[q]) ? 1 : 0;
+
+  const opts = document.querySelectorAll(`#q${q} .quiz-opt`);
+  opts.forEach(btn => {
+    btn.classList.add('disabled');
+    const letter = btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if (letter === answers[q]) btn.classList.add('correct');
+    else if (letter === opt) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById(`fb${q}`);
+  const isRight = opt === answers[q];
+  fb.textContent = feedbacks[q][isRight ? 'ok' : 'err'];
+  fb.className = `quiz-feedback show ${isRight ? 'ok' : 'err'}`;
+
+  if (Object.keys(answered).length === 5) showScore();
+}
+
+function showScore() {
+  const el = document.getElementById('score-display');
+  el.style.display = 'block';
+  document.getElementById('score-text').textContent = `Você acertou ${score} de 5`;
+  const msgs = ['Estuda mais um pouco! Releia as seções e tente de novo.', 'Bom começo! Algumas seções merecem revisão.', 'Indo bem! Mais um pouco e você domina.', 'Muito bom! Tá pegando o jeito.', 'Quase perfeito! Só um detalhe escapou.', '🎉 Perfeito! Você dominou Controllers no NestJS!'];
+  document.getElementById('score-msg').textContent = msgs[score];
+}
+</script>
+
+</body>
+</html>

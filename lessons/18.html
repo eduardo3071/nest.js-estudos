@@ -1,0 +1,1115 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Lifecycle Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (emerald/teal — ciclo de vida, crescimento, inicialização) ── */
+:root {
+  --bg:     #071210;
+  --bg2:    #0d1a17;
+  --bg3:    #12221e;
+  --border: #1e3530;
+  --muted:  #2e6055;
+  --fg:     #d8f0eb;
+  --fg2:    #6fa99d;
+  --accent: #34d399;
+  --accent2:#10b981;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --cyan:   #22d3ee;
+  --violet: #a78bfa;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0faf7;
+    --bg2:    #ffffff;
+    --bg3:    #e4f5ef;
+    --border: #b8ddd3;
+    --muted:  #4a9e8e;
+    --fg:     #07201c;
+    --fg2:    #2d6b60;
+    --accent: #059669;
+    --accent2:#047857;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --cyan:   #0891b2;
+    --violet: #7c3aed;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0faf7;
+  --bg2:    #ffffff;
+  --bg3:    #e4f5ef;
+  --border: #b8ddd3;
+  --muted:  #4a9e8e;
+  --fg:     #07201c;
+  --fg2:    #2d6b60;
+  --accent: #059669;
+  --accent2:#047857;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --cyan:   #0891b2;
+  --violet: #7c3aed;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #f9a8d4; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--cyan)   10%, transparent); border: 1px solid color-mix(in srgb, var(--cyan)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--cyan); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── lifecycle timeline ── */
+.lifecycle {
+  position: relative;
+  margin: 1.6rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.lc-phase-label {
+  font-size: .64rem; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; padding: 8px 0 6px;
+  display: flex; align-items: center; gap: 10px;
+}
+.lc-phase-label::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.phase-init  .lc-phase-label { color: var(--accent); }
+.phase-run   .lc-phase-label { color: var(--cyan); }
+.phase-term  .lc-phase-label { color: var(--amber); }
+
+.lc-hook {
+  display: flex; gap: 14px; padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.lc-hook:last-child { border-bottom: none; }
+
+.lc-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .72rem; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+}
+.phase-init  .lc-num { background: color-mix(in srgb, var(--accent) 15%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.phase-run   .lc-num { background: color-mix(in srgb, var(--cyan)   15%, transparent); border: 1px solid var(--cyan);   color: var(--cyan); }
+.phase-term  .lc-num { background: color-mix(in srgb, var(--amber)  15%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+
+.lc-body { min-width: 0; flex: 1; }
+.lc-name { font-family: 'JetBrains Mono', monospace; font-size: .84rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.lc-iface { font-size: .72rem; font-weight: 500; padding: 2px 8px; border-radius: 4px; display: inline-block; margin-bottom: 4px; }
+.phase-init  .lc-iface { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.phase-run   .lc-iface { background: color-mix(in srgb, var(--cyan)   10%, transparent); color: var(--cyan);   border: 1px solid color-mix(in srgb, var(--cyan)   25%, transparent); }
+.phase-term  .lc-iface { background: color-mix(in srgb, var(--amber)  10%, transparent); color: var(--amber);  border: 1px solid color-mix(in srgb, var(--amber)  25%, transparent); }
+.lc-desc { font-size: .84rem; color: var(--fg2); }
+.lc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.lc-tag  { font-size: .68rem; padding: 2px 8px; border-radius: 4px; background: var(--bg3); border: 1px solid var(--border); color: var(--fg2); }
+.lc-tag.async { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 30%, transparent); background: color-mix(in srgb, var(--violet) 8%, transparent); }
+.lc-tag.signal { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 30%, transparent); background: color-mix(in srgb, var(--amber) 8%, transparent); }
+.lc-tag.order  { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 30%, transparent); background: color-mix(in srgb, var(--cyan) 8%, transparent); }
+
+.connector {
+  width: 2px; height: 16px;
+  background: linear-gradient(to bottom, var(--border), var(--border));
+  margin-left: 14px;
+}
+
+/* order diagram */
+.order-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px; margin: 1.4rem 0;
+}
+.order-title { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.order-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.order-row:last-child { margin-bottom: 0; }
+.order-box {
+  border-radius: 7px; padding: 7px 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: .76rem; font-weight: 600; white-space: nowrap;
+}
+.ob-global  { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.ob-import  { background: color-mix(in srgb, var(--cyan)   14%, transparent); border: 1px solid var(--cyan);   color: var(--cyan); }
+.ob-root    { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.ob-arrow   { color: var(--muted); font-size: 1.1rem; }
+.ob-rev     { font-size: .68rem; color: var(--amber); font-style: italic; margin-top: 4px; }
+
+/* hook method card */
+.hook-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.hook-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
+}
+.hook-sig { font-family: 'JetBrains Mono', monospace; font-size: .84rem; color: var(--fg); font-weight: 600; }
+.hook-sig .hn { color: var(--accent); }
+.hook-sig .ret { color: var(--green); }
+.hook-badge { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+.badge-init { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.badge-run  { background: color-mix(in srgb, var(--cyan)   12%, transparent); color: var(--cyan); }
+.badge-term { background: color-mix(in srgb, var(--amber)  12%, transparent); color: var(--amber); }
+.hook-body  { padding: 12px 16px; }
+.hook-row   { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.hook-row:last-child { border-bottom: none; }
+.hook-key   { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--accent); min-width: 110px; flex-shrink: 0; }
+.hook-val   { font-size: .82rem; color: var(--fg2); }
+
+/* signal table */
+.signal-table { width: 100%; border-collapse: collapse; margin: 1.4rem 0; font-size: .84rem; }
+.signal-table th { text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--border); color: var(--muted); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+.signal-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+.signal-table tr:last-child td { border-bottom: none; }
+.signal-name { font-family: 'JetBrains Mono', monospace; color: var(--amber); font-size: .8rem; }
+.sig-ok   { color: var(--green); }
+.sig-warn { color: var(--amber); }
+.sig-no   { color: var(--red); }
+
+/* quiz */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #071210;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 17</div>
+  <h1>Lifecycle Events</h1>
+  <p class="header-sub">
+    Como o NestJS expõe ganchos de ciclo de vida para módulos, providers e controllers —
+    permitindo executar código nos momentos exatos de inicialização, prontidão e encerramento
+    da aplicação.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dep.</a><span>›</span>
+    <a href="#">Module Ref</a><span>›</span>
+    <a href="#">Lazy Loading</a><span>›</span>
+    <a href="#">Exec. Context</a><span>›</span>
+    <a href="#" class="active">Lifecycle Events</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#hooks-sequencia">Sequência</a>
+    <a href="#inicializacao">Inicialização</a>
+    <a href="#encerramento">Encerramento</a>
+    <a href="#shutdown-hooks">Shutdown Hooks</a>
+    <a href="#ordem">Ordem</a>
+    <a href="#async">Async Hooks</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Três fases do ciclo de vida</h2>
+  <p>
+    O NestJS gerencia o ciclo de vida de módulos, providers e controllers em três fases bem definidas:
+    <strong>Initializing</strong> (inicializando as dependências), <strong>Running</strong> (ouvindo
+    conexões) e <strong>Terminating</strong> (encerrando graciosamente). Em cada fase, o Nest chama
+    métodos de gancho nos objetos que implementam as interfaces correspondentes.
+  </p>
+  <p>
+    Isso permite executar lógica crítica em momentos precisos: carregar configurações antes de
+    aceitar requisições, liberar conexões de banco antes de encerrar, ou aguardar workers
+    em background finalizarem antes de desligar o processo.
+  </p>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Importante:</strong> os hooks de lifecycle <em>não são disparados</em> para classes com escopo de requisição (<code>Scope.REQUEST</code>). Essas instâncias são criadas por requisição e descartadas pelo garbage collector após a resposta — o Nest não chama <code>onModuleDestroy</code> nelas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SEQUÊNCIA COMPLETA -->
+<section id="hooks-sequencia">
+  <div class="section-num">02 — Sequência de Hooks</div>
+  <h2>Todos os hooks em ordem de execução</h2>
+
+  <!-- PHASE: INITIALIZING -->
+  <div class="lifecycle phase-init">
+    <div class="lc-phase-label">🟢 Fase 1 — Initializing</div>
+
+    <div class="lc-hook">
+      <div class="lc-num">1</div>
+      <div class="lc-body">
+        <div class="lc-name">onModuleInit()</div>
+        <div class="lc-iface">OnModuleInit</div>
+        <div class="lc-desc">Chamado assim que as dependências do módulo hospedeiro são resolvidas. Ideal para inicialização de serviços que dependem de outros providers já injetados.</div>
+        <div class="lc-tags">
+          <span class="lc-tag async">suporta async/await</span>
+          <span class="lc-tag order">módulos importados primeiro</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lc-hook">
+      <div class="lc-num">2</div>
+      <div class="lc-body">
+        <div class="lc-name">onApplicationBootstrap()</div>
+        <div class="lc-iface">OnApplicationBootstrap</div>
+        <div class="lc-desc">Chamado após todos os módulos terem sido inicializados, mas <em>antes</em> de começar a ouvir conexões. Ideal para tarefas de aquecimento que precisam que toda a aplicação esteja pronta.</div>
+        <div class="lc-tags">
+          <span class="lc-tag async">suporta async/await</span>
+          <span class="lc-tag order">módulo raiz por último</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- PHASE: RUNNING -->
+  <div class="lifecycle phase-run">
+    <div class="lc-phase-label">🔵 Fase 2 — Running</div>
+    <div class="lc-hook">
+      <div class="lc-num">—</div>
+      <div class="lc-body">
+        <div class="lc-name">Aplicação ouvindo conexões</div>
+        <div class="lc-desc">O servidor está rodando. <code>app.listen()</code> retornou com sucesso. A aplicação processa requisições normalmente.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- PHASE: TERMINATING -->
+  <div class="lifecycle phase-term">
+    <div class="lc-phase-label">🟡 Fase 3 — Terminating</div>
+
+    <div class="lc-hook">
+      <div class="lc-num">3</div>
+      <div class="lc-body">
+        <div class="lc-name">onModuleDestroy()</div>
+        <div class="lc-iface">OnModuleDestroy</div>
+        <div class="lc-desc">Disparado após receber sinal de terminação (ex: <code>SIGTERM</code>) ou uma chamada explícita a <code>app.close()</code>. Use para cancelar timers, fechar conexões do módulo.</div>
+        <div class="lc-tags">
+          <span class="lc-tag signal">ativado por sinal ou app.close()</span>
+          <span class="lc-tag order">ordem reversa</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lc-hook">
+      <div class="lc-num">4</div>
+      <div class="lc-body">
+        <div class="lc-name">beforeApplicationShutdown()</div>
+        <div class="lc-iface">BeforeApplicationShutdown</div>
+        <div class="lc-desc">Chamado após todos os <code>onModuleDestroy()</code> completarem. As conexões ainda estão abertas aqui. Recebe o nome do sinal como parâmetro.</div>
+        <div class="lc-tags">
+          <span class="lc-tag signal">recebe o nome do sinal</span>
+          <span class="lc-tag async">suporta async/await</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lc-hook">
+      <div class="lc-num">5</div>
+      <div class="lc-body">
+        <div class="lc-name">onApplicationShutdown()</div>
+        <div class="lc-iface">OnApplicationShutdown</div>
+        <div class="lc-desc">Último hook. Chamado depois que as conexões são fechadas, como passo final de <code>app.close()</code>. Recebe o nome do sinal como parâmetro.</div>
+        <div class="lc-tags">
+          <span class="lc-tag signal">recebe o nome do sinal</span>
+          <span class="lc-tag async">suporta async/await</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. INICIALIZAÇÃO -->
+<section id="inicializacao">
+  <div class="section-num">03 — Fase de Inicialização</div>
+  <h2>onModuleInit e onApplicationBootstrap</h2>
+  <p>
+    Os dois hooks de inicialização permitem executar lógica de setup de forma assíncrona
+    e aguardar a conclusão antes de a aplicação começar a aceitar tráfego.
+  </p>
+
+  <div class="hook-card">
+    <div class="hook-header">
+      <span class="hook-sig"><span class="hn">onModuleInit</span>(): <span class="ret">void | Promise&lt;void&gt;</span></span>
+      <span class="hook-badge badge-init">OnModuleInit</span>
+    </div>
+    <div class="hook-body">
+      <div class="hook-row">
+        <span class="hook-key">quando</span>
+        <span class="hook-val">Logo após as dependências do módulo serem resolvidas pelo DI container. Cada módulo espera o anterior terminar.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">uso típico</span>
+        <span class="hook-val">Conectar ao banco de dados, carregar configurações, pré-aquecer caches, inicializar workers que dependem de providers injetados.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">assíncrono</span>
+        <span class="hook-val">Sim — pode retornar <code>Promise&lt;void&gt;</code> ou ser marcado como <code>async</code>. O Nest aguarda a promise antes de continuar para o próximo módulo.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">onModuleInit — síncrono e assíncrono</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">OnModuleInit</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">UsersService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="fn">onModuleInit</span>() {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Módulo inicializado.'</span>);
+  }
+}
+
+<span class="cm">// Versão assíncrona — Nest aguarda antes de prosseguir</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DatabaseService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>(): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">connect</span>();        <span class="cm">// aguarda conexão antes de continuar</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">runMigrations</span>();   <span class="cm">// e as migrations</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="hook-card">
+    <div class="hook-header">
+      <span class="hook-sig"><span class="hn">onApplicationBootstrap</span>(): <span class="ret">void | Promise&lt;void&gt;</span></span>
+      <span class="hook-badge badge-run">OnApplicationBootstrap</span>
+    </div>
+    <div class="hook-body">
+      <div class="hook-row">
+        <span class="hook-key">quando</span>
+        <span class="hook-val">Após <em>todos</em> os módulos estarem inicializados, mas antes de o servidor começar a ouvir conexões.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">uso típico</span>
+        <span class="hook-val">Tarefas que precisam da aplicação inteira pronta: registrar workers globais, executar health checks iniciais, sincronizar dados externos.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">diferença</span>
+        <span class="hook-val">Enquanto <code>onModuleInit</code> roda módulo a módulo, <code>onApplicationBootstrap</code> só roda quando <em>todos</em> os módulos já foram inicializados.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">onApplicationBootstrap — warmup após toda a aplicação estar pronta</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">OnApplicationBootstrap</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CacheService</span> <span class="kw">implements</span> <span class="tp">OnApplicationBootstrap</span> {
+  <span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>(): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="cm">// Toda a aplicação está pronta — pode usar qualquer serviço</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">warmupCache</span>();
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Cache aquecido. Pronto para receber requisições!'</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 4. ENCERRAMENTO -->
+<section id="encerramento">
+  <div class="section-num">04 — Fase de Encerramento</div>
+  <h2>Os três hooks de shutdown</h2>
+  <p>
+    Os hooks de encerramento seguem uma sequência garantida, permitindo liberar recursos
+    de forma ordenada. Cada um recebe o nome do sinal que originou o encerramento
+    (exceto <code>onModuleDestroy</code>).
+  </p>
+
+  <div class="hook-card">
+    <div class="hook-header">
+      <span class="hook-sig"><span class="hn">onModuleDestroy</span>(): <span class="ret">void | Promise&lt;void&gt;</span></span>
+      <span class="hook-badge badge-term">OnModuleDestroy</span>
+    </div>
+    <div class="hook-body">
+      <div class="hook-row">
+        <span class="hook-key">quando</span>
+        <span class="hook-val">Primeiro hook de shutdown. Disparado ao receber sinal de terminação ou chamada explícita a <code>app.close()</code>.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">parâmetros</span>
+        <span class="hook-val">Nenhum — não recebe o nome do sinal.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">uso típico</span>
+        <span class="hook-val">Cancelar timers internos, fechar conexões específicas do módulo, deregistrar listeners.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hook-card">
+    <div class="hook-header">
+      <span class="hook-sig"><span class="hn">beforeApplicationShutdown</span>(<span style="color: var(--amber)">signal?</span>): <span class="ret">void | Promise&lt;void&gt;</span></span>
+      <span class="hook-badge badge-term">BeforeApplicationShutdown</span>
+    </div>
+    <div class="hook-body">
+      <div class="hook-row">
+        <span class="hook-key">quando</span>
+        <span class="hook-val">Após todos os <code>onModuleDestroy()</code> completarem. Conexões HTTP ainda estão abertas neste ponto.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">parâmetros</span>
+        <span class="hook-val"><code>signal?: string</code> — nome do sinal OS (ex: <code>'SIGTERM'</code>, <code>'SIGINT'</code>) ou <code>undefined</code> se originado por <code>app.close()</code>.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">uso típico</span>
+        <span class="hook-val">Remover o servidor do load balancer, parar de aceitar novas requisições, aguardar requisições em andamento finalizarem.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hook-card">
+    <div class="hook-header">
+      <span class="hook-sig"><span class="hn">onApplicationShutdown</span>(<span style="color: var(--amber)">signal?</span>): <span class="ret">void | Promise&lt;void&gt;</span></span>
+      <span class="hook-badge badge-term">OnApplicationShutdown</span>
+    </div>
+    <div class="hook-body">
+      <div class="hook-row">
+        <span class="hook-key">quando</span>
+        <span class="hook-val">Último hook de shutdown. Chamado após todas as conexões serem fechadas, como passo final de <code>app.close()</code>.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">parâmetros</span>
+        <span class="hook-val"><code>signal?: string</code> — igual ao <code>beforeApplicationShutdown</code>.</span>
+      </div>
+      <div class="hook-row">
+        <span class="hook-key">uso típico</span>
+        <span class="hook-val">Log de encerramento final, flush de métricas, encerrar conexões de telemetria.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Hooks de shutdown — recebendo o sinal</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">OnModuleDestroy</span>, <span class="tp">OnApplicationShutdown</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span>
+  <span class="kw">implements</span> <span class="tp">OnModuleDestroy</span>, <span class="tp">OnApplicationShutdown</span>
+{
+  <span class="fn">onModuleDestroy</span>() {
+    <span class="cm">// Sem parâmetros — limpar recursos do módulo</span>
+    <span class="kw">this</span>.<span class="prop">intervalRef</span> && <span class="fn">clearInterval</span>(<span class="kw">this</span>.<span class="prop">intervalRef</span>);
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Módulo destruído.'</span>);
+  }
+
+  <span class="fn">onApplicationShutdown</span>(<span class="prop">signal</span>: <span class="kw">string</span>) {
+    <span class="cm">// Recebe o nome do sinal: 'SIGTERM', 'SIGINT', etc.</span>
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`Aplicação encerrada via sinal: </span>${<span class="prop">signal</span>}<span class="str">`</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 5. SHUTDOWN HOOKS -->
+<section id="shutdown-hooks">
+  <div class="section-num">05 — Habilitando Shutdown Hooks</div>
+  <h2>enableShutdownHooks() e sinais do OS</h2>
+  <p>
+    Por padrão, os hooks de shutdown <strong>não são ativados</strong> por sinais do sistema
+    operacional. É necessário chamar <code>enableShutdownHooks()</code> explicitamente no bootstrap
+    para que o Nest registre os listeners de sinal.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">main.ts — habilitando shutdown hooks</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module.js'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Registra listeners para sinais do OS (SIGTERM, SIGINT, etc.)</span>
+  <span class="prop">app</span>.<span class="fn">enableShutdownHooks</span>();
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">PORT</span> ?? <span class="num">3000</span>);
+}
+
+<span class="kw">await</span> <span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <p>Suporte a sinais varia por plataforma:</p>
+
+  <div style="overflow-x: auto;">
+    <table class="signal-table">
+      <thead>
+        <tr>
+          <th>Sinal</th>
+          <th>Linux/macOS</th>
+          <th>Windows</th>
+          <th>Uso Comum</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="signal-name">SIGTERM</span></td>
+          <td class="sig-ok">✓ Suportado</td>
+          <td class="sig-no">✗ Não funciona</td>
+          <td>Encerramento gracioso via orquestradores (K8s, Docker)</td>
+        </tr>
+        <tr>
+          <td><span class="signal-name">SIGINT</span></td>
+          <td class="sig-ok">✓ Suportado</td>
+          <td class="sig-ok">✓ Suportado</td>
+          <td>Ctrl+C no terminal</td>
+        </tr>
+        <tr>
+          <td><span class="signal-name">SIGHUP</span></td>
+          <td class="sig-ok">✓ Suportado</td>
+          <td class="sig-warn">⚠ Parcial</td>
+          <td>Terminal fechado, reload de configuração</td>
+        </tr>
+        <tr>
+          <td><span class="signal-name">SIGBREAK</span></td>
+          <td class="sig-no">✗ Não existe</td>
+          <td class="sig-ok">✓ Suportado</td>
+          <td>Ctrl+Break no Windows</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Aviso de memória:</strong> <code>enableShutdownHooks()</code> registra listeners de sinal no processo Node.js. Ao rodar múltiplas instâncias do Nest no mesmo processo (como em testes paralelos), o Node pode emitir avisos sobre excesso de listeners. Nesse caso, passe os sinais específicos que deseja monitorar ou desabilite os hooks durante os testes.</p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong><code>app.close()</code> não encerra o processo:</strong> o método executa a sequência de shutdown e fecha o servidor HTTP, mas o processo Node.js continua rodando se houver timers ativos, intervals ou conexões pendentes. Após <code>app.close()</code>, pode ser necessário chamar <code>process.exit(0)</code> explicitamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ORDEM DE EXECUÇÃO -->
+<section id="ordem">
+  <div class="section-num">06 — Ordem de Execução entre Módulos</div>
+  <h2>Qual módulo é inicializado primeiro?</h2>
+  <p>
+    O Nest processa os hooks módulo a módulo, respeitando a árvore de dependências.
+    Durante a inicialização, os módulos mais profundos (mais importados) rodam primeiro;
+    durante o shutdown, a ordem é invertida.
+  </p>
+
+  <div class="order-diagram">
+    <div class="order-title">Inicialização — do mais profundo para o raiz</div>
+    <div class="order-row">
+      <div class="order-box ob-global">Módulos Globais</div>
+      <div class="ob-arrow">→</div>
+      <div class="order-box ob-import">Módulos Importados</div>
+      <div class="ob-arrow">→</div>
+      <div class="order-box ob-root">AppModule (raiz)</div>
+    </div>
+    <div class="ob-rev">↩ Shutdown: ordem reversa — AppModule primeiro, globais por último</div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>O Nest <strong>aguarda</strong> cada módulo terminar seus hooks antes de prosseguir para o próximo. Se <code>onModuleInit()</code> de um módulo retornar uma Promise, nenhum módulo seguinte será inicializado até ela resolver. Isso garante que as dependências estejam completamente prontas antes que quem as usa tente acessá-las.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Exemplo com múltiplos módulos — CatsModule é importado pelo AppModule</span>
+    </div>
+    <pre><code><span class="cm">// CatsService → onModuleInit() roda PRIMEIRO</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'CatsService: módulo inicializado'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">loadCatBreeds</span>();  <span class="cm">// AppModule aguarda isso</span>
+  }
+}
+
+<span class="cm">// AppService → onModuleInit() roda DEPOIS que CatsService terminou</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">catsService</span>: <span class="tp">CatsService</span>) {}
+
+  <span class="fn">onModuleInit</span>() {
+    <span class="cm">// CatsService já está 100% inicializado aqui</span>
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'AppService: raiz inicializada'</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 7. ASYNC HOOKS -->
+<section id="async">
+  <div class="section-num">07 — Hooks Assíncronos</div>
+  <h2>async/await em hooks de lifecycle</h2>
+  <p>
+    Todos os hooks suportam operações assíncronas. Retornar uma <code>Promise</code> ou usar
+    <code>async/await</code> faz com que o Nest aguarde a conclusão antes de prosseguir para
+    o próximo módulo ou o próximo hook da sequência.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Padrão completo — service com todos os hooks relevantes</span>
+    </div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">Injectable</span>,
+  <span class="tp">OnModuleInit</span>,
+  <span class="tp">OnApplicationBootstrap</span>,
+  <span class="tp">OnModuleDestroy</span>,
+  <span class="tp">BeforeApplicationShutdown</span>,
+  <span class="tp">OnApplicationShutdown</span>,
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">LifecycleService</span>
+  <span class="kw">implements</span>
+    <span class="tp">OnModuleInit</span>,
+    <span class="tp">OnApplicationBootstrap</span>,
+    <span class="tp">OnModuleDestroy</span>,
+    <span class="tp">BeforeApplicationShutdown</span>,
+    <span class="tp">OnApplicationShutdown</span>
+{
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>(): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'[1] onModuleInit'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">setupConnections</span>();
+  }
+
+  <span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>(): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'[2] onApplicationBootstrap'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">warmup</span>();
+  }
+
+  <span class="fn">onModuleDestroy</span>(): <span class="kw">void</span> {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'[3] onModuleDestroy'</span>);
+    <span class="kw">this</span>.<span class="fn">cleanup</span>();
+  }
+
+  <span class="kw">async</span> <span class="fn">beforeApplicationShutdown</span>(<span class="prop">signal</span>?: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`[4] beforeApplicationShutdown — sinal: </span>${<span class="prop">signal</span>}<span class="str">`</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">waitForPendingRequests</span>();
+  }
+
+  <span class="fn">onApplicationShutdown</span>(<span class="prop">signal</span>?: <span class="kw">string</span>): <span class="kw">void</span> {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`[5] onApplicationShutdown — sinal: </span>${<span class="prop">signal</span>}<span class="str">`</span>);
+  }
+
+  <span class="cm">// Stubs de métodos privados</span>
+  <span class="kw">private async</span> <span class="fn">setupConnections</span>() {}
+  <span class="kw">private async</span> <span class="fn">warmup</span>() {}
+  <span class="kw">private</span> <span class="fn">cleanup</span>() {}
+  <span class="kw">private async</span> <span class="fn">waitForPendingRequests</span>() {}
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Dica de implementação:</strong> as interfaces (<code>OnModuleInit</code>, <code>OnApplicationShutdown</code> etc.) desaparecem após a compilação TypeScript — o Nest detecta os métodos pelo nome em tempo de execução. As interfaces são opcionais mas altamente recomendadas para tipagem e suporte do editor (auto-complete e verificação de assinatura). Se você errar o nome do método sem a interface, o hook simplesmente não será chamado.</p>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🔴</span>
+    <div class="callout-body">
+      <p><strong>Escopo de requisição:</strong> hooks de lifecycle <em>nunca são chamados</em> em classes com <code>scope: Scope.REQUEST</code>. Essas instâncias são criadas por requisição e descartadas pelo garbage collector — o Nest não tem controle sobre seu ciclo de vida individual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">08 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Lifecycle Events no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Lifecycle Events Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual é a ordem correta dos 5 hooks de lifecycle do NestJS?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">onApplicationBootstrap → onModuleInit → onModuleDestroy → onApplicationShutdown → beforeApplicationShutdown</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>onModuleInit → onApplicationBootstrap → onModuleDestroy → beforeApplicationShutdown → onApplicationShutdown</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">onModuleInit → onModuleDestroy → onApplicationBootstrap → beforeApplicationShutdown → onApplicationShutdown</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">onModuleInit → onApplicationBootstrap → beforeApplicationShutdown → onModuleDestroy → onApplicationShutdown</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Qual é a diferença entre <code>onModuleInit()</code> e <code>onApplicationBootstrap()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0"><code>onModuleInit</code> não suporta async; <code>onApplicationBootstrap</code> sim</button>
+        <button class="quiz-opt" data-q="q2" data-i="1"><code>onModuleInit</code> roda antes que o servidor inicie; <code>onApplicationBootstrap</code> roda depois que o servidor começa a ouvir conexões</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct><code>onModuleInit</code> é chamado módulo a módulo (assim que suas dependências são resolvidas); <code>onApplicationBootstrap</code> só é chamado depois que <em>todos</em> os módulos foram inicializados, mas ainda antes de o servidor começar a ouvir</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">São a mesma coisa — apenas aliases para retrocompatibilidade</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. O que acontece se um hook assíncrono como <code>onModuleInit()</code> retornar uma Promise que rejeita?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O Nest ignora erros em hooks de lifecycle e continua a inicialização</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>A Promise rejeitada propaga o erro para o processo de bootstrap, que falha com esse erro — a aplicação não inicia. O Nest aguarda cada Promise antes de prosseguir, então um hook que rejeita interrompe toda a cadeia</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">O Nest chama automaticamente <code>app.close()</code> para fazer o shutdown gracioso</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">O hook é chamado novamente até 3 vezes antes de desistir</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Por que é necessário chamar <code>app.enableShutdownHooks()</code> no bootstrap?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Porque os hooks só funcionam em produção — em desenvolvimento rodam automaticamente</button>
+        <button class="quiz-opt" data-q="q4" data-i="1">Para registrar o módulo raiz como ponto de entrada dos hooks</button>
+        <button class="quiz-opt" data-q="q4" data-i="2" data-correct>Porque os hooks de shutdown (<code>onModuleDestroy</code>, <code>beforeApplicationShutdown</code>, <code>onApplicationShutdown</code>) <strong>não são disparados por sinais do OS por padrão</strong>. Sem <code>enableShutdownHooks()</code>, apenas uma chamada explícita a <code>app.close()</code> os aciona. Habilitar adiciona listeners de processo para <code>SIGTERM</code>, <code>SIGINT</code> etc.</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Para registrar o serviço no container de DI como singleton</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Um <code>AppModule</code> importa <code>CatsModule</code>. Em qual ordem os <code>onModuleInit()</code> são chamados?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">AppModule primeiro, depois CatsModule</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>CatsModule primeiro, depois AppModule — o Nest inicializa da raiz da árvore de dependências para cima: módulos importados (mais profundos) são inicializados antes do módulo que os importa</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Ambos em paralelo — o Nest paraleliza a inicialização por módulo</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">A ordem não é garantida — depende da velocidade de cada hook</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. <code>onModuleDestroy()</code> e <code>beforeApplicationShutdown()</code> diferem em quê?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0"><code>onModuleDestroy</code> só funciona com <code>app.close()</code>; <code>beforeApplicationShutdown</code> só com sinais do OS</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct><code>onModuleDestroy()</code> não recebe parâmetros e roda por módulo no início da sequência de shutdown; <code>beforeApplicationShutdown(signal?)</code> recebe o nome do sinal e só é chamado depois que <em>todos</em> os <code>onModuleDestroy()</code> completarem — as conexões ainda estão abertas nesse momento</button>
+        <button class="quiz-opt" data-q="q6" data-i="2"><code>onModuleDestroy</code> é síncrono; <code>beforeApplicationShutdown</code> é assíncrono</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">São sinônimos — qualquer um pode ser usado, dependendo da preferência</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Um provider com <code>scope: Scope.REQUEST</code> precisa limpar uma conexão aberta. Qual abordagem está correta?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Implementar <code>OnModuleDestroy</code> — funciona normalmente para providers de escopo de requisição</button>
+        <button class="quiz-opt" data-q="q7" data-i="1">Implementar <code>OnApplicationShutdown</code> — é o único hook que o Nest chama para providers de REQUEST</button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct>Hooks de lifecycle <strong>não são chamados</strong> em providers com escopo de requisição. A instância deve fechar a conexão dentro do próprio handler (via <code>try/finally</code>), ou o provider deve ser reestruturado para que a lógica de cleanup fique em um provider de escopo singleton que gerencia o recurso</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Implementar <code>OnModuleInit</code> — que também recebe o evento de destruição da instância</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — a ordem correta coloca onApplicationBootstrap DEPOIS de onModuleInit, não antes.',
+    'Correto! A sequência completa é: (1) onModuleInit — logo que as dependências do módulo são resolvidas; (2) onApplicationBootstrap — após todos os módulos estarem prontos, mas antes de o servidor ouvir; depois a aplicação entra em modo de execução; (3) onModuleDestroy — ao receber sinal de shutdown; (4) beforeApplicationShutdown — após todos os onModuleDestroy completarem; (5) onApplicationShutdown — após as conexões fecharem, como passo final.',
+    'Não — onModuleDestroy faz parte da fase de encerramento, não fica entre os hooks de inicialização.',
+    'Não — a ordem de shutdown é fixa: onModuleDestroy → beforeApplicationShutdown → onApplicationShutdown. O beforeApplicationShutdown nunca vem antes do onModuleDestroy.',
+  ],
+  q2: [
+    'Não — ambos suportam async/await e retorno de Promise. O Nest aguarda a Promise em qualquer um dos dois.',
+    'Não — ambos rodam ANTES de o servidor começar a ouvir conexões. A diferença é sobre quando em relação ao ciclo de inicialização dos módulos, não em relação ao servidor.',
+    'Correto! onModuleInit é chamado individualmente para cada módulo assim que suas dependências foram resolvidas — ou seja, o módulo A pode estar no seu onModuleInit enquanto o módulo B ainda nem começou. Já onApplicationBootstrap só dispara quando TODOS os módulos terminaram seus onModuleInit, garantindo que a aplicação inteira está num estado consistente antes do bootstrap terminar. Ambos rodam antes de o servidor aceitar conexões.',
+    'Não — são eventos distintos com semântica diferente. A diferença no momento de execução é importante para o design da inicialização.',
+  ],
+  q3: [
+    'Não — o Nest não silencia erros em hooks de lifecycle. Um hook que lança vai fazer o bootstrap falhar.',
+    'Correto! Como o Nest usa await internamente para esperar cada hook antes de continuar, uma Promise rejeitada é equivalente a um throw no fluxo de bootstrap. O erro sobe para o chamador de NestFactory.create() ou app.listen(), que normalmente está num try/catch em main.ts. Se não for capturado, o processo Node encerra com um erro de Promise não tratada. Isso é intencional: um serviço crítico que falhou na inicialização não deve subir em estado inválido.',
+    'Não — o Nest não faz retentativas nem inicia o shutdown automaticamente nesse caso.',
+    'Não — não há nenhum mecanismo de retry automático em hooks de lifecycle.',
+  ],
+  q4: [
+    'Não — enableShutdownHooks() é necessário em qualquer ambiente. Sem ele, sinais do OS nunca disparam os hooks, mesmo em produção.',
+    'Não — o módulo raiz é registrado automaticamente. enableShutdownHooks() registra listeners de sinal de processo no Node.js.',
+    'Correto! Por padrão, os hooks de shutdown (onModuleDestroy, beforeApplicationShutdown, onApplicationShutdown) só são acionados via app.close() explícito. enableShutdownHooks() adiciona handlers de processo para SIGTERM, SIGINT, SIGHUP e outros sinais relevantes, fazendo com que eles acionem app.close() automaticamente. Isso é essencial em ambientes de produção onde o orquestrador (Kubernetes, Docker) encerra containers via SIGTERM.',
+    'Não — isso não tem relação com o registro no DI container.',
+  ],
+  q5: [
+    'Não — a ordem é invertida: módulos importados (mais profundos na árvore) são inicializados primeiro.',
+    'Correto! O Nest resolve a árvore de módulos de dentro para fora. CatsModule é uma folha da árvore (não importa outros módulos locais), então seu onModuleInit roda primeiro. Só depois que CatsModule terminou toda a sua inicialização o AppModule inicia a sua. Isso garante que quando AppModule chama onModuleInit, todas as dependências (incluindo CatsService) estão 100% prontas. O shutdown acontece na ordem inversa: AppModule onModuleDestroy → CatsModule onModuleDestroy.',
+    'Não — o Nest processa módulos sequencialmente (um por vez), aguardando cada um completar seus hooks antes de continuar.',
+    'Não — a ordem é determinística e baseada na árvore de dependências.',
+  ],
+  q6: [
+    'Não — ambos são acionados tanto por sinais do OS (quando enableShutdownHooks() está ativo) quanto por app.close() explícito.',
+    'Correto! onModuleDestroy() não recebe o nome do sinal e é o primeiro hook de shutdown chamado — roda módulo a módulo na ordem reversa de inicialização. beforeApplicationShutdown(signal?) vem depois, já com todos os módulos tendo executado seus onModuleDestroy. Um detalhe crítico: no momento do beforeApplicationShutdown, as conexões HTTP ainda não foram fechadas — o servidor ainda pode estar recebendo requisições em andamento. Isso permite que você use esse hook para sinalizar ao load balancer que o servidor vai encerrar antes de realmente fechar as conexões.',
+    'Não — ambos suportam async/await igualmente.',
+    'Não — são hooks distintos com semântica específica e posição garantida na sequência de shutdown.',
+  ],
+  q7: [
+    'Não — hooks de lifecycle explicitamente NÃO são chamados em providers com Scope.REQUEST. Implementar a interface não muda isso.',
+    'Não — nenhum hook de lifecycle funciona para instâncias de escopo de requisição. OnApplicationShutdown também não.',
+    'Correto! Instâncias com Scope.REQUEST são criadas por requisição e gerenciadas pelo garbage collector — o Nest não tem um ponto de destruição explícito para notificar. Para cleanup de recursos em providers REQUEST-scoped, as opções são: (1) usar try/finally no próprio handler de requisição; (2) usar um interceptor que envolva a requisição e faça cleanup no finally; (3) mover o gerenciamento do recurso para um provider singleton que seja notificado por outros meios. Lembre-se que hooks de lifecycle se aplicam a: módulos, providers singleton, e controllers — mas NÃO a instâncias REQUEST ou TRANSIENT.',
+    'Não — OnModuleInit é um hook de INICIALIZAÇÃO, não de destruição. E mesmo que fosse de destruição, não funciona para escopo REQUEST.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

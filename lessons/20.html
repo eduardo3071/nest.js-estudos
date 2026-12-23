@@ -1,0 +1,1144 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Configuration</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (amber/orange — configuração, variáveis, ambiente) ── */
+:root {
+  --bg:     #120d05;
+  --bg2:    #1c1508;
+  --bg3:    #261d0c;
+  --border: #3f2d0d;
+  --muted:  #7a5c1a;
+  --fg:     #fff0d6;
+  --fg2:    #b08840;
+  --accent: #fbbf24;
+  --accent2:#f59e0b;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --cyan:   #22d3ee;
+  --violet: #a78bfa;
+  --rose:   #fb7185;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fffbf0;
+    --bg2:    #ffffff;
+    --bg3:    #fff3d0;
+    --border: #f0d080;
+    --muted:  #a07020;
+    --fg:     #1a0f00;
+    --fg2:    #7a5010;
+    --accent: #d97706;
+    --accent2:#b45309;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --cyan:   #0891b2;
+    --violet: #7c3aed;
+    --rose:   #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fffbf0;
+  --bg2:    #ffffff;
+  --bg3:    #fff3d0;
+  --border: #f0d080;
+  --muted:  #a07020;
+  --fg:     #1a0f00;
+  --fg2:    #7a5010;
+  --accent: #d97706;
+  --accent2:#b45309;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --cyan:   #0891b2;
+  --violet: #7c3aed;
+  --rose:   #e11d48;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #fcd34d; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #34d399; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--cyan)   10%, transparent); border: 1px solid color-mix(in srgb, var(--cyan)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--cyan); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.fb-env     { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.fb-module  { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-service { background: color-mix(in srgb, var(--cyan)   14%, transparent); border: 1px solid var(--cyan);   color: var(--cyan); }
+.fb-ns      { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── option table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-table-head { display: grid; grid-template-columns: 190px 90px 1fr; gap: 0; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-table-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 190px 90px 1fr; gap: 0; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key  { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-type { color: var(--violet); font-family: 'JetBrains Mono', monospace; font-size: .76rem; }
+.opt-desc { color: var(--fg2); }
+@media (max-width: 600px) {
+  .opt-table-head { display: none; }
+  .opt-row { grid-template-columns: 1fr; }
+  .opt-key  { padding-bottom: 2px; border-bottom: none; }
+  .opt-type { padding-top: 2px; padding-bottom: 2px; border-bottom: none; }
+  .opt-desc { padding-top: 2px; }
+}
+
+/* ── method cards ── */
+.method-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.1rem 0; }
+.method-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--bg3);
+}
+.method-sig { font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--fg); font-weight: 600; }
+.method-sig .mn  { color: var(--accent); }
+.method-sig .ret { color: var(--green); }
+.method-sig .param { color: var(--prop); }
+.method-badge { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+.badge-amber  { background: color-mix(in srgb, var(--amber)  12%, transparent); color: var(--amber); }
+.badge-cyan   { background: color-mix(in srgb, var(--cyan)   12%, transparent); color: var(--cyan); }
+.badge-violet { background: color-mix(in srgb, var(--violet) 12%, transparent); color: var(--violet); }
+.badge-green  { background: color-mix(in srgb, var(--green)  12%, transparent); color: var(--green); }
+.badge-rose   { background: color-mix(in srgb, var(--rose)   12%, transparent); color: var(--rose); }
+.method-body  { padding: 12px 16px; }
+.method-row   { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.method-row:last-child { border-bottom: none; }
+.method-key   { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--accent); min-width: 110px; flex-shrink: 0; }
+.method-val   { font-size: .82rem; color: var(--fg2); }
+
+/* ── comparison grid ── */
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .cmp-grid { grid-template-columns: 1fr; } }
+.cmp-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.cmp-header { padding: 10px 14px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.cmp-a .cmp-header { color: var(--cyan);   background: color-mix(in srgb, var(--cyan)   8%, transparent); }
+.cmp-b .cmp-header { color: var(--violet); background: color-mix(in srgb, var(--violet) 8%, transparent); }
+.cmp-body { padding: 12px 14px; font-size: .82rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #120d05; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 19</div>
+  <h1>Configuration</h1>
+  <p class="header-sub">
+    Como gerenciar variáveis de ambiente com <code>ConfigModule</code> e <code>ConfigService</code>:
+    carregamento de <code>.env</code>, validação com Joi ou Zod, configurações com namespaces,
+    configurações tipadas e uso em <code>main.ts</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dep.</a><span>›</span>
+    <a href="#">Module Ref</a><span>›</span>
+    <a href="#">Lazy Loading</a><span>›</span>
+    <a href="#">Exec. Context</a><span>›</span>
+    <a href="#">Lifecycle</a><span>›</span>
+    <a href="#">Discovery</a><span>›</span>
+    <a href="#" class="active">Configuration</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#forroot">forRoot()</a>
+    <a href="#config-service">ConfigService</a>
+    <a href="#custom-config">Config Files</a>
+    <a href="#namespaces">Namespaces</a>
+    <a href="#validacao">Validação</a>
+    <a href="#main-ts">main.ts</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Por que usar ConfigModule?</h2>
+  <p>
+    Aplicações reais precisam de comportamentos diferentes em cada ambiente (dev, staging, prod).
+    <strong>Variáveis de ambiente</strong> são o mecanismo padrão para isso, mas acessar
+    <code>process.env</code> diretamente em qualquer lugar do código gera acoplamento, dificulta
+    testes e não oferece validação de tipos. O <code>ConfigModule</code> do <code>@nestjs/config</code>
+    resolve tudo isso: carrega <code>.env</code>, valida as variáveis no bootstrap e injeta um
+    <code>ConfigService</code> tipado em qualquer provider.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-env">.env / shell</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">variáveis brutas — shell tem prioridade sobre <code>.env</code> (a menos que <code>override: true</code>)</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-module">ConfigModule.forRoot()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">carrega <code>.env</code>, mescla com <code>process.env</code>, valida e registra <code>ConfigService</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-service">ConfigService</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">injetável em qualquer provider — <code>get('KEY')</code>, <code>getOrThrow('KEY')</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-ns">Namespaces</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>registerAs()</code> cria objetos de config agrupados e injetáveis diretamente</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Baseado em dotenv:</strong> o <code>@nestjs/config</code> usa <code>dotenv</code> internamente. Regra de prioridade: variável já definida no shell (ou em <code>process.env</code>) <strong>não</strong> é sobrescrita pelo <code>.env</code> — a não ser que você passe <code>override: true</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e primeiro uso</h2>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Bash</span>
+      <span class="code-label">instalação</span>
+    </div>
+    <pre><code>npm install --save @nestjs/config</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — importação mínima</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>(),   <span class="cm">// lê .env do diretório raiz</span>
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Env</span>
+      <span class="code-label">.env — variáveis de exemplo</span>
+    </div>
+    <pre><code><span class="env">DATABASE_HOST</span>=localhost
+<span class="env">DATABASE_PORT</span>=5432
+<span class="env">DATABASE_USER</span>=admin
+<span class="env">DATABASE_PASS</span>=secret
+<span class="env">APP_PORT</span>=3000
+<span class="env">JWT_SECRET</span>=minha-chave-super-secreta</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>nest start --env-file:</strong> a partir da versão 10 do CLI do Nest, você pode passar <code>nest start --env-file .env.local</code> para carregar variáveis <em>antes</em> do bootstrap — útil para configurações de microserviços que precisam de vars antes de o módulo ser carregado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. FORROOT -->
+<section id="forroot">
+  <div class="section-num">03 — forRoot()</div>
+  <h2>Opções do ConfigModule.forRoot()</h2>
+  <p>
+    <code>forRoot()</code> aceita um objeto de configuração com várias opções. As mais usadas
+    estão detalhadas abaixo.
+  </p>
+
+  <div class="opt-table">
+    <div class="opt-table-head">
+      <span>Opção</span>
+      <span>Tipo</span>
+      <span>Descrição</span>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">isGlobal</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Registra o módulo como global — <code>ConfigService</code> disponível em qualquer módulo sem precisar importar <code>ConfigModule</code>. Recomendado na maioria dos projetos.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">envFilePath</div>
+      <div class="opt-type">string | string[]</div>
+      <div class="opt-desc">Caminho(s) do arquivo <code>.env</code>. Array aceita múltiplos arquivos — a primeira definição de cada variável vence.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">ignoreEnvFile</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Ignora arquivos <code>.env</code> e usa apenas o ambiente do shell. Útil em produção (AWS, Heroku, etc.).</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">load</div>
+      <div class="opt-type">Function[]</div>
+      <div class="opt-desc">Array de config factories — retornam objetos aninhados (ex.: <code>database.host</code>). Inclui namespaces criados com <code>registerAs()</code>.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">validationSchema</div>
+      <div class="opt-type">object</div>
+      <div class="opt-desc">Schema Joi (ou padrão Standard Schema: Zod, Valibot, ArkType) para validar as variáveis no bootstrap. Uma variável inválida lança erro e aborta a inicialização.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">validate</div>
+      <div class="opt-type">Function</div>
+      <div class="opt-desc">Função síncrona alternativa ao <code>validationSchema</code>. Recebe o env bruto e retorna o objeto validado; throw interrompe o bootstrap.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">expandVariables</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Habilita interpolação via dotenv-expand: <code>DB_URL=${DB_HOST}:${DB_PORT}</code>. Não combine com parser customizado.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">cache</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Cacheia leituras de <code>process.env</code> — melhora performance em configs muito acessadas.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">skipProcessEnv</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Faz o <code>get()</code> ler apenas config files e variáveis validadas, ignorando <code>process.env</code> diretamente.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">override</div>
+      <div class="opt-type">boolean</div>
+      <div class="opt-desc">Permite que o <code>.env</code> sobrescreva variáveis já definidas no shell/process.env.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — forRoot() com as opções mais comuns</span>
+    </div>
+    <pre><code><span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">isGlobal</span>: <span class="bool">true</span>,
+
+  <span class="cm">// múltiplos arquivos — primeiro arquivo vence em conflito</span>
+  <span class="prop">envFilePath</span>: [<span class="str">`.env.${process.env.NODE_ENV}`</span>, <span class="str">'.env'</span>],
+
+  <span class="cm">// em produção, ignorar .env e usar só o shell</span>
+  <span class="prop">ignoreEnvFile</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">NODE_ENV</span> === <span class="str">'production'</span>,
+
+  <span class="cm">// configurações agrupadas em namespaces</span>
+  <span class="prop">load</span>: [<span class="prop">databaseConfig</span>, <span class="prop">jwtConfig</span>],
+
+  <span class="cm">// interpolação: DATABASE_URL=${DATABASE_HOST}:${DATABASE_PORT}</span>
+  <span class="prop">expandVariables</span>: <span class="bool">true</span>,
+
+  <span class="cm">// cachear process.env</span>
+  <span class="prop">cache</span>: <span class="bool">true</span>,
+})</code></pre>
+  </div>
+</section>
+
+<!-- 4. CONFIG SERVICE -->
+<section id="config-service">
+  <div class="section-num">04 — ConfigService</div>
+  <h2>Lendo configurações com ConfigService</h2>
+  <p>
+    Injete o <code>ConfigService</code> no constructor de qualquer provider e use <code>get()</code>
+    para ler variáveis. Suporta notação de ponto para acessar configs aninhadas.
+  </p>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="mn">get</span>&lt;<span class="param">T</span>&gt;(<span class="param">key</span>, <span class="param">defaultValue?</span>): <span class="ret">T | undefined</span></span>
+      <span class="method-badge badge-amber">ConfigService</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">key</span>
+        <span class="method-val">String — nome da variável (<code>'DATABASE_HOST'</code>) ou caminho com ponto (<code>'database.host'</code>) para configs aninhadas.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">defaultValue</span>
+        <span class="method-val">Valor retornado quando a chave não existe. Sem ele, retorna <code>undefined</code>.</span>
+      </div>
+      <div class="method-row">
+        <span class="method-key">genérico T</span>
+        <span class="method-val">Tipo de retorno. Ex.: <code>get&lt;number&gt;('PORT')</code> — sem conversão automática; apenas afirma o tipo.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="method-card">
+    <div class="method-header">
+      <span class="method-sig"><span class="mn">getOrThrow</span>&lt;<span class="param">T</span>&gt;(<span class="param">key</span>): <span class="ret">T</span></span>
+      <span class="method-badge badge-rose">ConfigService</span>
+    </div>
+    <div class="method-body">
+      <div class="method-row">
+        <span class="method-key">comportamento</span>
+        <span class="method-val">Idêntico ao <code>get()</code>, mas <strong>lança</strong> <code>InternalServerErrorException</code> se a chave não existir. Útil para configs obrigatórias — elimina o <code>undefined</code> do tipo de retorno.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.service.ts — injeção e leitura básica</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">config</span>: <span class="tp">ConfigService</span>) {}
+
+  <span class="fn">getDatabaseUrl</span>(): <span class="kw">string</span> {
+    <span class="kw">const</span> <span class="prop">host</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">getOrThrow</span>&lt;<span class="kw">string</span>&gt;(<span class="str">'DATABASE_HOST'</span>);
+    <span class="kw">const</span> <span class="prop">port</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'DATABASE_PORT'</span>, <span class="num">5432</span>);
+    <span class="kw">return</span> <span class="str">`postgres://</span>${<span class="prop">host</span>}<span class="str">:</span>${<span class="prop">port</span>}<span class="str">`</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ConfigService tipado — inferência automática do tipo de retorno</span>
+    </div>
+    <pre><code><span class="cm">// 1. Definir interface com todas as variáveis esperadas</span>
+<span class="kw">interface</span> <span class="tp">EnvironmentVariables</span> {
+  <span class="prop">DATABASE_HOST</span>: <span class="kw">string</span>;
+  <span class="prop">DATABASE_PORT</span>: <span class="kw">number</span>;
+  <span class="prop">JWT_SECRET</span>: <span class="kw">string</span>;
+}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="cm">// 2. Passar a interface como genérico + { infer: true }</span>
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">config</span>: <span class="tp">ConfigService</span>&lt;<span class="tp">EnvironmentVariables</span>, <span class="bool">true</span>&gt;,
+  ) {}
+
+  <span class="fn">getDb</span>() {
+    <span class="cm">// TypeScript sabe que retorna string, sem undefined</span>
+    <span class="kw">const</span> <span class="prop">host</span>: <span class="kw">string</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DATABASE_HOST'</span>, { <span class="prop">infer</span>: <span class="bool">true</span> });
+    <span class="kw">const</span> <span class="prop">port</span>: <span class="kw">number</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DATABASE_PORT'</span>, { <span class="prop">infer</span>: <span class="bool">true</span> });
+    <span class="kw">return</span> { <span class="prop">host</span>, <span class="prop">port</span> };
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 5. CUSTOM CONFIG FILES -->
+<section id="custom-config">
+  <div class="section-num">05 — Custom Config Files</div>
+  <h2>Arquivos de configuração customizados</h2>
+  <p>
+    Em vez de ler variáveis uma a uma, você pode criar <strong>factories de configuração</strong>:
+    funções que retornam objetos aninhados já tipados, com valores padrão e casts de tipo embutidos.
+    Esses arquivos são passados ao <code>load</code> array do <code>forRoot()</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">config/database.config.ts — factory de configuração</span>
+    </div>
+    <pre><code><span class="kw">export default</span> () => ({
+  <span class="prop">database</span>: {
+    <span class="prop">host</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_HOST</span> ?? <span class="str">'localhost'</span>,
+    <span class="prop">port</span>: <span class="fn">parseInt</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_PORT</span>, <span class="num">10</span>) || <span class="num">5432</span>,
+    <span class="prop">user</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_USER</span>,
+    <span class="prop">pass</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_PASS</span>,
+  },
+  <span class="prop">app</span>: {
+    <span class="prop">port</span>: <span class="fn">parseInt</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">APP_PORT</span>, <span class="num">10</span>) || <span class="num">3000</span>,
+    <span class="prop">env</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">NODE_ENV</span> ?? <span class="str">'development'</span>,
+  },
+});</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — carregando o config file</span>
+    </div>
+    <pre><code><span class="kw">import</span> <span class="prop">databaseConfig</span> <span class="kw">from</span> <span class="str">'./config/database.config'</span>;
+
+<span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">load</span>: [<span class="prop">databaseConfig</span>],
+})</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Lendo configuração aninhada com notação de ponto</span>
+    </div>
+    <pre><code><span class="kw">const</span> <span class="prop">dbHost</span>  = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'database.host'</span>);  <span class="cm">// 'localhost'</span>
+<span class="kw">const</span> <span class="prop">dbPort</span>  = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'database.port'</span>);  <span class="cm">// 5432</span>
+<span class="kw">const</span> <span class="prop">appPort</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'app.port'</span>);       <span class="cm">// 3000</span></code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>YAML config files:</strong> para carregar YAML (<code>js-yaml</code>), você precisa configurar o CLI do Nest para copiar os assets não-TS. Adicione ao <code>nest-cli.json</code>: <code>"compilerOptions": { "assets": ["**/*.yaml"] }</code>. Sem isso, o arquivo não estará disponível em <code>dist/</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. NAMESPACES -->
+<section id="namespaces">
+  <div class="section-num">06 — Namespaces com registerAs()</div>
+  <h2>Configurações agrupadas e injetáveis</h2>
+  <p>
+    <code>registerAs(token, factory)</code> cria uma configuração com namespace próprio. Isso
+    permite injetar diretamente o objeto de config em vez de usar o <code>ConfigService</code>
+    com notação de ponto — mais limpo e totalmente tipado.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">config/database.config.ts — config com namespace</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="fn">registerAs</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="kw">export default</span> <span class="fn">registerAs</span>(<span class="str">'database'</span>, () => ({
+  <span class="prop">host</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_HOST</span> ?? <span class="str">'localhost'</span>,
+  <span class="prop">port</span>: <span class="fn">parseInt</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_PORT</span>, <span class="num">10</span>) || <span class="num">5432</span>,
+  <span class="prop">user</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_USER</span>,
+  <span class="prop">pass</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">DATABASE_PASS</span>,
+}));</code></pre>
+  </div>
+
+  <div class="cmp-grid">
+    <div class="cmp-card cmp-a">
+      <div class="cmp-header">Via ConfigService (notação de ponto)</div>
+      <div class="cmp-body">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:.78rem; padding:10px; background:var(--bg3); border-radius:6px; border:1px solid var(--border); color:var(--fg2);">
+          constructor(<br>
+          &nbsp;&nbsp;private config: ConfigService<br>
+          ) {}<br><br>
+          this.config.get('database.host')<br>
+          this.config.get('database.port')
+        </div>
+        <p style="margin-top:8px;">Funciona, mas sem autocomplete do objeto completo. Precisa do caminho completo como string.</p>
+      </div>
+    </div>
+    <div class="cmp-card cmp-b">
+      <div class="cmp-header">Via @Inject + ConfigType (recomendado)</div>
+      <div class="cmp-body">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:.78rem; padding:10px; background:var(--bg3); border-radius:6px; border:1px solid var(--border); color:var(--fg2);">
+          constructor(<br>
+          &nbsp;&nbsp;@Inject(dbConfig.KEY)<br>
+          &nbsp;&nbsp;private db: ConfigType&lt;typeof dbConfig&gt;<br>
+          ) {}<br><br>
+          this.db.host  // ✓ tipado<br>
+          this.db.port  // ✓ tipado
+        </div>
+        <p style="margin-top:8px;">Totalmente tipado — TypeScript conhece todas as propriedades do objeto. Sem strings mágicas.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.service.ts — injeção com @Inject e ConfigType</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Inject</span>, <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigType</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> <span class="prop">databaseConfig</span> <span class="kw">from</span> <span class="str">'./config/database.config'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DatabaseService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="prop">databaseConfig</span>.<span class="prop">KEY</span>)
+    <span class="kw">private</span> <span class="prop">db</span>: <span class="tp">ConfigType</span>&lt;<span class="kw">typeof</span> <span class="prop">databaseConfig</span>&gt;,
+  ) {}
+
+  <span class="fn">connect</span>() {
+    <span class="cm">// db.host, db.port, db.user, db.pass — todos tipados</span>
+    <span class="kw">return</span> <span class="str">`postgres://</span>${<span class="prop">this</span>.<span class="prop">db</span>.<span class="prop">user</span>}<span class="str">@</span>${<span class="prop">this</span>.<span class="prop">db</span>.<span class="prop">host</span>}<span class="str">:</span>${<span class="prop">this</span>.<span class="prop">db</span>.<span class="prop">port</span>}<span class="str">`</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ConfigModule.forFeature() — carregar namespace em um módulo específico</span>
+    </div>
+    <pre><code><span class="cm">// Quando não usar isGlobal, registre o namespace no módulo que precisa</span>
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>.<span class="fn">forFeature</span>(<span class="prop">databaseConfig</span>)],
+  <span class="prop">providers</span>: [<span class="tp">DatabaseService</span>],
+})
+<span class="kw">export class</span> <span class="tp">DatabaseModule</span> {}
+
+<span class="cm">// ⚠ Use onModuleInit() se precisar da config no constructor —</span>
+<span class="cm">// forFeature pode não estar resolvido no momento da injeção constructor</span></code></pre>
+  </div>
+</section>
+
+<!-- 7. VALIDAÇÃO -->
+<section id="validacao">
+  <div class="section-num">07 — Validação de Variáveis</div>
+  <h2>Validando o ambiente no bootstrap</h2>
+  <p>
+    Validar as variáveis no bootstrap garante que a aplicação <strong>jamais suba em estado inválido</strong>.
+    Existem duas abordagens: schema Joi (ou Zod/Valibot) e função <code>validate</code> customizada.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Bash</span>
+      <span class="code-label">instalando Joi</span>
+    </div>
+    <pre><code>npm install --save joi</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — validação com Joi</span>
+    </div>
+    <pre><code><span class="kw">import</span> * <span class="kw">as</span> <span class="tp">Joi</span> <span class="kw">from</span> <span class="str">'joi'</span>;
+
+<span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">validationSchema</span>: <span class="tp">Joi</span>.<span class="fn">object</span>({
+    <span class="env">NODE_ENV</span>: <span class="tp">Joi</span>.<span class="fn">string</span>()
+      .<span class="fn">valid</span>(<span class="str">'development'</span>, <span class="str">'production'</span>, <span class="str">'test'</span>)
+      .<span class="fn">default</span>(<span class="str">'development'</span>),
+    <span class="env">DATABASE_HOST</span>: <span class="tp">Joi</span>.<span class="fn">string</span>().<span class="fn">required</span>(),
+    <span class="env">DATABASE_PORT</span>: <span class="tp">Joi</span>.<span class="fn">number</span>().<span class="fn">default</span>(<span class="num">5432</span>),
+    <span class="env">JWT_SECRET</span>:    <span class="tp">Joi</span>.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num">32</span>).<span class="fn">required</span>(),
+    <span class="env">APP_PORT</span>:      <span class="tp">Joi</span>.<span class="fn">number</span>().<span class="fn">default</span>(<span class="num">3000</span>),
+  }),
+  <span class="cm">// Opções Joi — allowUnknown e abortEarly já são os padrões</span>
+  <span class="prop">validationOptions</span>: {
+    <span class="prop">allowUnknown</span>: <span class="bool">true</span>,
+    <span class="prop">abortEarly</span>: <span class="bool">false</span>,
+  },
+})</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Validação com Zod (Standard Schema)</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="prop">z</span> } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="kw">const</span> <span class="prop">envSchema</span> = <span class="prop">z</span>.<span class="fn">object</span>({
+  <span class="env">NODE_ENV</span>: <span class="prop">z</span>.<span class="fn">enum</span>([<span class="str">'development'</span>, <span class="str">'production'</span>, <span class="str">'test'</span>])
+              .<span class="fn">default</span>(<span class="str">'development'</span>),
+  <span class="env">DATABASE_HOST</span>: <span class="prop">z</span>.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num">1</span>),
+  <span class="env">DATABASE_PORT</span>: <span class="prop">z</span>.<span class="fn">coerce</span>.<span class="fn">number</span>().<span class="fn">default</span>(<span class="num">5432</span>),
+  <span class="env">JWT_SECRET</span>:    <span class="prop">z</span>.<span class="fn">string</span>().<span class="fn">min</span>(<span class="num">32</span>),
+  <span class="env">APP_PORT</span>:      <span class="prop">z</span>.<span class="fn">coerce</span>.<span class="fn">number</span>().<span class="fn">default</span>(<span class="num">3000</span>),
+});
+
+<span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">validationSchema</span>: <span class="prop">envSchema</span>,  <span class="cm">// Standard Schema — funciona direto</span>
+})</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Função validate customizada com class-validator</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="fn">plainToInstance</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+<span class="kw">import</span> { <span class="tp">IsNumber</span>, <span class="tp">IsString</span>, <span class="tp">Min</span>, <span class="fn">validateSync</span> } <span class="kw">from</span> <span class="str">'class-validator'</span>;
+
+<span class="kw">class</span> <span class="tp">EnvironmentVariables</span> {
+  <span class="dec">@IsString</span>()
+  <span class="env">DATABASE_HOST</span>: <span class="kw">string</span>;
+
+  <span class="dec">@IsNumber</span>()
+  <span class="dec">@Min</span>(<span class="num">1</span>)
+  <span class="env">DATABASE_PORT</span>: <span class="kw">number</span>;
+
+  <span class="dec">@IsString</span>()
+  <span class="env">JWT_SECRET</span>: <span class="kw">string</span>;
+}
+
+<span class="kw">function</span> <span class="fn">validate</span>(<span class="prop">config</span>: Record&lt;<span class="kw">string</span>, <span class="kw">unknown</span>&gt;) {
+  <span class="kw">const</span> <span class="prop">validated</span> = <span class="fn">plainToInstance</span>(<span class="tp">EnvironmentVariables</span>, <span class="prop">config</span>, {
+    <span class="prop">enableImplicitConversion</span>: <span class="bool">true</span>,
+  });
+  <span class="kw">const</span> <span class="prop">errors</span> = <span class="fn">validateSync</span>(<span class="prop">validated</span>, { <span class="prop">skipMissingProperties</span>: <span class="bool">false</span> });
+  <span class="kw">if</span> (<span class="prop">errors</span>.<span class="prop">length</span> > <span class="num">0</span>) <span class="kw">throw</span> <span class="kw">new</span> <span class="tp">Error</span>(<span class="prop">errors</span>.<span class="fn">toString</span>());
+  <span class="kw">return</span> <span class="prop">validated</span>;
+}
+
+<span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({ <span class="prop">validate</span> })</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Qual usar?</strong> Para projetos simples, Joi ou Zod são suficientes. Para projetos que já usam <code>class-validator</code> em DTOs, usar a mesma biblioteca na validação de env mantém consistência. A abordagem Zod/Standard Schema tem a vantagem de inferir o tipo do ambiente automaticamente sem precisar de uma interface separada.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. MAIN.TS -->
+<section id="main-ts">
+  <div class="section-num">08 — Uso em main.ts e Módulos Dinâmicos</div>
+  <h2>ConfigService fora do contexto de DI</h2>
+  <p>
+    O <code>main.ts</code> roda <em>antes</em> do contexto de DI estar completamente configurado,
+    então o <code>ConfigService</code> precisa ser obtido de forma diferente.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">main.ts — obtendo ConfigService após bootstrap</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">NestFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="tp">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Obter o ConfigService após criar a aplicação</span>
+  <span class="kw">const</span> <span class="prop">config</span> = <span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">ConfigService</span>);
+
+  <span class="kw">const</span> <span class="prop">port</span> = <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'APP_PORT'</span>, <span class="num">3000</span>);
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="prop">port</span>);
+  <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`🚀 Aplicação rodando na porta </span>${<span class="prop">port</span>}<span class="str">`</span>);
+}
+
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ConfigModule.envVariablesLoaded — aguardar carregamento assíncrono</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ConfigModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="cm">// Útil em setups onde você precisa de process.env antes do bootstrap</span>
+<span class="cm">// (ex: módulos que configuram adaptadores de microserviços)</span>
+<span class="kw">await</span> <span class="tp">ConfigModule</span>.<span class="prop">envVariablesLoaded</span>;
+
+<span class="cm">// Agora process.env tem todos os valores do .env carregados</span>
+<span class="kw">const</span> <span class="prop">port</span> = <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">APP_PORT</span>;</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ConditionalModule — carregar módulo condicionalmente</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ConditionalModule</span>, <span class="tp">ConfigModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({ <span class="prop">isGlobal</span>: <span class="bool">true</span> }),
+
+    <span class="cm">// Carrega AnalyticsModule apenas quando ANALYTICS_ENABLED !== 'false'</span>
+    <span class="tp">ConditionalModule</span>.<span class="fn">registerWhen</span>(
+      <span class="tp">AnalyticsModule</span>,
+      <span class="str">'ANALYTICS_ENABLED'</span>,
+    ),
+
+    <span class="cm">// Ou com função customizada</span>
+    <span class="tp">ConditionalModule</span>.<span class="fn">registerWhen</span>(
+      <span class="tp">PremiumModule</span>,
+      (<span class="prop">env</span>) => <span class="prop">env</span>.<span class="env">PLAN</span> === <span class="str">'premium'</span> && <span class="prop">env</span>.<span class="env">REGION</span> === <span class="str">'BR'</span>,
+    ),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>ConditionalModule:</strong> requer que o <code>ConfigModule</code> já esteja carregado (listado antes no array <code>imports</code>). Tem um timeout padrão de 5 segundos para aguardar o carregamento. O valor <code>'false'</code> (string, case-insensitive) faz o módulo <strong>não</strong> carregar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Configuration no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Configuration Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Você tem uma variável <code>DATABASE_HOST=prod-server</code> definida no shell, e no seu <code>.env</code> está <code>DATABASE_HOST=localhost</code>. Qual valor o <code>ConfigService</code> retornará por padrão?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">O do <code>.env</code> (<code>localhost</code>), porque o arquivo local tem prioridade</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>O do shell (<code>prod-server</code>), porque variáveis já definidas no ambiente <strong>não</strong> são sobrescritas pelo <code>.env</code>. Para inverter esse comportamento, passe <code>override: true</code> no <code>forRoot()</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Lança um erro de conflito — a variável está duplicada</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Retorna <code>undefined</code> — precisa usar <code>getOrThrow()</code> para resolver conflitos</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Qual a diferença entre <code>config.get('PORT')</code> e <code>config.getOrThrow('PORT')</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0"><code>getOrThrow</code> faz a conversão de tipo automaticamente (string → number), enquanto <code>get</code> retorna sempre string</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct><code>get()</code> retorna <code>T | undefined</code> — pode retornar <code>undefined</code> se a chave não existir. <code>getOrThrow()</code> lança <code>InternalServerErrorException</code> se a chave não existir, garantindo que o tipo de retorno seja <code>T</code> sem <code>undefined</code>. Use para configurações obrigatórias</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">São idênticos — <code>getOrThrow</code> é apenas um alias mais semântico</button>
+        <button class="quiz-opt" data-q="q2" data-i="3"><code>getOrThrow</code> só funciona com namespaces criados via <code>registerAs()</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Para que serve a opção <code>isGlobal: true</code> no <code>ConfigModule.forRoot()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Permite que o <code>.env</code> sobrescreva variáveis definidas no shell</button>
+        <button class="quiz-opt" data-q="q3" data-i="1">Habilita a leitura de variáveis de outros processos (microserviços)</button>
+        <button class="quiz-opt" data-q="q3" data-i="2" data-correct>Registra o <code>ConfigModule</code> como um módulo global, fazendo o <code>ConfigService</code> disponível em qualquer módulo da aplicação <strong>sem</strong> precisar importar explicitamente o <code>ConfigModule</code> em cada um. Recomendado na maioria dos projetos para evitar imports repetitivos</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Carrega as variáveis antes do bootstrap, como o <code>--env-file</code> do CLI</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Qual a vantagem de usar <code>registerAs('database', factory)</code> em vez de uma factory simples (<code>() => ({ database: { host, port } })</code>)?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">São equivalentes — <code>registerAs</code> é apenas sintaxe alternativa</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>registerAs()</code> cria um token (<code>.KEY</code>) que permite <strong>injetar diretamente</strong> o objeto de config com <code>@Inject(config.KEY)</code> tipado com <code>ConfigType&lt;typeof config&gt;</code> — sem precisar usar o <code>ConfigService</code> e notação de ponto como string. Oferece autocomplete completo e segurança de tipo, especialmente útil em módulos dinâmicos</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Permite a validação automática do objeto de config com Joi, que não funciona em factories simples</button>
+        <button class="quiz-opt" data-q="q4" data-i="3"><code>registerAs</code> é obrigatório quando se usa <code>ConfigModule.forFeature()</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. O que acontece quando uma variável de ambiente falha na validação do schema Joi no bootstrap?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">O Nest usa o valor padrão definido no schema e continua normalmente</button>
+        <button class="quiz-opt" data-q="q5" data-i="1">Um warning é logado no console, mas a aplicação sobe assim mesmo</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>A aplicação <strong>falha no bootstrap</strong> — um erro é lançado e o processo Node encerra antes de qualquer módulo ser inicializado. Com <code>abortEarly: false</code> (padrão), <strong>todos</strong> os erros de validação são reportados de uma vez, não apenas o primeiro. Esse comportamento é exatamente o objetivo: impedir que a aplicação suba em estado inválido</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Um erro HTTP 500 é retornado na primeira requisição que tentar usar a variável</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Como você obtém o <code>ConfigService</code> dentro do <code>main.ts</code>, fora do contexto de injeção de dependências?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0"><code>new ConfigService()</code> — pode ser instanciado diretamente</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Após criar a aplicação com <code>NestFactory.create()</code>, use <code>app.get(ConfigService)</code> para obter a instância do container de DI. É necessário que o <code>ConfigModule</code> já tenha sido importado no <code>AppModule</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Importar e chamar <code>ConfigModule.getInstance()</code> diretamente</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">O <code>ConfigService</code> não está disponível no <code>main.ts</code> — use <code>process.env</code> diretamente lá</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Você tem <code>ConfigModule.forFeature(databaseConfig)</code> em um módulo e tenta ler o config no <code>constructor()</code> do service. O que pode acontecer e qual é a solução recomendada?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Funciona normalmente — <code>forFeature</code> garante que o config está pronto antes de qualquer construtor ser chamado</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>O config pode não estar resolvido ainda no momento do constructor, resultando em valores <code>undefined</code>. A solução é mover a leitura para <code>onModuleInit()</code>, que é chamado após todos os providers do módulo serem inicializados, garantindo que o <code>forFeature</code> já foi resolvido</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Lança um erro de DI circular porque o módulo tenta injetar a si mesmo</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">A única solução é usar <code>isGlobal: true</code> — <code>forFeature</code> não é compatível com injeção em constructors</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — é o contrário. O shell tem prioridade sobre o .env por padrão no dotenv (que o @nestjs/config usa internamente).',
+    'Correto! O comportamento padrão do dotenv é não sobrescrever variáveis já definidas no processo. Se você quiser que o .env tenha prioridade sobre o shell (útil em desenvolvimento local), passe override: true: ConfigModule.forRoot({ override: true }). Em produção, geralmente você quer o comportamento padrão — as variáveis do PaaS (Heroku, Railway, AWS ECS) devem ter prioridade.',
+    'Não — não há erro. A variável do shell simplesmente é usada e o .env é ignorado para essa chave específica.',
+    'Não — getOrThrow apenas lança erro quando a chave não existe, não em caso de conflito.',
+  ],
+  q2: [
+    'Não — nem get() nem getOrThrow() fazem conversão de tipo. Ambos retornam o valor como está no process.env (string) ou no config file. Você precisa fazer o parseInt/parseFloat manualmente na factory.',
+    'Correto! Essa distinção é importante para segurança de tipos. get("PORT") retorna string | undefined — você sempre precisa checar o undefined. getOrThrow("PORT") retorna string — TypeScript sabe que nunca é undefined, eliminando verificações redundantes. Para valores obrigatórios (JWT_SECRET, DATABASE_URL), use sempre getOrThrow para falhar rápido e claramente.',
+    'Não — são métodos distintos com comportamentos diferentes em relação a chaves não encontradas.',
+    'Não — ambos funcionam com qualquer chave, seja de process.env ou de namespaces registerAs.',
+  ],
+  q3: [
+    'Não — isso é feito com a opção override: true.',
+    'Não — ConfigModule opera dentro do mesmo processo Node.js.',
+    'Correto! Sem isGlobal: true, você precisa importar ConfigModule em cada feature module que usa ConfigService — DatabaseModule, AuthModule, UsersModule etc. Com isGlobal: true, o ConfigModule é registrado uma única vez (no AppModule) e o ConfigService fica automaticamente disponível em toda a aplicação. A única exceção é quando você usa forFeature() para registrar um namespace específico em um módulo.',
+    'Não — o carregamento antes do bootstrap é feito pelo --env-file do CLI ou pelo ConfigModule.envVariablesLoaded.',
+  ],
+  q4: [
+    'Não — eles têm comportamentos distintos. Uma factory simples funciona, mas registerAs() adiciona capacidades de injeção direta.',
+    'Correto! Sem registerAs(), você acessa config aninhado assim: this.config.get("database.host") — uma string que pode ter typos e não tem autocomplete. Com registerAs(), você injeta o objeto completo tipado: @Inject(databaseConfig.KEY) private db: ConfigType<typeof databaseConfig>, e então this.db.host tem autocomplete e TypeScript garante que a propriedade existe. O .KEY gerado é um símbolo único que evita colisões de token.',
+    'Não — Joi valida process.env antes das factories serem chamadas. A validação do schema e a factory são etapas separadas.',
+    'Não — forFeature() aceita tanto configs simples quanto registerAs(). A diferença está na capacidade de injeção direta.',
+  ],
+  q5: [
+    'Não — valores padrão do Joi são usados quando a variável está ausente, mas se ela está presente com valor inválido (ex: PORT=abc quando esperava number), o schema falha.',
+    'Não — o ConfigModule falha completamente, não apenas loga um warning. O NestJS foi projetado para falhar de forma ruidosa e explícita em configurações inválidas.',
+    'Correto! Esse é um dos maiores benefícios da validação no bootstrap: você descobre problemas de configuração ANTES do serviço aceitar tráfego. Com abortEarly: false (default do @nestjs/config), uma mensagem de erro lista todas as variáveis inválidas de uma vez — ótimo para diagnosticar um novo ambiente onde várias variáveis podem estar faltando ou erradas.',
+    'Não — a validação acontece exclusivamente no bootstrap, antes de qualquer módulo ser carregado.',
+  ],
+  q6: [
+    'Não — ConfigService tem dependências do container de DI do Nest e não pode ser instanciado diretamente com new.',
+    'Correto! Após NestFactory.create(AppModule), o container de DI já está totalmente configurado e você pode obter qualquer provider com app.get(). O ConfigService é registrado pelo ConfigModule, então app.get(ConfigService) funciona desde que ConfigModule.forRoot() esteja no AppModule. Esse padrão é útil para configurar a porta (app.listen(config.get("PORT"))), CORS dinâmico, e outras configurações de servidor.',
+    'Não — não existe um método getInstance() no ConfigModule.',
+    'Não — essa era uma limitação de versões antigas. Com app.get(ConfigService), você tem acesso completo ao ConfigService no main.ts.',
+  ],
+  q7: [
+    'Não — forFeature carrega a configuração de forma assíncrona como parte do processo de bootstrap do módulo, mas o timing relativo ao constructor não é garantido.',
+    'Correto! O forFeature() registra providers de config no módulo, mas o orden de resolução pode fazer com que o config ainda não esteja resolvido no momento em que o constructor do seu service é chamado. Usando onModuleInit(), você garante que todo o setup do módulo (incluindo forFeature) já completou. Exemplo: private dbUrl: string; e no onModuleInit() { this.dbUrl = this.db.host + ":" + this.db.port; }.',
+    'Não — não há dependência circular nesse padrão.',
+    'Não — forFeature funciona corretamente, apenas o timing do constructor pode ser problemático. A solução é onModuleInit(), não mudar para isGlobal.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

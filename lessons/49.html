@@ -1,0 +1,1219 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Custom Transporters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS — dark-first (ciano-turquesa)
+═══════════════════════════════════════ */
+:root {
+  --bg:      #040f12;
+  --bg2:     #071820;
+  --bg3:     #0d2a35;
+  --border:  #0e4454;
+  --muted:   #2a7a90;
+  --fg:      #ecfeff;
+  --fg2:     #a5f3fc;
+  --accent:  #22d3ee;
+  --accent2: #06b6d4;
+  --info-bg:    #072033;
+  --info-bd:    #0ea5e9;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1300;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #ecfeff;
+    --bg2:     #ffffff;
+    --bg3:     #cffafe;
+    --border:  #a5f3fc;
+    --muted:   #0e7490;
+    --fg:      #083344;
+    --fg2:     #0e7490;
+    --accent:  #0891b2;
+    --accent2: #0e7490;
+    --info-bg:    #e0f2fe;
+    --info-bd:    #0284c7;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #ecfeff;
+  --bg2:     #ffffff;
+  --bg3:     #cffafe;
+  --border:  #a5f3fc;
+  --muted:   #0e7490;
+  --fg:      #083344;
+  --fg2:     #0e7490;
+  --accent:  #0891b2;
+  --accent2: #0e7490;
+  --info-bg:    #e0f2fe;
+  --info-bd:    #0284c7;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:600px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════
+   MAIN
+═══════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════
+   FLOW
+═══════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:100px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════
+   CODE
+═══════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#2a7a90;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px;line-height:1.6}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+
+/* ═══════════════════════════════════════
+   TABLES
+═══════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+td .default{font-size:12px;color:var(--muted);font-style:italic}
+
+/* ═══════════════════════════════════════
+   ARCH DIAGRAM
+═══════════════════════════════════════ */
+.arch{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.arch-col{background:var(--bg2);padding:20px}
+.arch-col:first-child{border-right:1px solid var(--border)}
+.arch-mid{background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)}
+.arch-col h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:14px}
+.arch-col ul{padding-left:0;list-style:none}
+.arch-col ul li{font-size:13px;color:var(--fg2);margin-bottom:8px;display:flex;align-items:flex-start;gap:8px}
+.arch-col ul li::before{content:'▸';color:var(--accent);flex-shrink:0;margin-top:2px}
+.arch-col ul li code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.arch-col ul li strong{color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   METHOD BOX
+═══════════════════════════════════════ */
+.method-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:20px 0}
+.method-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.method-box:hover{border-color:var(--accent)}
+.method-sig{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--accent);margin-bottom:8px;word-break:break-all}
+.method-req{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:1px 7px;border-radius:10px;margin-bottom:8px}
+.method-req.required{background:color-mix(in srgb,#ef4444 15%,transparent);color:#ef4444;border:1px solid #ef4444}
+.method-req.optional{background:color-mix(in srgb,#f59e0b 15%,transparent);color:#f59e0b;border:1px solid #f59e0b}
+.method-desc{font-size:12.5px;color:var(--fg2);line-height:1.5}
+.method-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:1px 5px;font-size:11.5px}
+
+/* ═══════════════════════════════════════
+   PACKET ANATOMY
+═══════════════════════════════════════ */
+.packet-row{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.packet-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;flex:1 1 200px}
+.packet-box h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:12px}
+.packet-field{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start}
+.pf-name{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);flex-shrink:0;min-width:80px}
+.pf-type{font-size:12px;color:var(--muted);flex-shrink:0}
+.pf-desc{font-size:12px;color:var(--fg2)}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+.desc{font-size:13.5px;color:var(--fg2);margin:12px 0;line-height:1.6}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+ul.plain{padding-left:20px;color:var(--fg2);font-size:13.5px;margin:12px 0}
+ul.plain li{margin-bottom:7px}
+ul.plain li strong{color:var(--fg)}
+ul.plain code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px}
+
+/* ═══════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-server">Servidor</span>
+    <span class="nav-link" data-target="s-client">Cliente</span>
+    <span class="nav-link" data-target="s-packets">Packets</span>
+    <span class="nav-link" data-target="s-registro">Registro</span>
+    <span class="nav-link" data-target="s-serial">Serialização</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🔧 Microservices · Custom Transport</div>
+  <h1>NestJS <span>Custom Transporters</span></h1>
+  <p>Implemente seu próprio transporte de microservice para qualquer protocolo ou broker — Google Cloud Pub/Sub, Amazon Kinesis, MQTT com QoS, ou qualquer sistema proprietário.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Server</span>
+    <span class="hero-tag">CustomTransportStrategy</span>
+    <span class="hero-tag">ClientProxy</span>
+    <span class="hero-tag">ReadPacket</span>
+    <span class="hero-tag">WritePacket</span>
+    <span class="hero-tag">strategy</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> O que são Custom Transporters?</h2>
+  <p class="section-lead">
+    O NestJS expõe uma camada de transporte plugável: você pode conectar microservices a <strong>qualquer sistema de mensageria</strong> implementando duas classes abstratas — <code>Server</code> (lado consumidor) e <code>ClientProxy</code> (lado produtor). Sem depender de <code>@nestjs/microservices</code> além dessas interfaces.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔌</div>
+      <div class="card-title">Qualquer protocolo</div>
+      <div class="card-desc">Google Cloud Pub/Sub, Amazon Kinesis, MQTT com QoS, WebSocket proprietário, gRPC customizado — qualquer sistema que você possa abstrair em publish/subscribe.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧬</div>
+      <div class="card-title">Estenda o existente</div>
+      <div class="card-desc">Herde de um transporte já implementado, como <code>ServerRedis</code>, para adicionar comportamentos extras — QoS, retry, circuit breaker — sem reescrever do zero.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎭</div>
+      <div class="card-title">Strategy pattern</div>
+      <div class="card-desc">O servidor usa o padrão Strategy: <code>strategy: new MyServer()</code> substitui os campos <code>transport</code>/<code>options</code> na criação do microservice.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <div class="card-title">Standalone opcional</div>
+      <div class="card-desc">Se não precisa de <code>@MessagePattern</code>/<code>@EventPattern</code>, use uma aplicação standalone que gerencia conexões manualmente — sem o overhead de microservices.</div>
+    </div>
+  </div>
+
+  <!-- Arquitetura geral -->
+  <h3>Arquitetura geral</h3>
+  <div class="flow">
+    <div class="flow-box">
+      <span class="fb-label">Producer App</span>
+      <span class="fb-name">ClientProxy</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <span class="fb-label">Sua implementação</span>
+      <span class="fb-name">Custom Transport</span>
+    </div>
+    <div class="flow-arr">⇄</div>
+    <div class="flow-box">
+      <span class="fb-label">Broker / Protocol</span>
+      <span class="fb-name">GCP / Kinesis / …</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <span class="fb-label">Sua implementação</span>
+      <span class="fb-name">Custom Server</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Consumer App</span>
+      <span class="fb-name">@MessagePattern</span>
+    </div>
+  </div>
+
+  <!-- Duas classes a implementar -->
+  <div class="arch">
+    <div class="arch-col">
+      <h4>Server (lado consumidor)</h4>
+      <ul>
+        <li><strong>Extende:</strong> <code>Server</code></li>
+        <li><strong>Implementa:</strong> <code>CustomTransportStrategy</code></li>
+        <li><code>listen(callback)</code> — conecta ao broker</li>
+        <li><code>close()</code> — desconecta ao shutdown</li>
+        <li>Acesso a <code>messageHandlers</code> para rotear mensagens</li>
+        <li>Aciona handlers com suporte a Observables</li>
+      </ul>
+    </div>
+    <div class="arch-mid">⇆</div>
+    <div class="arch-col">
+      <h4>Client (lado produtor)</h4>
+      <ul>
+        <li><strong>Extende:</strong> <code>ClientProxy</code></li>
+        <li><code>connect()</code> — estabelece conexão</li>
+        <li><code>close()</code> — fecha conexão</li>
+        <li><code>publish(packet, callback)</code> — request-response</li>
+        <li><code>dispatchEvent(packet)</code> — fire-and-forget</li>
+        <li>Serialização customizada via <code>serializeError()</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 2 — SERVIDOR
+══════════════════════════════════════ -->
+<section id="s-server">
+  <h2><span class="s-icon">🖥️</span> Implementando o Servidor</h2>
+  <p class="section-lead">
+    Crie uma classe com sufixo <code>Server</code> que extenda <code>Server</code> e implemente <code>CustomTransportStrategy</code>. A classe herdada fornece o <code>messageHandlers</code> — um <code>Map</code> de padrão → handler que você usa para rotear mensagens recebidas.
+  </p>
+
+  <h3>Métodos da interface</h3>
+  <div class="method-grid">
+    <div class="method-box">
+      <div class="method-sig">listen(callback: () =&gt; void): any</div>
+      <span class="method-req required">Obrigatório</span>
+      <div class="method-desc">Chamado por <code>app.listen()</code>. Conecta ao broker, inicia subscrições e deve invocar o <code>callback</code> quando estiver pronto para receber mensagens.</div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">close(): any</div>
+      <span class="method-req required">Obrigatório</span>
+      <div class="method-desc">Chamado no shutdown. Cancela subscrições, fecha a conexão com o broker e libera recursos.</div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">on(event, callback): any</div>
+      <span class="method-req optional">Opcional</span>
+      <div class="method-desc">Registra listeners de eventos do driver. Pode lançar se o transporter não suportar eventos — a API não exige implementação real.</div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">unwrap&lt;T&gt;(): T</div>
+      <span class="method-req optional">Opcional</span>
+      <div class="method-desc">Retorna a instância nativa do driver (cliente do broker). Pode lançar se a exposição do driver não for suportada.</div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="srv-impl">Implementação completa</button>
+      <button class="tab-btn" data-tab="srv-handlers">messageHandlers</button>
+      <button class="tab-btn" data-tab="srv-obs">Handlers com Observable</button>
+      <button class="tab-btn" data-tab="srv-errors">propagatesEventHandlerErrors</button>
+    </div>
+
+    <div id="srv-impl" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — my-custom.server.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Server</span>, <span class="cn">CustomTransportStrategy</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="kw">export class</span> <span class="cn">MyCustomServer</span>
+  <span class="kw">extends</span> <span class="cn">Server</span>
+  <span class="kw">implements</span> <span class="cn">CustomTransportStrategy</span> {
+
+  <span class="kw">private</span> brokerClient: <span class="kw">any</span>;
+
+  <span class="cm">/**
+   * listen() é chamado por app.listen()
+   * Conecte ao broker e inicie as subscrições aqui.
+   * callback() DEVE ser chamado quando o servidor estiver pronto.
+   */</span>
+  <span class="fn">listen</span>(callback: () => <span class="kw">void</span>) {
+    <span class="cm">// 1. Conectar ao broker externo</span>
+    <span class="kw">this</span>.brokerClient = <span class="fn">createBrokerConnection</span>();
+
+    <span class="cm">// 2. Subscrever a mensagens e rotear para os handlers</span>
+    <span class="kw">this</span>.brokerClient.<span class="fn">on</span>(<span class="st">'message'</span>, (pattern: <span class="nm">string</span>, data: <span class="kw">any</span>) => {
+      <span class="kw">this</span>.<span class="fn">handleMessage</span>(pattern, data);
+    });
+
+    <span class="cm">// 3. Sinalizar que o servidor está pronto</span>
+    callback();
+  }
+
+  <span class="cm">/**
+   * close() é chamado no shutdown da aplicação.
+   */</span>
+  <span class="fn">close</span>() {
+    <span class="kw">this</span>.brokerClient?.<span class="fn">disconnect</span>();
+    <span class="kw">this</span>.brokerClient = <span class="kw">null</span>;
+  }
+
+  <span class="cm">// helper interno</span>
+  <span class="kw">private async</span> <span class="fn">handleMessage</span>(pattern: <span class="nm">string</span>, data: <span class="kw">any</span>) {
+    <span class="cm">// busca o handler registrado por @MessagePattern ou @EventPattern</span>
+    <span class="kw">const</span> handler = <span class="kw">this</span>.messageHandlers.<span class="fn">get</span>(pattern);
+    <span class="kw">if</span> (!handler) <span class="kw">return</span>;
+
+    <span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">handler</span>(data);
+    <span class="cm">// enviar reply se for request-response...</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="srv-handlers" class="tab-content">
+      <p>A classe <code>Server</code> herda <code>messageHandlers</code> — um <code>Map&lt;string, Function&gt;</code> onde cada chave é o padrão serializado e o valor é a função handler com metadados:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// messageHandlers é um Map&lt;string, Function&gt; provido por Server</span>
+<span class="cm">// Cada handler tem a flag isEventHandler:</span>
+
+<span class="kw">for</span> (<span class="kw">const</span> [pattern, handler] <span class="kw">of</span> <span class="kw">this</span>.messageHandlers) {
+  console.<span class="fn">log</span>(pattern);           <span class="cm">// → '{"cmd":"findAll"}' ou 'user.created'</span>
+  console.<span class="fn">log</span>(handler.isEventHandler); <span class="cm">// true para @EventPattern, false para @MessagePattern</span>
+}
+
+<span class="cm">// Roteamento com base no padrão da mensagem recebida:</span>
+<span class="kw">private async</span> <span class="fn">routeMessage</span>(rawPattern: <span class="nm">string</span>, data: <span class="kw">any</span>, replyTo?: <span class="nm">string</span>) {
+  <span class="kw">const</span> handler = <span class="kw">this</span>.messageHandlers.<span class="fn">get</span>(rawPattern);
+  <span class="kw">if</span> (!handler) {
+    <span class="kw">this</span>.logger.<span class="fn">warn</span>(<span class="st">`No handler for pattern: ${rawPattern}`</span>);
+    <span class="kw">return</span>;
+  }
+
+  <span class="kw">const</span> isEvent = handler.isEventHandler;
+  <span class="kw">const</span> result  = <span class="kw">await</span> <span class="fn">handler</span>(data);
+
+  <span class="kw">if</span> (!isEvent && replyTo) {
+    <span class="cm">// enviar resposta de volta ao producer</span>
+    <span class="kw">this</span>.brokerClient.<span class="fn">publish</span>(replyTo, result);
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          As chaves do <code>messageHandlers</code> são o padrão <strong>serializado como string JSON</strong>. Se o padrão é o objeto <code>{ cmd: 'findAll' }</code>, a chave é <code>'{"cmd":"findAll"}'</code>. Use <code>JSON.stringify(pattern)</code> ao fazer lookup.
+        </div>
+      </div>
+    </div>
+
+    <div id="srv-obs" class="tab-content">
+      <p>Handlers decorados com interceptors retornam <strong>Observables RxJS</strong>. Use <code>isObservable()</code> para verificar e <code>subscribe()</code> para consumir os valores:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { isObservable } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="kw">private async</span> <span class="fn">handleMessage</span>(pattern: <span class="nm">string</span>, data: <span class="kw">any</span>, replyTo?: <span class="nm">string</span>) {
+  <span class="kw">const</span> handler = <span class="kw">this</span>.messageHandlers.<span class="fn">get</span>(pattern);
+  <span class="kw">if</span> (!handler) <span class="kw">return</span>;
+
+  <span class="kw">const</span> result = <span class="kw">await</span> <span class="fn">handler</span>(data);
+
+  <span class="cm">// handlers com interceptors retornam Observable</span>
+  <span class="kw">if</span> (<span class="fn">isObservable</span>(result)) {
+    result.<span class="fn">subscribe</span>({
+      <span class="fn">next</span>: (value) => {
+        <span class="kw">if</span> (replyTo) {
+          <span class="kw">this</span>.brokerClient.<span class="fn">publish</span>(replyTo, value);
+        }
+      },
+      <span class="fn">error</span>: (err) => {
+        <span class="kw">this</span>.logger.<span class="fn">error</span>(err.message);
+      },
+      <span class="fn">complete</span>: () => {
+        <span class="cm">// opcional: enviar sinal de fim do stream</span>
+      },
+    });
+  } <span class="kw">else</span> {
+    <span class="cm">// valor simples — envia diretamente</span>
+    <span class="kw">if</span> (replyTo) {
+      <span class="kw">this</span>.brokerClient.<span class="fn">publish</span>(replyTo, result);
+    }
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="srv-errors" class="tab-content">
+      <p>A propriedade <code>propagatesEventHandlerErrors</code> controla como erros em handlers de eventos são reportados:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">export class</span> <span class="cn">MyCustomServer</span>
+  <span class="kw">extends</span> <span class="cn">Server</span>
+  <span class="kw">implements</span> <span class="cn">CustomTransportStrategy</span> {
+
+  <span class="cm">/**
+   * false (padrão): Nest loga o erro após os exception filters rodarem.
+   * true: a biblioteca do broker já reporta a falha — Nest não precisa logar.
+   * ServerKafka usa true porque o KafkaJS já trata falhas internamente.
+   */</span>
+  <span class="kw">protected readonly</span> propagatesEventHandlerErrors = <span class="kw">false</span>;
+
+  <span class="fn">listen</span>(callback: () => <span class="kw">void</span>) { <span class="cm">/* … */</span> callback(); }
+  <span class="fn">close</span>() { <span class="cm">/* … */</span> }
+}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Use <code>propagatesEventHandlerErrors = true</code> apenas quando o cliente do broker (<code>ioredis</code>, <code>kafkajs</code>, etc.) já emite os erros via seu próprio mecanismo de eventos. Caso contrário, mantenha <code>false</code> para que o Nest registre os erros normalmente.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 3 — CLIENTE
+══════════════════════════════════════ -->
+<section id="s-client">
+  <h2><span class="s-icon">📡</span> Implementando o Cliente</h2>
+  <p class="section-lead">
+    Extenda <code>ClientProxy</code> para criar o lado producer do transporte. Os dois métodos essenciais são <code>publish()</code> para request-response e <code>dispatchEvent()</code> para eventos fire-and-forget.
+  </p>
+
+  <h3>Métodos a implementar</h3>
+  <div class="method-grid">
+    <div class="method-box">
+      <div class="method-sig">connect(): Promise&lt;any&gt;</div>
+      <span class="method-req required">Obrigatório</span>
+      <div class="method-desc">Estabelece a conexão com o broker. Chamado antes do primeiro envio — normalmente no <code>onApplicationBootstrap()</code>.</div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">close(): any</div>
+      <span class="method-req required">Obrigatório</span>
+      <div class="method-desc">Fecha a conexão. Chamado no shutdown da aplicação — libera recursos do broker.</div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">publish(packet, callback): Function</div>
+      <span class="method-req required">Obrigatório*</span>
+      <div class="method-desc">Envia mensagem request-response. Deve chamar <code>callback({ response })</code> quando a resposta chegar. Retorna função de teardown. <em>*Pode ser vazio se não precisar de R/R.</em></div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">dispatchEvent(packet): Promise&lt;any&gt;</div>
+      <span class="method-req required">Obrigatório*</span>
+      <div class="method-desc">Envia evento fire-and-forget via <code>emit()</code>. <em>*Pode ser vazio se não precisar de eventos.</em></div>
+    </div>
+    <div class="method-box">
+      <div class="method-sig">unwrap&lt;T&gt;(): T</div>
+      <span class="method-req optional">Opcional</span>
+      <div class="method-desc">Retorna a instância nativa do driver para operações avançadas.</div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cli-impl">Implementação completa</button>
+      <button class="tab-btn" data-tab="cli-teardown">Teardown e timeout</button>
+    </div>
+
+    <div id="cli-impl" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — my-custom.client.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientProxy</span>, <span class="cn">ReadPacket</span>, <span class="cn">WritePacket</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="kw">export class</span> <span class="cn">MyCustomClient</span> <span class="kw">extends</span> <span class="cn">ClientProxy</span> {
+
+  <span class="kw">private</span> brokerClient: <span class="kw">any</span>;
+
+  <span class="cm">/** Conecta ao broker e armazena a instância. */</span>
+  <span class="kw">async</span> <span class="fn">connect</span>(): <span class="cn">Promise</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">this</span>.brokerClient = <span class="kw">await</span> <span class="fn">createBrokerConnection</span>();
+    <span class="kw">return</span> <span class="kw">this</span>.brokerClient;
+  }
+
+  <span class="cm">/** Fecha a conexão com o broker. */</span>
+  <span class="fn">close</span>() {
+    <span class="kw">this</span>.brokerClient?.<span class="fn">disconnect</span>();
+  }
+
+  <span class="cm">/**
+   * publish() é chamado por client.send().
+   * Deve:
+   *   1. Publicar a mensagem no broker
+   *   2. Aguardar a resposta
+   *   3. Chamar callback({ response }) com a resposta
+   *   4. Retornar uma função de teardown (cleanup)
+   */</span>
+  <span class="fn">publish</span>(
+    packet: <span class="cn">ReadPacket</span>,
+    callback: (packet: <span class="cn">WritePacket</span>) => <span class="kw">void</span>,
+  ): () => <span class="kw">void</span> {
+    <span class="kw">const</span> correlationId = <span class="fn">generateId</span>();
+
+    <span class="cm">// subscreve à resposta</span>
+    <span class="kw">const</span> unsubscribe = <span class="kw">this</span>.brokerClient.<span class="fn">subscribe</span>(
+      <span class="st">`reply.${correlationId}`</span>,
+      (response: <span class="kw">any</span>) => {
+        <span class="fn">callback</span>({ response });
+        <span class="cm">// sinaliza fim do stream</span>
+        <span class="fn">callback</span>({ response: <span class="kw">null</span>, isDisposed: <span class="kw">true</span> });
+        <span class="fn">unsubscribe</span>();
+      },
+    );
+
+    <span class="cm">// publica a requisição</span>
+    <span class="kw">this</span>.brokerClient.<span class="fn">publish</span>(
+      <span class="cn">JSON</span>.<span class="fn">stringify</span>(packet.pattern),
+      { data: packet.data, replyTo: <span class="st">`reply.${correlationId}`</span> },
+    );
+
+    <span class="cm">// função de teardown — chamada se o Observable for cancelado (timeout, unsubscribe)</span>
+    <span class="kw">return</span> () => <span class="fn">unsubscribe</span>();
+  }
+
+  <span class="cm">/**
+   * dispatchEvent() é chamado por client.emit().
+   * Publica o evento sem aguardar resposta.
+   */</span>
+  <span class="kw">protected async</span> <span class="fn">dispatchEvent</span>(packet: <span class="cn">ReadPacket</span>): <span class="cn">Promise</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.brokerClient.<span class="fn">publish</span>(
+      <span class="cn">JSON</span>.<span class="fn">stringify</span>(packet.pattern),
+      packet.data,
+    );
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="cli-teardown" class="tab-content">
+      <p>A função retornada por <code>publish()</code> é o <strong>teardown</strong> — executado quando o Observable do <code>send()</code> é cancelado (ex: timeout ou unsubscribe):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — uso do send() com timeout</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { timeout } <span class="kw">from</span> <span class="st">'rxjs/operators'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="kw">constructor</span>(<span class="dc">@Inject</span>(<span class="st">'MY_SERVICE'</span>) <span class="kw">private</span> client: <span class="cn">ClientProxy</span>) {}
+
+  <span class="fn">fetchData</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.client
+      .<span class="fn">send</span>({ cmd: <span class="st">'fetchData'</span> }, {})
+      .<span class="fn">pipe</span>(<span class="fn">timeout</span>(<span class="nm">5000</span>));
+    <span class="cm">// Se não receber resposta em 5s, o Observable é cancelado.
+    // O teardown de publish() é chamado → cancela a subscrição no broker.</span>
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>WritePacket com <code>isDisposed: true</code></strong> sinaliza ao NestJS que não há mais dados a esperar. Sem ele, o Observable de <code>send()</code> permanece aberto indefinidamente aguardando mais respostas.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 4 — PACKETS
+══════════════════════════════════════ -->
+<section id="s-packets">
+  <h2><span class="s-icon">📨</span> Packets — ReadPacket e WritePacket</h2>
+  <p class="section-lead">
+    O NestJS passa mensagens entre as camadas como pacotes tipados. Entender os campos de cada tipo é essencial para implementar corretamente os métodos <code>publish()</code> e <code>dispatchEvent()</code>.
+  </p>
+
+  <div class="packet-row">
+    <div class="packet-box">
+      <h4>ReadPacket (entrada)</h4>
+      <div class="packet-field">
+        <span class="pf-name">pattern</span>
+        <span class="pf-type">any</span>
+        <span class="pf-desc">O padrão da mensagem — string, objeto <code>{ cmd }</code>, etc. Serialize com <code>JSON.stringify()</code> para usar como chave.</span>
+      </div>
+      <div class="packet-field">
+        <span class="pf-name">data</span>
+        <span class="pf-type">any</span>
+        <span class="pf-desc">O payload enviado pelo producer via <code>send(pattern, data)</code> ou <code>emit(pattern, data)</code>.</span>
+      </div>
+    </div>
+    <div class="packet-box">
+      <h4>WritePacket (saída / callback)</h4>
+      <div class="packet-field">
+        <span class="pf-name">response</span>
+        <span class="pf-type">any</span>
+        <span class="pf-desc">O dado de resposta do server. Passa para o Observable retornado por <code>send()</code>.</span>
+      </div>
+      <div class="packet-field">
+        <span class="pf-name">isDisposed</span>
+        <span class="pf-type">boolean</span>
+        <span class="pf-desc">Quando <code>true</code>, sinaliza que não há mais dados. O NestJS completa o Observable — sem isso, <code>send()</code> fica aberto.</span>
+      </div>
+      <div class="packet-field">
+        <span class="pf-name">err</span>
+        <span class="pf-type">any</span>
+        <span class="pf-desc">Erro ocorrido durante o processamento. Passado ao Observable como erro — aciona o bloco <code>catchError</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — fluxo completo de publish()</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="fn">publish</span>(
+  packet: <span class="cn">ReadPacket</span>,          <span class="cm">// { pattern: { cmd: 'findAll' }, data: {} }</span>
+  callback: (p: <span class="cn">WritePacket</span>) => <span class="kw">void</span>,
+): () => <span class="kw">void</span> {
+
+  <span class="cm">// --- SUCESSO: callback é chamado com a resposta ---</span>
+  <span class="fn">onResponse</span>((response) => {
+    callback({ response });               <span class="cm">// emite o valor no Observable</span>
+    callback({ response: <span class="kw">null</span>, isDisposed: <span class="kw">true</span> }); <span class="cm">// completa o Observable</span>
+  });
+
+  <span class="cm">// --- ERRO: callback é chamado com err ---</span>
+  <span class="fn">onError</span>((err) => {
+    callback({ err });                    <span class="cm">// Observable emite erro</span>
+  });
+
+  <span class="cm">// --- TEARDOWN: retornado para cancelamento ---</span>
+  <span class="kw">return</span> () => <span class="fn">cancelSubscription</span>();
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 5 — REGISTRO
+══════════════════════════════════════ -->
+<section id="s-registro">
+  <h2><span class="s-icon">🔗</span> Registrando o Transporte</h2>
+  <p class="section-lead">
+    O servidor usa o campo <code>strategy</code> (em vez de <code>transport</code>/<code>options</code>). O cliente usa <code>ClientsModule.register()</code> com o campo <code>customClass</code>.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="reg-srv">Servidor</button>
+      <button class="tab-btn" data-tab="reg-cli">Cliente — ClientsModule</button>
+      <button class="tab-btn" data-tab="reg-factory">Cliente — ClientProxyFactory</button>
+      <button class="tab-btn" data-tab="reg-extend">Extendendo um transporte existente</button>
+    </div>
+
+    <div id="reg-srv" class="tab-content active">
+      <p>Use <code>strategy</code> em vez de <code>transport</code> + <code>options</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">MicroserviceOptions</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+<span class="kw">import</span> { <span class="cn">MyCustomServer</span> } <span class="kw">from</span> <span class="st">'./my-custom.server'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    {
+      <span class="cm">// Use `strategy` — NÃO use `transport` + `options`</span>
+      strategy: <span class="kw">new</span> <span class="cn">MyCustomServer</span>(),
+    },
+  );
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          <strong>Não misture</strong> <code>strategy</code> com <code>transport</code>/<code>options</code>. Ao usar <code>strategy</code>, os outros campos são ignorados. O NestJS chama <code>strategy.listen()</code> e <code>strategy.close()</code> diretamente.
+        </div>
+      </div>
+    </div>
+
+    <div id="reg-cli" class="tab-content">
+      <p>Use <code>customClass</code> com a <strong>classe</strong> (não a instância). O NestJS instancia e injeta o <code>options</code> no construtor:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientsModule</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">MyCustomClient</span> } <span class="kw">from</span> <span class="st">'./my-custom.client'</span>;
+
+<span class="dc">@Module</span>({
+  imports: [
+    <span class="cn">ClientsModule</span>.<span class="fn">register</span>([
+      {
+        name: <span class="st">'MY_SERVICE'</span>,
+        <span class="cm">// customClass: classe, não instância</span>
+        customClass: <span class="cn">MyCustomClient</span>,
+        <span class="cm">// options: passado ao constructor de MyCustomClient</span>
+        options: {
+          url: <span class="st">'amqps://my-broker:5671'</span>,
+          timeout: <span class="nm">5000</span>,
+        },
+      },
+    ]),
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — recebendo options no construtor</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">export class</span> <span class="cn">MyCustomClient</span> <span class="kw">extends</span> <span class="cn">ClientProxy</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> options: { url: <span class="nm">string</span>; timeout: <span class="nm">number</span> }) {
+    <span class="kw">super</span>();
+  }
+
+  <span class="kw">async</span> <span class="fn">connect</span>() {
+    <span class="kw">return</span> <span class="fn">connectTo</span>(<span class="kw">this</span>.options.url, { timeout: <span class="kw">this</span>.options.timeout });
+  }
+  <span class="cm">// …</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="reg-factory" class="tab-content">
+      <p>Alternativas a <code>ClientsModule</code> para criar instâncias manuais:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientProxyFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// Opção 1: ClientProxyFactory (criação programática)</span>
+<span class="kw">const</span> client = <span class="cn">ClientProxyFactory</span>.<span class="fn">create</span>({
+  customClass: <span class="cn">MyCustomClient</span>,
+  options: { url: <span class="st">'amqp://localhost'</span> },
+});
+
+<span class="cm">// Opção 2: decorador @Client() em propriedade de classe</span>
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="dc">@Client</span>({
+    customClass: <span class="cn">MyCustomClient</span>,
+    options: { url: <span class="st">'amqp://localhost'</span> },
+  })
+  client: <span class="cn">ClientProxy</span>;
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="reg-extend" class="tab-content">
+      <p>Herde de um transporte existente para adicionar comportamento sem reescrever do zero:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — exemplo: Redis com QoS</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ServerRedis</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// Extende ServerRedis e adiciona lógica extra</span>
+<span class="kw">export class</span> <span class="cn">ServerRedisWithQoS</span> <span class="kw">extends</span> <span class="cn">ServerRedis</span> {
+  <span class="kw">private</span> maxConcurrent = <span class="nm">10</span>;
+  <span class="kw">private</span> inFlight = <span class="nm">0</span>;
+
+  <span class="cm">// Sobrescreve apenas o que você quer customizar</span>
+  <span class="kw">override</span> <span class="fn">listen</span>(callback: () => <span class="kw">void</span>) {
+    <span class="cm">// lógica extra antes de conectar…</span>
+    <span class="kw">super</span>.<span class="fn">listen</span>(callback); <span class="cm">// chama a implementação original</span>
+  }
+
+  <span class="cm">// Adiciona método novo</span>
+  <span class="kw">private</span> <span class="fn">canProcess</span>(): <span class="nm">boolean</span> {
+    <span class="kw">return</span> <span class="kw">this</span>.inFlight < <span class="kw">this</span>.maxConcurrent;
+  }
+}</code></pre>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div>
+          Extender transportes existentes (<code>ServerRedis</code>, <code>ServerKafka</code>, <code>ServerRMQ</code>) é a abordagem recomendada quando você só precisa alterar comportamento pontual — evita reimplementar o protocolo completo.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 6 — SERIALIZAÇÃO
+══════════════════════════════════════ -->
+<section id="s-serial">
+  <h2><span class="s-icon">🔄</span> Serialização de Erros</h2>
+  <p class="section-lead">
+    Sobrescreva <code>serializeError()</code> e <code>serializeResponse()</code> na sua implementação de <code>ClientProxy</code> para customizar como erros e respostas chegam ao Observable retornado por <code>send()</code>.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ser-err">serializeError()</button>
+      <button class="tab-btn" data-tab="ser-resp">serializeResponse()</button>
+      <button class="tab-btn" data-tab="ser-reg">Registro com customClass</button>
+    </div>
+
+    <div id="ser-err" class="tab-content active">
+      <p>Envolva erros em <code>RpcException</code> para que o <code>RpcExceptionFilter</code> os capture corretamente:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientProxy</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="kw">export class</span> <span class="cn">MyCustomClient</span> <span class="kw">extends</span> <span class="cn">ClientProxy</span> {
+
+  <span class="cm">/**
+   * Chamado quando o WritePacket contém { err }.
+   * O retorno é emitido como erro no Observable de send().
+   */</span>
+  <span class="kw">protected</span> <span class="fn">serializeError</span>(err: <span class="kw">any</span>): <span class="kw">any</span> {
+    <span class="cm">// Sem override: o erro chega "cru" ao Observable</span>
+    <span class="cm">// Com override: envolve em RpcException para tratamento padronizado</span>
+    <span class="kw">if</span> (err <span class="kw">instanceof</span> <span class="cn">Error</span>) {
+      <span class="kw">return</span> <span class="kw">new</span> <span class="cn">RpcException</span>(err.message);
+    }
+    <span class="kw">return</span> <span class="kw">new</span> <span class="cn">RpcException</span>(err);
+  }
+
+  <span class="cm">// … connect, close, publish, dispatchEvent</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="ser-resp" class="tab-content">
+      <p>Transforme respostas de sucesso antes de chegarem ao Observable:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">export class</span> <span class="cn">MyCustomClient</span> <span class="kw">extends</span> <span class="cn">ClientProxy</span> {
+
+  <span class="cm">/**
+   * Chamado quando o WritePacket contém { response }.
+   * O retorno substitui o valor emitido no Observable.
+   */</span>
+  <span class="kw">protected</span> <span class="fn">serializeResponse</span>(response: <span class="kw">any</span>): <span class="kw">any</span> {
+    <span class="cm">// Exemplo: desembalar um envelope de resposta</span>
+    <span class="kw">if</span> (response?.data !== <span class="kw">undefined</span>) {
+      <span class="kw">return</span> response.data;
+    }
+    <span class="kw">return</span> response;
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="ser-reg" class="tab-content">
+      <p>Registre a classe customizada com <code>ClientsModule</code> — o NestJS instancia e injeta <code>options</code> no constructor:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Module</span>({
+  imports: [
+    <span class="cn">ClientsModule</span>.<span class="fn">register</span>([
+      {
+        name: <span class="st">'MY_SERVICE'</span>,
+        customClass: <span class="cn">MyCustomClient</span>,  <span class="cm">// classe, não instância</span>
+        options: {                       <span class="cm">// passado ao constructor</span>
+          url: <span class="st">'amqp://localhost'</span>,
+          timeout: <span class="nm">5000</span>,
+        },
+      },
+    ]),
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}
+
+<span class="cm">// Uso idêntico ao ClientProxy padrão:</span>
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="st">'MY_SERVICE'</span>)
+    <span class="kw">private</span> client: <span class="cn">ClientProxy</span>,
+  ) {}
+
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">send</span>({ cmd: <span class="st">'findAll'</span> }, {});
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 7 — QUIZ
+══════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Custom Transporters</h2>
+  <p class="section-lead">Teste seu entendimento sobre a implementação de transportes customizados no NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Para registrar um servidor com transporte customizado, qual campo deve ser usado em <code>createMicroservice()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>transport: Transport.CUSTOM</code> + <code>options: { server: new MyServer() }</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>strategy: new MyServer()</code> — sem <code>transport</code> ou <code>options</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>customTransport: new MyServer()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>transport: Transport.CUSTOM</code> + <code>strategy: new MyServer()</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">O método <code>listen(callback)</code> do servidor customizado tem um requisito obrigatório. O que é?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Deve retornar uma Promise que resolve quando o servidor está pronto</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Deve invocar o <code>callback()</code> quando o servidor estiver pronto para receber mensagens</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Deve emitir o evento <code>'ready'</code> via EventEmitter</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Deve chamar <code>super.listen()</code> da classe <code>Server</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">O <code>messageHandlers</code> herdado de <code>Server</code> é um <code>Map</code> onde as <strong>chaves</strong> são os padrões dos handlers. Como um padrão objeto como <code>{ cmd: 'findAll' }</code> aparece como chave neste Map?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Como o objeto JavaScript original — você compara com <code>===</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Como string JSON serializada: <code>'{"cmd":"findAll"}'</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Como o hash MD5 do padrão serializado</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Como a string <code>[object Object]</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O que o <code>WritePacket</code> com <code>isDisposed: true</code> sinaliza ao NestJS?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Que houve um erro e o Observable deve emitir um erro</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Que não há mais dados — o NestJS completa o Observable retornado por <code>send()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Que a mensagem foi descartada pelo broker e deve ser reenviada</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Que o cliente deve fechar a conexão imediatamente</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Qual a diferença entre <code>publish()</code> e <code>dispatchEvent()</code> no <code>ClientProxy</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>publish()</code> é para eventos; <code>dispatchEvent()</code> é para request-response</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>publish()</code> é chamado por <code>send()</code> (request-response, aguarda callback); <code>dispatchEvent()</code> é chamado por <code>emit()</code> (fire-and-forget)</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>São sinônimos — podem ser usados intercambiavelmente</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>publish()</code> é síncrono; <code>dispatchEvent()</code> é assíncrono</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Ao registrar um cliente customizado com <code>ClientsModule</code>, qual é a forma correta?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>customClass: new MyCustomClient()</code> — uma instância já criada</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>customClass: MyCustomClient</code> — a classe, não a instância. O NestJS instancia e injeta <code>options</code> no construtor</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>strategy: MyCustomClient</code> — igual ao servidor</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>transport: Transport.CUSTOM, customClass: MyCustomClient</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Para que serve o valor de retorno (função) do método <code>publish()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>É a resposta da operação — deve retornar o dado recebido do broker</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>É a função de teardown — chamada quando o Observable é cancelado (ex: timeout, unsubscribe). Usada para limpar subscrições no broker</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>É obrigatoriamente uma Promise que resolve quando o broker confirma o recebimento</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>É um Observable que representa o stream de respostas</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('cust-tr-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('cust-tr-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,1,1,1,1,1,1];
+const feedbacks=[
+  ["Errado. Não existe Transport.CUSTOM no NestJS — transportes customizados não usam o enum Transport.","Correto! 🎉 Com transportes customizados, use strategy: new MyServer() — sem os campos transport ou options. O NestJS detecta o campo strategy e chama diretamente os métodos listen() e close() da sua implementação.","Errado. Não existe o campo customTransport — a API usa strategy.","Errado. strategy e transport não são usados juntos. Use exclusivamente strategy para transportes customizados."],
+  ["Errado. Não há Promise a retornar — a assinatura é listen(callback: () => void): any.","Correto! 🎉 O callback() é a contrato mais importante do listen(). O NestJS não sabe que o servidor está pronto até que o callback seja invocado — sem isso, a aplicação fica em estado indeterminado. Conecte ao broker, inicie as subscrições e só então chame callback().","Errado. Não há EventEmitter no listen() — o mecanismo é o callback passado como parâmetro.","Errado. Chamar super.listen() não é obrigatório — a classe Server não tem implementação padrão de listen() que você precise reaproveitar."],
+  ["Errado. Objetos não podem ser chaves únicas em Map sem serialização — { cmd: 'findAll' } === { cmd: 'findAll' } é false em JavaScript.","Correto! 🎉 O NestJS serializa os padrões com JSON.stringify() antes de registrá-los como chaves no messageHandlers. Então { cmd: 'findAll' } vira '{\"cmd\":\"findAll\"}'. Ao fazer lookup, use JSON.stringify(pattern) para garantir que a chave bata.","Errado. O NestJS não usa hash — usa JSON.stringify().","Errado. O NestJS serializa como JSON, não usa toString()."],
+  ["Errado. Para erros, use o campo err do WritePacket — não isDisposed.","Correto! 🎉 isDisposed: true sinaliza ao NestJS que o stream de respostas terminou. Sem ele, o Observable de send() fica aberto esperando mais callbacks — como um pipe que nunca fecha. Sempre envie { response: null, isDisposed: true } depois de enviar a resposta real.","Errado. Mensagens descartadas pelo broker não têm relação com isDisposed — esse campo é sobre o ciclo de vida do Observable.","Errado. isDisposed não fecha a conexão — apenas completa o Observable daquela operação específica."],
+  ["Errado. É o contrário — publish() é para request-response e dispatchEvent() é para eventos.","Correto! 🎉 publish() é chamado internamente por client.send() e deve: (1) publicar no broker, (2) aguardar resposta, (3) chamar callback() com o WritePacket, (4) retornar função de teardown. dispatchEvent() é chamado por client.emit() — apenas envia a mensagem sem esperar resposta.","Errado. Têm propósitos distintos e não são intercambiáveis.","Errado. Ambos podem ser assíncronos. A distinção é o padrão de comunicação: R/R vs fire-and-forget."],
+  ["Errado. Passar uma instância causa erro — o NestJS espera uma classe para poder gerenciar o ciclo de vida e injetar dependências.","Correto! 🎉 customClass recebe a referência à classe (não new MyCustomClient()). O NestJS instancia a classe internamente e passa o objeto options ao construtor. Isso permite injeção de dependências e gerenciamento do ciclo de vida pela plataforma.","Errado. strategy é para o servidor — o cliente usa customClass.","Errado. Não existe Transport.CUSTOM — transportes customizados no cliente usam apenas customClass."],
+  ["Errado. O retorno não é a resposta — a resposta chega via o parâmetro callback.","Correto! 🎉 A função de teardown é chamada quando o Observable de send() é cancelado — por exemplo, ao usar .pipe(timeout(5000)) e o tempo esgotar. É onde você limpa recursos: cancela subscrições no broker, libera listeners, etc. Sem isso, subscrições fantasmas acumulam memória.","Errado. publish() não retorna Promise — retorna uma função síncrona de cleanup.","Errado. O Observable é o que send() retorna para quem o chama — não o que publish() retorna internamente."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou Custom Transporters!':p>=0.7?'🎉 Muito bem! Bom entendimento da API de transportes customizados.':p>=0.5?'📚 Bom progresso! Revise especialmente publish(), callback e strategy.':'💪 Continue estudando! Os conceitos de packets e teardown são essenciais.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

@@ -1,0 +1,1532 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Microservices Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS — dark-first (verde-esmeralda)
+═══════════════════════════════════════════ */
+:root {
+  --bg:      #031a0f;
+  --bg2:     #07261a;
+  --bg3:     #0d4028;
+  --border:  #165c38;
+  --muted:   #22874f;
+  --fg:      #ecfdf5;
+  --fg2:     #a7f3d0;
+  --accent:  #34d399;
+  --accent2: #10b981;
+  --info-bg:    #072033;
+  --info-bd:    #0ea5e9;
+  --tip-bg:     #0d2a0d;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #2a1700;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #2a0a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #042314;
+  --success-bd: #34d399;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #ecfdf5;
+    --bg2:     #ffffff;
+    --bg3:     #d1fae5;
+    --border:  #a7f3d0;
+    --muted:   #065f46;
+    --fg:      #064e3b;
+    --fg2:     #047857;
+    --accent:  #059669;
+    --accent2: #047857;
+    --info-bg:    #e0f2fe;
+    --info-bd:    #0284c7;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #059669;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #ecfdf5;
+  --bg2:     #ffffff;
+  --bg3:     #d1fae5;
+  --border:  #a7f3d0;
+  --muted:   #065f46;
+  --fg:      #064e3b;
+  --fg2:     #047857;
+  --accent:  #059669;
+  --accent2: #047857;
+  --info-bg:    #e0f2fe;
+  --info-bd:    #0284c7;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #059669;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  background: var(--bg);
+  color: var(--fg);
+}
+h1,h2,h3,h4 { text-wrap: balance; line-height: 1.25; }
+code, pre { font-family: 'JetBrains Mono', monospace; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+#theme-toggle {
+  position: fixed;
+  top: 14px; right: 16px;
+  z-index: 1000;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 50%;
+  width: 36px; height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+#theme-toggle:hover { background: var(--border); }
+
+/* ═══════════════════════════════════════════
+   STICKY NAV
+═══════════════════════════════════════════ */
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 900;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner {
+  display: flex;
+  gap: 0;
+  padding: 0 16px;
+  min-width: max-content;
+}
+.nav-link {
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg2);
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nav-link:hover { color: var(--fg); }
+.nav-link.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero {
+  padding: 56px 24px 48px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse 60% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 20px;
+  padding: 4px 12px;
+  margin-bottom: 20px;
+}
+.hero h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 14px;
+}
+.hero h1 span { color: var(--accent); }
+.hero p {
+  font-size: 16px;
+  color: var(--fg2);
+  max-width: 580px;
+  margin: 0 auto 24px;
+}
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.hero-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg2);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+/* ═══════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════ */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 20px 80px;
+}
+section { padding-top: 64px; }
+section h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 24px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+section h2 .s-icon {
+  width: 32px; height: 32px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+section h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fg);
+  margin: 28px 0 14px;
+}
+
+/* ═══════════════════════════════════════════
+   FLOW DIAGRAM
+═══════════════════════════════════════════ */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 24px 0;
+  padding: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.flow-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  min-width: 110px;
+  text-align: center;
+  flex: 0 0 auto;
+}
+.flow-box .fb-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.flow-box .fb-name  { font-size: 13px; font-weight: 600; color: var(--fg); }
+.flow-box.accent    { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg3)); }
+.flow-box.accent .fb-name { color: var(--accent); }
+.flow-arr { color: var(--muted); font-size: 20px; flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════
+   CARD GRID
+═══════════════════════════════════════════ */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: var(--accent); }
+.card-icon  { font-size: 24px; margin-bottom: 10px; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+.card-desc  { font-size: 13px; color: var(--fg2); line-height: 1.55; }
+.card-desc code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 11.5px; }
+
+/* ═══════════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════════ */
+.callout {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 20px 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.6;
+  border-left: 4px solid;
+}
+.callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.callout.info    { background: var(--info-bg);    border-color: var(--info-bd);    color: var(--fg); }
+.callout.tip     { background: var(--tip-bg);     border-color: var(--tip-bd);     color: var(--fg); }
+.callout.warn    { background: var(--warn-bg);    border-color: var(--warn-bd);    color: var(--fg); }
+.callout.danger  { background: var(--danger-bg);  border-color: var(--danger-bd);  color: var(--fg); }
+.callout.success { background: var(--success-bg); border-color: var(--success-bd); color: var(--fg); }
+.callout strong  { font-weight: 700; }
+.callout code    { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 1px 6px; font-size: 12.5px; }
+
+/* ═══════════════════════════════════════════
+   CODE BLOCKS
+═══════════════════════════════════════════ */
+.code-wrap { margin: 20px 0; }
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+}
+.code-lang { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); }
+.code-copy {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--fg2);
+  font-size: 11px;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  padding: 2px 8px;
+  transition: background .15s, color .15s;
+}
+.code-copy:hover { background: var(--border); color: var(--fg); }
+pre {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--fg);
+}
+pre code { background: none; padding: 0; }
+.kw  { color: #6ee7b7; }
+.cn  { color: #c4b5fd; }
+.fn  { color: #67e8f9; }
+.st  { color: #86efac; }
+.cm  { color: #4d7a60; font-style: italic; }
+.dc  { color: #f9a8d4; }
+.nm  { color: #fca5a5; }
+.op  { color: var(--fg2); }
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs-wrap { margin: 24px 0; }
+.tab-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: -1px; }
+.tab-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--bg2);
+  color: var(--fg2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.tab-btn.active { background: var(--bg3); color: var(--accent); border-color: var(--accent); border-bottom-color: var(--bg3); }
+.tab-content {
+  display: none;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 0 8px 8px 8px;
+  padding: 20px;
+}
+.tab-content.active { display: block; }
+.tab-content pre { border-radius: 6px; margin: 12px 0; }
+.tab-content p { font-size: 13.5px; color: var(--fg2); margin-bottom: 12px; }
+.tab-content p code { background: var(--bg2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--fg); }
+
+/* ═══════════════════════════════════════════
+   TABLES
+═══════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; margin: 24px 0; border-radius: 10px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; min-width: 480px; }
+thead { background: var(--bg3); }
+thead th { padding: 11px 16px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); text-align: left; border-bottom: 1px solid var(--border); }
+tbody tr:not(:last-child) { border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+tbody td { padding: 11px 16px; font-size: 13.5px; vertical-align: top; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+td code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════
+   VS BLOCK (send vs emit)
+═══════════════════════════════════════════ */
+.vs-block {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0;
+  margin: 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.vs-side { padding: 20px; background: var(--bg2); }
+.vs-side:first-child { border-right: 1px solid var(--border); }
+.vs-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg3);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: .05em;
+}
+.vs-title { font-size: 14px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+.vs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 14px; display: block; }
+.vs-side ul { padding-left: 18px; }
+.vs-side ul li { font-size: 13px; color: var(--fg2); margin-bottom: 6px; }
+.vs-side ul li strong { color: var(--fg); }
+.vs-side ul code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 11.5px; }
+
+/* ═══════════════════════════════════════════
+   TRANSPORTER GRID
+═══════════════════════════════════════════ */
+.transport-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.transport-chip {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+  transition: border-color .15s;
+}
+.transport-chip:hover { border-color: var(--accent); }
+.tc-icon  { font-size: 22px; margin-bottom: 6px; }
+.tc-name  { font-size: 13px; font-weight: 600; color: var(--fg); }
+.tc-badge { font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-top: 3px; }
+
+/* ═══════════════════════════════════════════
+   METHOD SPEC BLOCK
+═══════════════════════════════════════════ */
+.method-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+.method-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  align-items: start;
+}
+.method-row:last-child { border-bottom: none; }
+.mr-sig { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); font-weight: 500; }
+.mr-desc { font-size: 13px; color: var(--fg2); line-height: 1.55; }
+.mr-desc strong { color: var(--fg); }
+.mr-desc code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 11.5px; }
+
+/* ═══════════════════════════════════════════
+   STEP LIST
+═══════════════════════════════════════════ */
+.steps { margin: 20px 0; display: flex; flex-direction: column; gap: 12px; }
+.step { display: grid; grid-template-columns: 32px 1fr; gap: 14px; align-items: start; }
+.step-num {
+  width: 32px; height: 32px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: var(--accent);
+  flex-shrink: 0;
+}
+.step-body { padding-top: 5px; }
+.step-body strong { color: var(--fg); display: block; font-size: 14px; margin-bottom: 4px; }
+.step-body p { font-size: 13px; color: var(--fg2); margin: 0; }
+.step-body code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════ */
+.desc { font-size: 14px; color: var(--fg2); margin-bottom: 20px; line-height: 1.65; }
+.desc code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--fg); }
+.section-lead { font-size: 15px; color: var(--fg2); margin-bottom: 28px; line-height: 1.65; }
+.section-lead code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 13px; color: var(--fg); }
+ul.check-list { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
+ul.check-list li { display: flex; gap: 10px; font-size: 13.5px; color: var(--fg2); }
+ul.check-list li::before { content: '✓'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+ul.check-list li strong { color: var(--fg); }
+ul.check-list li code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════════ */
+.quiz-q {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.quiz-q .q-num { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.quiz-q .q-text { font-size: 15px; font-weight: 600; color: var(--fg); margin-bottom: 16px; line-height: 1.4; }
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  font-size: 13.5px; color: var(--fg);
+  text-align: left;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.4; width: 100%;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg3)); }
+.quiz-opt:disabled { cursor: default; }
+.quiz-opt .opt-mark { width: 20px; height: 20px; border: 1.5px solid var(--border); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-top: 1px; }
+.quiz-opt.correct   { border-color: #22c55e; background: color-mix(in srgb, #22c55e 10%, var(--bg3)); }
+.quiz-opt.wrong     { border-color: #ef4444; background: color-mix(in srgb, #ef4444 10%, var(--bg3)); }
+.quiz-opt.correct .opt-mark { border-color: #22c55e; color: #22c55e; }
+.quiz-opt.wrong   .opt-mark { border-color: #ef4444; color: #ef4444; }
+.q-feedback { margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; display: none; }
+.q-feedback.show { display: block; }
+.q-feedback.ok  { background: color-mix(in srgb, #22c55e 12%, transparent); border: 1px solid #22c55e; color: var(--fg); }
+.q-feedback.err { background: color-mix(in srgb, #ef4444 12%, transparent); border: 1px solid #ef4444; color: var(--fg); }
+.quiz-score {
+  display: none; text-align: center; padding: 32px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; margin-top: 16px;
+}
+.quiz-score.show { display: block; }
+.score-num { font-size: 48px; font-weight: 800; color: var(--accent); }
+.score-label { font-size: 15px; color: var(--fg2); margin-top: 6px; }
+.score-msg { font-size: 14px; color: var(--fg); margin-top: 10px; }
+.btn-restart {
+  margin-top: 20px; padding: 10px 24px;
+  background: var(--accent); color: var(--bg);
+  border: none; border-radius: 8px;
+  font-size: 14px; font-weight: 700;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer; transition: opacity .15s;
+}
+.btn-restart:hover { opacity: .85; }
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-criando">Criando</span>
+    <span class="nav-link" data-target="s-padroes">Padrões</span>
+    <span class="nav-link" data-target="s-client">ClientProxy</span>
+    <span class="nav-link" data-target="s-send-emit">send vs emit</span>
+    <span class="nav-link" data-target="s-errors">Erros & Timeout</span>
+    <span class="nav-link" data-target="s-avancado">Avançado</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">🌐 Microservices · Overview</div>
+  <h1>NestJS <span>Microservices</span></h1>
+  <p>Construa aplicações distribuídas com transportes plugáveis — do TCP ao Kafka — sem mudar o código da sua aplicação.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">@MessagePattern</span>
+    <span class="hero-tag">@EventPattern</span>
+    <span class="hero-tag">ClientProxy</span>
+    <span class="hero-tag">Transport.TCP</span>
+    <span class="hero-tag">send() vs emit()</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> O que são Microservices no NestJS?</h2>
+  <p class="section-lead">
+    Um microservice no NestJS é uma aplicação que usa um <strong>transporte diferente de HTTP</strong> para se comunicar. O módulo de microservices abstrai o transporte — TCP, Redis, Kafka, NATS etc. — atrás de uma interface uniforme, permitindo trocar a camada de transporte sem alterar os handlers.
+  </p>
+
+  <div class="flow">
+    <div class="flow-box">
+      <div class="fb-label">Produtor</div>
+      <div class="fb-name">ClientProxy</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <div class="fb-label">Transporte</div>
+      <div class="fb-name">TCP / Redis / Kafka…</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <div class="fb-label">Consumidor</div>
+      <div class="fb-name">Microservice App</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <div class="fb-label">Handler</div>
+      <div class="fb-name">@MessagePattern</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔌</div>
+      <div class="card-title">Platform-Agnostic</div>
+      <div class="card-desc">Troque o transport (TCP → Kafka) sem reescrever handlers. A mesma interface unifica todos os transportes.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">↩️</div>
+      <div class="card-title">Request-Response</div>
+      <div class="card-desc">Use <code>@MessagePattern()</code> quando precisar de uma resposta. O produtor aguarda o resultado via Observable.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📢</div>
+      <div class="card-title">Event-Based</div>
+      <div class="card-desc">Use <code>@EventPattern()</code> para notificações fire-and-forget. Vários handlers podem escutar o mesmo evento.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <div class="card-title">Padrões Tipados</div>
+      <div class="card-desc">Mensagens são identificadas por padrões: strings, objetos <code>{ cmd }</code>. Serialização automática embutida.</div>
+    </div>
+  </div>
+
+  <h3>Transportes disponíveis</h3>
+  <div class="transport-grid">
+    <div class="transport-chip">
+      <div class="tc-icon">🔗</div>
+      <div class="tc-name">TCP</div>
+      <div class="tc-badge">padrão</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">🔴</div>
+      <div class="tc-name">Redis</div>
+      <div class="tc-badge">pub/sub</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">📡</div>
+      <div class="tc-name">MQTT</div>
+      <div class="tc-badge">IoT</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">🌊</div>
+      <div class="tc-name">NATS</div>
+      <div class="tc-badge">cloud</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">🐇</div>
+      <div class="tc-name">RabbitMQ</div>
+      <div class="tc-badge">queue</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">📊</div>
+      <div class="tc-name">Kafka</div>
+      <div class="tc-badge">stream</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">⚡</div>
+      <div class="tc-name">gRPC</div>
+      <div class="tc-badge">proto</div>
+    </div>
+    <div class="transport-chip">
+      <div class="tc-icon">🛠️</div>
+      <div class="tc-name">Custom</div>
+      <div class="tc-badge">plugável</div>
+    </div>
+  </div>
+
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install --save @nestjs/microservices</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 2 — CRIANDO
+══════════════════════════════════════════ -->
+<section id="s-criando">
+  <h2><span class="s-icon">🏗️</span> Criando um Microservice</h2>
+  <p class="section-lead">
+    Em vez de <code>NestFactory.create()</code>, use <code>NestFactory.createMicroservice()</code>. Passe o módulo raiz e um objeto de opções com o <code>transport</code> desejado.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cria-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="cria-js">JavaScript</button>
+      <button class="tab-btn" data-tab="cria-async">Async (ConfigService)</button>
+    </div>
+    <div id="cria-ts" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">Transport</span>, <span class="cn">MicroserviceOptions</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    {
+      transport: <span class="cn">Transport</span>.TCP,          <span class="cm">// padrão se omitido</span>
+      options: {
+        host: <span class="st">'localhost'</span>,
+        port: <span class="nm">3001</span>,
+      },
+    },
+  );
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();      <span class="cm">// sem porta — definida nas options</span>
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+    <div id="cria-js" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript — main.js</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { <span class="cn">NestFactory</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/core'</span>);
+<span class="kw">const</span> { <span class="cn">Transport</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/microservices'</span>);
+<span class="kw">const</span> { <span class="cn">AppModule</span> } = <span class="fn">require</span>(<span class="st">'./app.module'</span>);
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(<span class="cn">AppModule</span>, {
+    transport: <span class="cn">Transport</span>.TCP,
+    options: { host: <span class="st">'localhost'</span>, port: <span class="nm">3001</span> },
+  });
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+    <div id="cria-async" class="tab-content">
+      <p>Use <code>AsyncMicroserviceOptions</code> para resolver providers (ex.: <code>ConfigService</code>) antes de criar o microservice:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">AsyncMicroserviceOptions</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">ConfigService</span> } <span class="kw">from</span> <span class="st">'@nestjs/config'</span>;
+
+<span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">AsyncMicroserviceOptions</span>&gt;(
+  <span class="cn">AppModule</span>,
+  {
+    <span class="fn">useFactory</span>: (config: <span class="cn">ConfigService</span>) => ({
+      transport: <span class="cn">Transport</span>.TCP,
+      options: { port: config.<span class="fn">get</span>(<span class="st">'MS_PORT'</span>) },
+    }),
+    inject: [<span class="cn">ConfigService</span>],
+  },
+);</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <h3>Opções TCP</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Opção</th><th>Padrão</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>host</code></td><td><code>'localhost'</code></td><td>Host do servidor TCP</td></tr>
+        <tr><td><code>port</code></td><td><code>3000</code></td><td>Porta do servidor TCP</td></tr>
+        <tr><td><code>retryAttempts</code></td><td>—</td><td>Tentativas de reconexão do cliente</td></tr>
+        <tr><td><code>retryDelay</code></td><td>—</td><td>Delay (ms) entre tentativas</td></tr>
+        <tr><td><code>maxConcurrentMessages</code></td><td>1000</td><td>Mensagens concorrentes permitidas</td></tr>
+        <tr><td><code>tlsOptions</code></td><td>—</td><td>Configuração TLS (key, cert, ca)</td></tr>
+        <tr><td><code>gracefulShutdown</code></td><td>false</td><td>Aguarda conexões fecharem no shutdown</td></tr>
+        <tr><td><code>gracePeriod</code></td><td>10000</td><td>Tempo (ms) máximo para graceful shutdown</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>TCP como padrão:</strong> <code>transport: Transport.TCP</code> pode ser omitido; é sempre o padrão. Cada transporte (Redis, Kafka, NATS…) tem seu próprio capítulo na documentação com suas opções específicas.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 3 — PADRÕES
+══════════════════════════════════════════ -->
+<section id="s-padroes">
+  <h2><span class="s-icon">🎯</span> Padrões de Mensagem</h2>
+  <p class="section-lead">
+    Toda mensagem ou evento é identificado por um <strong>padrão (pattern)</strong> — uma string, número ou objeto serializado automaticamente. Os handlers ficam em controllers, não em providers.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="pat-msg">@MessagePattern</button>
+      <button class="tab-btn" data-tab="pat-evt">@EventPattern</button>
+      <button class="tab-btn" data-tab="pat-ctx">Contexto e @Payload</button>
+    </div>
+
+    <div id="pat-msg" class="tab-content active">
+      <p><strong>Request-Response:</strong> o handler retorna um valor (síncrono, async ou Observable). O cliente <em>aguarda</em> a resposta.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">MessagePattern</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+  <span class="cm">// padrão como objeto</span>
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(data: <span class="nm">number</span>[]): <span class="nm">number</span> {
+    <span class="kw">return</span> data.<span class="fn">reduce</span>((a, b) => a + b, <span class="nm">0</span>);
+  }
+
+  <span class="cm">// versão async</span>
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum-async'</span> })
+  <span class="kw">async</span> <span class="fn">accumulateAsync</span>(data: <span class="nm">number</span>[]): <span class="cn">Promise</span>&lt;<span class="nm">number</span>&gt; {
+    <span class="kw">return</span> data.<span class="fn">reduce</span>((a, b) => a + b, <span class="nm">0</span>);
+  }
+
+  <span class="cm">// Observable — responde a cada emissão</span>
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum-obs'</span> })
+  <span class="fn">accumulateObs</span>(data: <span class="nm">number</span>[]): <span class="cn">Observable</span>&lt;<span class="nm">number</span>&gt; {
+    <span class="kw">return</span> <span class="fn">of</span>(data.<span class="fn">reduce</span>((a, b) => a + b, <span class="nm">0</span>));
+  }
+}</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div><strong>Apenas em Controllers!</strong> O <code>@MessagePattern()</code> é ignorado se usado dentro de um Provider. Coloque sempre em classes decoradas com <code>@Controller()</code>.</div>
+      </div>
+    </div>
+
+    <div id="pat-evt" class="tab-content">
+      <p><strong>Event-based:</strong> o emissor não aguarda resposta. Vários handlers podem escutar o mesmo evento — todos rodam em paralelo.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">AppController</span> {
+  <span class="cm">// padrão como string simples</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'user_created'</span>)
+  <span class="fn">handleUserCreated</span>(data: <span class="cn">Record</span>&lt;<span class="nm">string</span>, <span class="kw">unknown</span>&gt;) {
+    <span class="cm">// fire-and-forget — sem retorno para o emissor</span>
+    console.<span class="fn">log</span>(<span class="st">'Novo usuário:'</span>, data);
+  }
+
+  <span class="cm">// VÁRIOS handlers no mesmo padrão → todos são chamados</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'user_created'</span>)
+  <span class="fn">handleUserCreatedAudit</span>(data: <span class="kw">any</span>) {
+    console.<span class="fn">log</span>(<span class="st">'Auditando:'</span>, data);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="pat-ctx" class="tab-content">
+      <p>Use <code>@Payload()</code> para extrair dados e <code>@Ctx()</code> para acessar o contexto do transporte (ex.: subject NATS, channel Redis):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Payload</span>, <span class="cn">Ctx</span>, <span class="cn">NatsContext</span>, <span class="cn">MessagePattern</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">AppController</span> {
+  <span class="dc">@MessagePattern</span>(<span class="st">'order.created'</span>)
+  <span class="fn">handleOrder</span>(
+    <span class="dc">@Payload</span>() data: <span class="kw">any</span>,               <span class="cm">// payload completo</span>
+    <span class="dc">@Ctx</span>() context: <span class="cn">NatsContext</span>,        <span class="cm">// contexto NATS</span>
+  ) {
+    console.<span class="fn">log</span>(context.<span class="fn">getSubject</span>());   <span class="cm">// 'order.created'</span>
+    <span class="kw">return</span> data;
+  }
+
+  <span class="cm">// extrai propriedade específica do payload</span>
+  <span class="dc">@MessagePattern</span>(<span class="st">'find.user'</span>)
+  <span class="fn">findUser</span>(<span class="dc">@Payload</span>(<span class="st">'id'</span>) id: <span class="nm">number</span>) {
+    <span class="kw">return</span> { id, name: <span class="st">'Eduardo'</span> };
+  }
+}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div><strong>Pipes com @Payload():</strong> você pode passar pipes de validação diretamente: <code>@Payload(new ValidationPipe())</code>. O ValidationPipe funciona normalmente em microservices.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Regras de Padrões (Pattern Matching)</h3>
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      Padrões são serializados automaticamente. Para padrões em formato de objeto, o NestJS impõe limites: <strong>5 níveis de aninhamento</strong>, <strong>20 chaves por objeto/array</strong>, chaves de até 256 caracteres, valores string de até 4096 caracteres e 100 chaves totais. Partes maiores são substituídas por um marcador <code>[TOO_MANY_KEYS]</code>.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 4 — CLIENTPROXY
+══════════════════════════════════════════ -->
+<section id="s-client">
+  <h2><span class="s-icon">📡</span> ClientProxy — Enviando Mensagens</h2>
+  <p class="section-lead">
+    O <code>ClientProxy</code> é a classe usada pelo produtor para se comunicar com microservices. É <strong>lazy</strong> por padrão — a conexão real só é estabelecida ao chamar <code>connect()</code> ou ao enviar a primeira mensagem.
+  </p>
+
+  <h3>Registrando via ClientsModule</h3>
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cl-module">ClientsModule.register()</button>
+      <button class="tab-btn" data-tab="cl-async">registerAsync()</button>
+      <button class="tab-btn" data-tab="cl-factory">ClientProxyFactory</button>
+    </div>
+    <div id="cl-module" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientsModule</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Module</span>({
+  imports: [
+    <span class="cn">ClientsModule</span>.<span class="fn">register</span>([
+      {
+        name: <span class="st">'MATH_SERVICE'</span>,       <span class="cm">// token de injeção</span>
+        transport: <span class="cn">Transport</span>.TCP,
+        options: { host: <span class="st">'localhost'</span>, port: <span class="nm">3001</span> },
+      },
+    ]),
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.service.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Inject</span>, <span class="cn">Injectable</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">ClientProxy</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="st">'MATH_SERVICE'</span>)
+    <span class="kw">private</span> client: <span class="cn">ClientProxy</span>,
+  ) {}
+}</code></pre>
+      </div>
+    </div>
+    <div id="cl-async" class="tab-content">
+      <p>Use <code>registerAsync()</code> para resolver a configuração via <code>ConfigService</code> ou outros providers:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">ClientsModule</span>.<span class="fn">registerAsync</span>([
+  {
+    name: <span class="st">'MATH_SERVICE'</span>,
+    <span class="fn">useFactory</span>: (config: <span class="cn">ConfigService</span>) => ({
+      transport: <span class="cn">Transport</span>.TCP,
+      options: { port: config.<span class="fn">get</span>(<span class="st">'MATH_MS_PORT'</span>) },
+    }),
+    inject: [<span class="cn">ConfigService</span>],
+  },
+]),</code></pre>
+      </div>
+    </div>
+    <div id="cl-factory" class="tab-content">
+      <p>Alternativa via provider customizado usando <code>ClientProxyFactory.create()</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientProxyFactory</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// providers do módulo:</span>
+{
+  provide: <span class="st">'MATH_SERVICE'</span>,
+  <span class="fn">useFactory</span>: () =>
+    <span class="cn">ClientProxyFactory</span>.<span class="fn">create</span>({
+      transport: <span class="cn">Transport</span>.TCP,
+      options: { host: <span class="st">'localhost'</span>, port: <span class="nm">3001</span> },
+    }),
+}</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div><strong>Evite <code>@Client()</code>:</strong> o decorator de propriedade <code>@Client()</code> existe mas é <strong>desencorajado</strong> — é mais difícil de testar e não permite injeção compartilhada entre providers.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Conexão antecipada (bootstrap)</h3>
+  <p class="desc">O <code>ClientProxy</code> é lazy. Para conectar ao iniciar a aplicação (e detectar erros de conexão cedo), use <code>onApplicationBootstrap</code>:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">OnApplicationBootstrap</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> <span class="kw">implements</span> <span class="cn">OnApplicationBootstrap</span> {
+  <span class="kw">constructor</span>(<span class="dc">@Inject</span>(<span class="st">'MATH_SERVICE'</span>) <span class="kw">private</span> client: <span class="cn">ClientProxy</span>) {}
+
+  <span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>() {
+    <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();   <span class="cm">// rejeita se a conexão falhar</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 5 — SEND VS EMIT
+══════════════════════════════════════════ -->
+<section id="s-send-emit">
+  <h2><span class="s-icon">↔️</span> send() vs emit()</h2>
+  <p class="section-lead">
+    O <code>ClientProxy</code> expõe dois métodos para envio de mensagens, com comportamentos bem distintos:
+  </p>
+
+  <div class="vs-block">
+    <div class="vs-side">
+      <span class="vs-label">Request-Response</span>
+      <div class="vs-title">client.send()</div>
+      <ul>
+        <li><strong>Cold Observable</strong> — só envia ao <code>subscribe()</code></li>
+        <li>Aguarda resposta do microservice</li>
+        <li>Requer <code>@MessagePattern()</code> no consumidor</li>
+        <li><strong>Use quando:</strong> precisa do resultado</li>
+        <li>Retorna <code>Observable&lt;T&gt;</code></li>
+      </ul>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="vs-side">
+      <span class="vs-label">Event-Based</span>
+      <div class="vs-title">client.emit()</div>
+      <ul>
+        <li><strong>Hot Observable</strong> — envia imediatamente</li>
+        <li>Fire-and-forget, sem aguardar resposta</li>
+        <li>Requer <code>@EventPattern()</code> no consumidor</li>
+        <li><strong>Use quando:</strong> não precisa do resultado</li>
+        <li>Retorna <code>Observable&lt;any&gt;</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="se-send">Usando send()</button>
+      <button class="tab-btn" data-tab="se-emit">Usando emit()</button>
+    </div>
+    <div id="se-send" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="kw">constructor</span>(<span class="dc">@Inject</span>(<span class="st">'MATH_SERVICE'</span>) <span class="kw">private</span> client: <span class="cn">ClientProxy</span>) {}
+
+  <span class="fn">sum</span>(numbers: <span class="nm">number</span>[]): <span class="cn">Observable</span>&lt;<span class="nm">number</span>&gt; {
+    <span class="cm">// cold observable: só envia ao subscrever</span>
+    <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">send</span>({ cmd: <span class="st">'sum'</span> }, numbers);
+  }
+}
+
+<span class="cm">// No controller HTTP:</span>
+<span class="dc">@Get</span>()
+<span class="fn">getSum</span>(): <span class="cn">Observable</span>&lt;<span class="nm">number</span>&gt; {
+  <span class="kw">return</span> <span class="kw">this</span>.appService.<span class="fn">sum</span>([<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]);
+  <span class="cm">// Nest subscreve automaticamente e serializa a resposta HTTP</span>
+}</code></pre>
+      </div>
+    </div>
+    <div id="se-emit" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> {
+  <span class="kw">constructor</span>(<span class="dc">@Inject</span>(<span class="st">'MATH_SERVICE'</span>) <span class="kw">private</span> client: <span class="cn">ClientProxy</span>) {}
+
+  <span class="fn">notifyUserCreated</span>(user: <span class="kw">any</span>): <span class="kw">void</span> {
+    <span class="cm">// hot observable: envia imediatamente, subscribe é opcional</span>
+    <span class="kw">this</span>.client
+      .<span class="fn">emit</span>(<span class="st">'user_created'</span>, user)
+      .<span class="fn">subscribe</span>();   <span class="cm">// subscribe para garantir envio sem await</span>
+  }
+}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>Embora <code>emit()</code> seja hot, é boa prática chamar <code>.subscribe()</code> para garantir que o envio seja iniciado em todos os ambientes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 6 — ERROS E TIMEOUT
+══════════════════════════════════════════ -->
+<section id="s-errors">
+  <h2><span class="s-icon">🛡️</span> Erros, Timeout e Status</h2>
+  <p class="section-lead">
+    O <code>ClientProxy</code> retorna Observables — use operadores RxJS para lidar com timeout, erros e estado da conexão.
+  </p>
+
+  <h3>Timeout com RxJS</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="fn">timeout</span>, <span class="fn">catchError</span> } <span class="kw">from</span> <span class="st">'rxjs/operators'</span>;
+<span class="kw">import</span> { <span class="cn">TimeoutError</span>, <span class="fn">throwError</span> } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="dc">@Get</span>(<span class="st">'sum'</span>)
+<span class="fn">getSum</span>(): <span class="cn">Observable</span>&lt;<span class="nm">number</span>&gt; {
+  <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">send</span>({ cmd: <span class="st">'sum'</span> }, [<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]).pipe(
+    <span class="fn">timeout</span>(<span class="nm">5000</span>),                       <span class="cm">// 5 segundos</span>
+    <span class="fn">catchError</span>(err => {
+      <span class="kw">if</span> (err <span class="kw">instanceof</span> <span class="cn">TimeoutError</span>) {
+        <span class="kw">return</span> <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="cn">RequestTimeoutException</span>());
+      }
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => err);
+    }),
+  );
+}</code></pre>
+  </div>
+
+  <h3>Monitorando status e erros de conexão</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>() {
+  <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();
+
+  <span class="cm">// Status do driver: 'connected' | 'disconnected' (TCP)</span>
+  <span class="kw">this</span>.client.status.<span class="fn">subscribe</span>(status => {
+    console.<span class="fn">log</span>(<span class="st">'Status do microservice:'</span>, status);
+  });
+
+  <span class="cm">// Erros internos do driver</span>
+  <span class="kw">this</span>.client.<span class="fn">on</span>(<span class="st">'error'</span>, err => {
+    console.<span class="fn">error</span>(<span class="st">'Erro de conexão:'</span>, err);
+  });
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>Exception Filters, Pipes, Guards, Interceptors</strong> também funcionam em microservices — com algumas diferenças em relação ao HTTP. Esses tópicos têm capítulos próprios na documentação do NestJS.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 7 — AVANÇADO
+══════════════════════════════════════════ -->
+<section id="s-avancado">
+  <h2><span class="s-icon">🔬</span> Recursos Avançados</h2>
+
+  <h3>Metadata e Tracing distribuído</h3>
+  <p class="desc">Use <code>setOnDispatchHook()</code> para injetar metadados (ex.: trace ID) em todas as mensagens enviadas pelo cliente. O consumidor lê com <code>getMetadata()</code>:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="cm">// Produtor — injeta trace ID em cada mensagem</span>
+<span class="kw">this</span>.client.<span class="fn">setOnDispatchHook</span>((packet) => {
+  packet.metadata = { traceId: <span class="fn">generateTraceId</span>() };
+  <span class="cm">// NÃO altere packet.pattern ou packet.data aqui</span>
+});
+
+<span class="cm">// Consumidor — lê o metadata</span>
+<span class="dc">@MessagePattern</span>({ cmd: <span class="st">'order'</span> })
+<span class="fn">handleOrder</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>, <span class="dc">@Ctx</span>() ctx: <span class="kw">any</span>) {
+  <span class="kw">const</span> traceId = ctx.<span class="fn">getMetadata</span>()?.traceId;
+  console.<span class="fn">log</span>(<span class="st">'TraceID:'</span>, traceId);
+}</code></pre>
+  </div>
+
+  <h3>Request-Scoped Providers</h3>
+  <p class="desc">Use <code>REQUEST</code> scope com <code>@Inject(CONTEXT)</code> para acessar o contexto da requisição dentro de providers injetáveis:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">CONTEXT</span>, <span class="cn">RequestContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Injectable</span>({ scope: <span class="cn">Scope</span>.REQUEST })
+<span class="kw">export class</span> <span class="cn">OrderService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="cn">CONTEXT</span>)
+    <span class="kw">private</span> ctx: <span class="cn">RequestContext</span>,
+  ) {}
+
+  <span class="fn">process</span>() {
+    console.<span class="fn">log</span>(<span class="kw">this</span>.ctx.pattern);   <span class="cm">// padrão da mensagem</span>
+    console.<span class="fn">log</span>(<span class="kw">this</span>.ctx.data);      <span class="cm">// payload recebido</span>
+  }
+}</code></pre>
+  </div>
+
+  <h3>Protocolo TCP interno</h3>
+  <p class="desc">Para integrar com sistemas não-NestJS via TCP, as mensagens usam um formato específico de framing:</p>
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>Formato do frame TCP:</strong> cada mensagem JSON é prefixada pelo seu tamanho (em unidades UTF-16) seguido de <code>#</code>. Ex.: <code>45#{"pattern":"...","data":{...},"id":"abc"}</code>. A resposta inclui <code>id</code>, <code>response</code>/<code>err</code>, e <code>isDisposed: true</code> (sinal de conclusão). Sem <code>isDisposed</code>, o <code>send()</code> nunca completa.
+    </div>
+  </div>
+
+  <h3>TLS (TCP seguro)</h3>
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="tls-srv">Servidor</button>
+      <button class="tab-btn" data-tab="tls-cli">Cliente</button>
+    </div>
+    <div id="tls-srv" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { readFileSync } <span class="kw">from</span> <span class="st">'fs'</span>;
+
+<span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(<span class="cn">AppModule</span>, {
+  transport: <span class="cn">Transport</span>.TCP,
+  options: {
+    tlsOptions: {
+      key:  readFileSync(<span class="st">'./key.pem'</span>),
+      cert: readFileSync(<span class="st">'./cert.pem'</span>),
+    },
+  },
+});</code></pre>
+      </div>
+    </div>
+    <div id="tls-cli" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { readFileSync } <span class="kw">from</span> <span class="st">'fs'</span>;
+
+<span class="cn">ClientsModule</span>.<span class="fn">register</span>([{
+  name: <span class="st">'MATH_SERVICE'</span>,
+  transport: <span class="cn">Transport</span>.TCP,
+  options: {
+    tlsOptions: {
+      ca: [readFileSync(<span class="st">'./ca.pem'</span>)],  <span class="cm">// array de CAs</span>
+    },
+  },
+}])</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 8 — QUIZ
+══════════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Microservices Overview</h2>
+  <p class="section-lead">Teste seu entendimento sobre os fundamentos de Microservices no NestJS.</p>
+
+  <div id="quiz">
+    <!-- Q1 -->
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Qual método do <code>NestFactory</code> é usado para criar um microservice (em vez de uma aplicação HTTP)?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>NestFactory.create()</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>NestFactory.createMicroservice()</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>NestFactory.createTransport()</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>NestFactory.forMicroservice()</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">Qual é a diferença entre <code>@MessagePattern()</code> e <code>@EventPattern()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>@MessagePattern é para HTTP e @EventPattern para WebSockets</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>@MessagePattern espera uma resposta (request-response); @EventPattern é fire-and-forget (sem resposta)</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>@MessagePattern é mais rápido; @EventPattern suporta namespaces</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não há diferença prática — são aliases</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">O <code>ClientProxy.send()</code> retorna um <strong>cold Observable</strong>. O que isso significa na prática?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>A mensagem é enviada imediatamente ao criar o Observable</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>A mensagem só é enviada quando alguém chama .subscribe() no Observable</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Observable nunca emite valores — apenas sinaliza sucesso</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>A conexão TCP é encerrada após o envio</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O <code>@MessagePattern()</code> deve ser usado em qual tipo de classe?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Apenas em Services (@Injectable)</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Apenas em Controllers (@Controller)</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Em qualquer classe com @Module</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Em Gateways (@WebSocketGateway)</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Por que é recomendado chamar <code>client.connect()</code> em <code>onApplicationBootstrap()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Porque sem isso o ClientProxy não funciona de forma alguma</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Para detectar erros de conexão cedo (ao iniciar a app) em vez de no primeiro envio, já que o ClientProxy é lazy por padrão</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Porque connect() ativa o módulo de microservices no container DI</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Para registrar o token de injeção automaticamente</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Qual transporte é usado pelo NestJS por padrão quando nenhum é especificado?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Redis</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>NATS</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>TCP</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Kafka</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Como adicionar um timeout de 5 segundos ao <code>ClientProxy.send()</code> para evitar que a aplicação trave esperando por um microservice lento?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Passar <code>{ timeout: 5000 }</code> como terceiro argumento do send()</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Usar o operador RxJS <code>timeout(5000)</code> no pipe() do Observable retornado</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Configurar <code>messageReceiveTimeout: 5000</code> nas opções do ClientsModule</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Usar setTimeout() nativo do JavaScript ao redor do subscribe()</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME TOGGLE ══ */
+const root = document.documentElement;
+const btn  = document.getElementById('theme-toggle');
+let theme  = 'dark';
+function applyTheme(t) {
+  theme = t;
+  root.setAttribute('data-theme', t);
+  btn.textContent = t === 'dark' ? '☀︎' : '☾';
+  try { localStorage.setItem('ms-overview-theme', t); } catch(_) {}
+}
+try { applyTheme(localStorage.getItem('ms-overview-theme') || 'dark'); }
+catch(_) { applyTheme('dark'); }
+btn.addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = document.querySelectorAll('section[id]');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting)
+      navLinks.forEach(l => l.classList.toggle('active', l.dataset.target === e.target.id));
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+navLinks.forEach(link => {
+  link.addEventListener('click', () => {
+    document.getElementById(link.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group => {
+  const wrap = group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      wrap.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab)?.classList.add('active');
+    });
+  });
+});
+
+/* ══ CODE COPY ══ */
+document.querySelectorAll('.code-copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.closest('.code-wrap')?.querySelector('pre code');
+    if (!code) return;
+    navigator.clipboard.writeText(code.innerText).then(() => {
+      btn.textContent = '✓ Copiado';
+      setTimeout(() => btn.textContent = 'Copiar', 2000);
+    }).catch(() => {
+      const sel = window.getSelection(), r = document.createRange();
+      r.selectNodeContents(code); sel.removeAllRanges(); sel.addRange(r);
+    });
+  });
+});
+
+/* ══ QUIZ ══ */
+const correct = [1, 1, 1, 1, 1, 2, 1];
+const feedbacks = [
+  [
+    "Errado. NestFactory.create() cria uma aplicação HTTP padrão — sem transporte de microservice.",
+    "Correto! 🎉 NestFactory.createMicroservice() cria um app que usa um transporte diferente de HTTP. Recebe o módulo raiz e um objeto de opções com transport e options.",
+    "Errado. NestFactory.createTransport() não existe no NestJS.",
+    "Errado. NestFactory.forMicroservice() não existe na API do NestJS.",
+  ],
+  [
+    "Errado. Ambos os decorators são para microservices e não têm relação com HTTP vs WebSockets.",
+    "Correto! 🎉 @MessagePattern implementa o padrão request-response — o emissor aguarda uma resposta. @EventPattern é fire-and-forget — vários handlers podem escutar o mesmo evento e rodam em paralelo, sem retorno ao emissor.",
+    "Errado. Performance e suporte a namespaces não são as distinções entre os dois decorators.",
+    "Errado. São bem diferentes: um espera resposta, o outro não.",
+  ],
+  [
+    "Errado. Cold Observable só executa (e envia) quando há um subscriber. Hot Observable é o contrário.",
+    "Correto! 🎉 send() retorna um cold Observable. A mensagem TCP/Redis/etc. só é enviada ao chamar .subscribe(). Por isso o NestJS pode retornar o Observable diretamente de um controller HTTP — ele faz o subscribe internamente.",
+    "Errado. O Observable emite o valor de resposta do microservice.",
+    "Errado. Cold/hot se refere a quando o envio ocorre, não ao ciclo de vida da conexão.",
+  ],
+  [
+    "Errado. Em providers (@Injectable), o @MessagePattern() é ignorado pelo NestJS.",
+    "Correto! 🎉 @MessagePattern() (e @EventPattern()) só funcionam em classes decoradas com @Controller(). Em providers, o decorator é simplesmente ignorado — sem erro, sem aviso.",
+    "Errado. Classes com @Module são módulos, não handlers de mensagens.",
+    "Errado. @WebSocketGateway é para WebSockets, não para microservices com @MessagePattern.",
+  ],
+  [
+    "Errado. O ClientProxy funciona sem connect() explícito — ele só é lazy, estabelecendo conexão no primeiro envio.",
+    "Correto! 🎉 O ClientProxy é lazy por padrão. Sem connect() antecipado, a conexão só é estabelecida no primeiro send()/emit(), e erros de conexão só aparecem nesse momento — dificultando o diagnóstico. Chamar connect() em onApplicationBootstrap() garante detecção de falhas logo na inicialização.",
+    "Errado. connect() estabelece a conexão TCP/Redis, mas não tem papel no container DI.",
+    "Errado. O token de injeção é definido no ClientsModule.register() — connect() não tem essa função.",
+  ],
+  [
+    "Errado. Redis é um transporte disponível, mas não é o padrão.",
+    "Errado. NATS é um transporte disponível, mas não é o padrão.",
+    "Correto! 🎉 TCP é o transporte padrão do NestJS Microservices. Se omitir a opção transport, o NestJS usa Transport.TCP. Host padrão: localhost, porta padrão: 3000.",
+    "Errado. Kafka é um transporte avançado disponível, mas não é o padrão.",
+  ],
+  [
+    "Errado. send() não aceita opções de timeout como terceiro argumento.",
+    "Correto! 🎉 Use o operador RxJS timeout() no pipe() do Observable. Isso lança um TimeoutError após o tempo limite, que você pode capturar com catchError() e converter em uma exceção HTTP como RequestTimeoutException.",
+    "Errado. messageReceiveTimeout nas options do transport controla o servidor, não o timeout do cliente para uma requisição específica.",
+    "Errado. Usar setTimeout() nativo mistura callbacks com Observables e não cancela a subscrição RxJS corretamente.",
+  ],
+];
+
+let answered = new Array(7).fill(false);
+let score = 0;
+
+document.querySelectorAll('.quiz-q').forEach((qEl, qi) => {
+  qEl.querySelectorAll('.quiz-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      if (answered[qi]) return;
+      answered[qi] = true;
+      const chosen = parseInt(opt.dataset.idx);
+      const fb = qEl.querySelector('.q-feedback');
+      qEl.querySelectorAll('.quiz-opt').forEach(o => {
+        o.disabled = true;
+        if (parseInt(o.dataset.idx) === correct[qi]) { o.classList.add('correct'); o.querySelector('.opt-mark').textContent = '✓'; }
+      });
+      if (chosen === correct[qi]) {
+        score++;
+        fb.className = 'q-feedback ok show';
+      } else {
+        opt.classList.add('wrong');
+        opt.querySelector('.opt-mark').textContent = '✗';
+        fb.className = 'q-feedback err show';
+      }
+      fb.textContent = feedbacks[qi][chosen];
+      if (answered.every(Boolean)) showScore();
+    });
+  });
+});
+
+function showScore() {
+  const el = document.getElementById('quiz-score');
+  el.classList.add('show');
+  document.getElementById('score-num').textContent = score;
+  const pct = score / 7;
+  document.getElementById('score-msg').textContent = pct === 1
+    ? 'Perfeito! 🏆 Você dominou os fundamentos de Microservices no NestJS!'
+    : pct >= 0.7
+    ? '🎉 Muito bem! Você tem um sólido entendimento de Microservices.'
+    : pct >= 0.5
+    ? '📚 Bom progresso! Revise send() vs emit() e o papel do ClientProxy.'
+    : '💪 Continue estudando! Microservices têm muitos conceitos novos para absorver.';
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  answered.fill(false); score = 0;
+  document.querySelectorAll('.quiz-q').forEach(qEl => {
+    qEl.querySelectorAll('.quiz-opt').forEach(o => {
+      o.disabled = false; o.className = 'quiz-opt'; o.querySelector('.opt-mark').textContent = '';
+    });
+    const fb = qEl.querySelector('.q-feedback');
+    fb.className = 'q-feedback'; fb.textContent = '';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({ behavior: 'smooth' });
+});
+</script>
+
+</body></html>

@@ -1,0 +1,1112 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Module Reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (cyan/teal — referência, navegação interna) ── */
+:root {
+  --bg:     #091214;
+  --bg2:    #0f1c1f;
+  --bg3:    #152326;
+  --border: #1d3338;
+  --muted:  #3d6570;
+  --fg:     #d4eff5;
+  --fg2:    #6fa8b8;
+  --accent: #22d3ee;
+  --accent2:#0891b2;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0fafb;
+    --bg2:    #ffffff;
+    --bg3:    #e0f5f9;
+    --border: #b8e3ec;
+    --muted:  #4a8898;
+    --fg:     #061419;
+    --fg2:    #1a5566;
+    --accent: #0891b2;
+    --accent2:#0e7490;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0fafb;
+  --bg2:    #ffffff;
+  --bg3:    #e0f5f9;
+  --border: #b8e3ec;
+  --muted:  #4a8898;
+  --fg:     #061419;
+  --fg2:    #1a5566;
+  --accent: #0891b2;
+  --accent2:#0e7490;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  color-scheme: light;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── nav ── */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #f9a8d4; }
+.en   { color: #fca5a5; }
+.bool { color: #c084fc; }
+
+/* ── callouts ── */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info  .callout-icon { color: var(--accent); }
+.callout.tip   .callout-icon { color: var(--green); }
+.callout.warn  .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── method cards ── */
+.method-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 1.4rem 0; }
+.method-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.method-header {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--bg3);
+  flex-wrap: wrap; gap: 8px;
+}
+.method-sig {
+  font-family: 'JetBrains Mono', monospace; font-size: .83rem;
+  color: var(--fg); font-weight: 600;
+}
+.method-sig .fn-name { color: var(--accent); }
+.method-sig .param   { color: var(--amber); }
+.method-sig .rettype { color: var(--green); }
+.method-badge {
+  font-size: .62rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; border-radius: 4px; padding: 2px 8px; white-space: nowrap;
+}
+.badge-sync  { background: color-mix(in srgb, var(--blue,#60a5fa)  12%, transparent); color: var(--blue,#60a5fa); }
+.badge-async { background: color-mix(in srgb, var(--violet) 12%, transparent); color: var(--violet); }
+.method-body { padding: 14px 18px; }
+.method-body p { font-size: .88rem; }
+.method-row  { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.method-row:last-child { border-bottom: none; }
+.method-key  { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--accent); min-width: 110px; flex-shrink: 0; }
+.method-val  { font-size: .82rem; color: var(--fg2); }
+
+/* ── comparison: shared vs unshared context ── */
+.ctx-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .ctx-compare { grid-template-columns: 1fr; } }
+.ctx-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.ctx-card-header {
+  padding: 10px 14px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+}
+.ctx-card.unique .ctx-card-header { color: var(--amber); background: color-mix(in srgb, var(--amber) 8%, transparent); }
+.ctx-card.shared .ctx-card-header { color: var(--green); background: color-mix(in srgb, var(--green) 8%, transparent); }
+.ctx-card-body { padding: 14px; font-size: .82rem; color: var(--fg2); }
+.ctx-card-body code { font-size: .78rem; }
+
+/* ── flow diagram ── */
+.flow-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-node {
+  border-radius: 8px; padding: 7px 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: .76rem; font-weight: 600;
+  white-space: nowrap; flex-shrink: 0;
+}
+.node-cyan   { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.node-green  { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.node-amber  { background: color-mix(in srgb, var(--amber)  14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.node-violet { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.node-muted  { background: var(--bg3); border: 1px solid var(--border); color: var(--fg2); }
+.flow-arrow  { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-label  { font-size: .74rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── lifecycle steps ── */
+.lc-steps { display: flex; flex-direction: column; gap: 0; margin: 1.2rem 0; }
+.lc-step  { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.lc-step:last-child { border-bottom: none; }
+.lc-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.lc-body { min-width: 0; }
+.lc-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.lc-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #091214;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 14</div>
+  <h1>Module Reference</h1>
+  <p class="header-sub">
+    Como usar <code>ModuleRef</code> para navegar o container de DI em runtime —
+    recuperar providers registrados, instanciar providers scoped dinamicamente
+    e criar classes fora do sistema de injeção.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dependency</a><span>›</span>
+    <a href="#" class="active">Module Reference</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#get">get()</a>
+    <a href="#resolve">resolve()</a>
+    <a href="#contextid">ContextId</a>
+    <a href="#request-scope">Request Scope</a>
+    <a href="#register-request">registerRequest</a>
+    <a href="#create">create()</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>O que é ModuleRef</h2>
+  <p>
+    <code>ModuleRef</code> é uma classe do <code>@nestjs/core</code> que expõe o container
+    de DI interno do NestJS. Injetando-a em qualquer provider, você pode recuperar instâncias
+    de outros providers em runtime, resolver providers scoped dinamicamente e criar instâncias
+    de classes <em>fora</em> do sistema de injeção — tudo programaticamente, sem depender do
+    grafo de DI declarativo dos módulos.
+  </p>
+
+  <div class="flow-diagram">
+    <div class="flow-row">
+      <div class="flow-node node-cyan">ModuleRef</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node node-muted">get(token)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-label">Provider singleton registrado no módulo atual</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node node-cyan">ModuleRef</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node node-violet">resolve(token)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-label">Provider scoped (REQUEST ou TRANSIENT) instanciado dinamicamente</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-node node-cyan">ModuleRef</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node node-amber">create(classRef)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-label">Instância de qualquer classe, fora do container de DI</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📦</span>
+    <div class="callout-body">
+      <p><code>ModuleRef</code> e <code>ContextIdFactory</code> são ambos importados de <code>@nestjs/core</code>. Para injetar o <code>REQUEST</code> token (usado na seção de Request Scope), importe-o de <code>@nestjs/core</code> também.</p>
+    </div>
+  </div>
+
+  <p>Para usar <code>ModuleRef</code>, basta injetá-lo no construtor como qualquer outro provider:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Injetar ModuleRef</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">OnModuleInit</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ModuleRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="fn">onModuleInit</span>() {
+    <span class="cm">// ModuleRef disponível aqui — DI container totalmente inicializado</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 2. GET -->
+<section id="get">
+  <div class="section-num">02 — moduleRef.get()</div>
+  <h2>Recuperar providers já instanciados</h2>
+  <p>
+    O método <code>get()</code> retorna um provider, controller ou injectable (guard, interceptor, pipe…)
+    que já foi registrado e instanciado no módulo atual. É síncrono e retorna a instância
+    singleton existente — <strong>não cria uma nova</strong>.
+  </p>
+
+  <div class="method-grid">
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">get</span>(<span class="param">token</span>: ClassOrToken, <span class="param">options</span>?: GetOptions): <span class="rettype">T</span>
+        </span>
+        <span class="method-badge badge-sync">Síncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">token</span>
+          <span class="method-val">O token de injeção — a classe em si (ex: <code>CatsService</code>) ou uma string/symbol token.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">options.strict</span>
+          <span class="method-val">Por padrão <code>true</code>: busca apenas no módulo atual. <code>false</code>: busca no contexto global (todos os módulos).</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">retorna</span>
+          <span class="method-val">A instância do provider. Lança exceção se não encontrado.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">limitação</span>
+          <span class="method-val">❌ Não funciona com providers de escopo REQUEST ou TRANSIENT. Use <code>resolve()</code> para esses.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">get() — uso básico e global</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">private</span> <span class="prop">service</span>: <span class="tp">Service</span>;
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="fn">onModuleInit</span>() {
+    <span class="cm">// Busca no módulo atual (strict: true por padrão)</span>
+    <span class="kw">this</span>.<span class="prop">service</span> = <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">Service</span>);
+
+    <span class="cm">// Busca no contexto global — encontra providers de qualquer módulo</span>
+    <span class="kw">const</span> <span class="prop">globalService</span> = <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">Service</span>, { <span class="prop">strict</span>: <span class="bool">false</span> });
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><code>get()</code> só funciona com providers <strong>singleton (DEFAULT scope)</strong>. Para providers REQUEST-scoped ou TRANSIENT, use <code>resolve()</code> — que é assíncrono e cria uma instância em uma sub-árvore de DI própria.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. RESOLVE -->
+<section id="resolve">
+  <div class="section-num">03 — moduleRef.resolve()</div>
+  <h2>Instanciar providers scoped dinamicamente</h2>
+  <p>
+    O método <code>resolve()</code> instancia providers de escopo <strong>REQUEST</strong> ou
+    <strong>TRANSIENT</strong> de forma dinâmica. É assíncrono e retorna uma <code>Promise</code>.
+    Cada chamada sem um <code>contextId</code> compartilhado cria uma instância em sua própria
+    sub-árvore de DI independente.
+  </p>
+
+  <div class="method-grid">
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">resolve</span>(<span class="param">token</span>, <span class="param">contextId</span>?): <span class="rettype">Promise&lt;T&gt;</span>
+        </span>
+        <span class="method-badge badge-async">Assíncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">token</span>
+          <span class="method-val">Token de injeção do provider scoped a ser instanciado.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">contextId</span>
+          <span class="method-val">Opcional. Identificador de sub-árvore de DI. Se omitido, cada chamada cria uma sub-árvore própria → instâncias diferentes.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">retorna</span>
+          <span class="method-val">Promise com a instância do provider no contexto especificado.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctx-compare">
+    <div class="ctx-card unique">
+      <div class="ctx-card-header">⚠ Sem contextId — instâncias diferentes</div>
+      <div class="ctx-card-body">
+        <p style="margin-bottom: 10px;">Cada chamada produz uma instância separada em sub-árvores independentes.</p>
+        <code>resolve(A) !== resolve(A)</code>
+        <div style="margin-top: 12px; font-size: .78rem; color: var(--amber);">→ console: <strong>false</strong></div>
+      </div>
+    </div>
+    <div class="ctx-card shared">
+      <div class="ctx-card-header">✓ Com contextId — instância compartilhada</div>
+      <div class="ctx-card-body">
+        <p style="margin-bottom: 10px;">Passar o mesmo <code>contextId</code> retorna a mesma instância nas duas chamadas.</p>
+        <code>resolve(A, ctx) === resolve(A, ctx)</code>
+        <div style="margin-top: 12px; font-size: .78rem; color: var(--green);">→ console: <strong>true</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">resolve() sem contextId — instâncias distintas</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="kw">const</span> [<span class="prop">s1</span>, <span class="prop">s2</span>] = <span class="kw">await</span> <span class="tp">Promise</span>.<span class="fn">all</span>([
+      <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(<span class="tp">TransientService</span>),
+      <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(<span class="tp">TransientService</span>),
+    ]);
+
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="prop">s1</span> === <span class="prop">s2</span>); <span class="cm">// false — sub-árvores independentes</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">resolve() com contextId compartilhado — mesma instância</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ModuleRef</span>, <span class="tp">ContextIdFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="cm">// Cria um ID de contexto único para compartilhar entre as chamadas</span>
+    <span class="kw">const</span> <span class="prop">contextId</span> = <span class="tp">ContextIdFactory</span>.<span class="fn">create</span>();
+
+    <span class="kw">const</span> [<span class="prop">s1</span>, <span class="prop">s2</span>] = <span class="kw">await</span> <span class="tp">Promise</span>.<span class="fn">all</span>([
+      <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(<span class="tp">TransientService</span>, <span class="prop">contextId</span>),
+      <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(<span class="tp">TransientService</span>, <span class="prop">contextId</span>),
+    ]);
+
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="prop">s1</span> === <span class="prop">s2</span>); <span class="cm">// true — mesma sub-árvore de DI</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 4. CONTEXTID -->
+<section id="contextid">
+  <div class="section-num">04 — ContextIdFactory</div>
+  <h2>Gerenciando sub-árvores de DI</h2>
+  <p>
+    <code>ContextIdFactory</code> (de <code>@nestjs/core</code>) cria e recupera identificadores
+    de contexto. Cada <strong>context ID</strong> representa uma sub-árvore isolada do container de DI —
+    todos os providers resolvidos com o mesmo ID compartilham instâncias dentro dessa sub-árvore.
+  </p>
+
+  <div class="method-grid">
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">ContextIdFactory.create</span>(): <span class="rettype">ContextId</span>
+        </span>
+        <span class="method-badge badge-sync">Síncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">uso</span>
+          <span class="method-val">Cria um novo ContextId único. Use quando você quer uma sub-árvore de DI completamente nova, sem vínculo com um request HTTP existente.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">retorna</span>
+          <span class="method-val">Um objeto <code>ContextId</code> que pode ser passado para <code>resolve()</code> e <code>registerRequestByContextId()</code>.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">ContextIdFactory.getByRequest</span>(<span class="param">request</span>): <span class="rettype">ContextId</span>
+        </span>
+        <span class="method-badge badge-sync">Síncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">uso</span>
+          <span class="method-val">Recupera o ContextId vinculado a um request HTTP existente. Use dentro de um provider REQUEST-scoped para compartilhar a mesma sub-árvore do request atual.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">retorna</span>
+          <span class="method-val">O ContextId já associado àquele request pelo NestJS.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">🔑</span>
+    <div class="callout-body">
+      <p><strong>Regra de ouro:</strong> use <code>ContextIdFactory.create()</code> para sub-árvores novas e isoladas; use <code>ContextIdFactory.getByRequest(request)</code> quando quiser que o provider resolvido dinamicamente faça parte da mesma sub-árvore do request HTTP atual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. REQUEST SCOPE -->
+<section id="request-scope">
+  <div class="section-num">05 — Resolvendo no Contexto do Request</div>
+  <h2>Integrar resolve() com o request atual</h2>
+  <p>
+    Quando você está dentro de um provider REQUEST-scoped e precisa resolver outro provider
+    de forma que ele <em>participe da mesma sub-árvore do request</em>, use
+    <code>ContextIdFactory.getByRequest()</code> para obter o ContextId correto.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Resolver no contexto do request atual</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span>, <span class="tp">Scope</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">REQUEST</span>, <span class="tp">ModuleRef</span>, <span class="tp">ContextIdFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">Request</span> } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>,
+    <span class="dec">@Inject</span>(<span class="tp">REQUEST</span>) <span class="kw">private</span> <span class="prop">request</span>: <span class="tp">Request</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">findAll</span>() {
+    <span class="cm">// Obtém o ContextId vinculado ao request HTTP atual</span>
+    <span class="kw">const</span> <span class="prop">contextId</span> = <span class="tp">ContextIdFactory</span>.<span class="fn">getByRequest</span>(<span class="kw">this</span>.<span class="prop">request</span>);
+
+    <span class="cm">// CatsRepository fará parte da mesma sub-árvore de DI do request</span>
+    <span class="kw">const</span> <span class="prop">catsRepository</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(
+      <span class="tp">CatsRepository</span>,
+      <span class="prop">contextId</span>,
+    );
+
+    <span class="kw">return</span> <span class="prop">catsRepository</span>.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>Sem <code>getByRequest()</code>, um <code>resolve()</code> dentro de um provider REQUEST-scoped criaria uma <em>nova</em> sub-árvore, desconectada do request atual. <code>getByRequest()</code> garante que o provider resolvido compartilhe o mesmo contexto e receba o mesmo objeto de request.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. REGISTER REQUEST -->
+<section id="register-request">
+  <div class="section-num">06 — registerRequestByContextId()</div>
+  <h2>Associar um objeto REQUEST a um ContextId manual</h2>
+  <p>
+    Quando você cria um ContextId com <code>ContextIdFactory.create()</code> (sub-árvore manual,
+    fora de um request HTTP), o NestJS não sabe qual objeto de request associar a essa sub-árvore.
+    Providers que injetam <code>REQUEST</code> receberiam <code>undefined</code>.
+  </p>
+  <p>
+    <code>registerRequestByContextId()</code> resolve isso: registra manualmente um objeto de request
+    (ou qualquer payload) para aquele ContextId antes de chamar <code>resolve()</code>.
+  </p>
+
+  <div class="method-grid">
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">registerRequestByContextId</span>(<span class="param">request</span>, <span class="param">contextId</span>): <span class="rettype">void</span>
+        </span>
+        <span class="method-badge badge-sync">Síncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">request</span>
+          <span class="method-val">Qualquer objeto que deve ser injetado pelo token <code>REQUEST</code> dentro da sub-árvore. Pode ser um objeto customizado com dados de contexto.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">contextId</span>
+          <span class="method-val">O ContextId criado com <code>ContextIdFactory.create()</code> ao qual o request será associado.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Padrão completo com sub-árvore manual</span>
+    </div>
+    <pre><code><span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+  <span class="cm">// 1. Criar um ContextId novo (sem vínculo com request HTTP)</span>
+  <span class="kw">const</span> <span class="prop">contextId</span> = <span class="tp">ContextIdFactory</span>.<span class="fn">create</span>();
+
+  <span class="cm">// 2. Registrar um objeto de request customizado para esse contexto</span>
+  <span class="cm">//    Assim, providers que injetam @Inject(REQUEST) recebem esse objeto</span>
+  <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">registerRequestByContextId</span>(
+    { <span class="prop">tenantId</span>: <span class="str">'tenant-123'</span>, <span class="prop">userId</span>: <span class="str">'user-456'</span> }, <span class="cm">// payload customizado</span>
+    <span class="prop">contextId</span>,
+  );
+
+  <span class="cm">// 3. Resolver providers normalmente — eles recebem o payload acima</span>
+  <span class="kw">const</span> <span class="prop">catsService</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(
+    <span class="tp">CatsService</span>,
+    <span class="prop">contextId</span>,
+  );
+
+  <span class="kw">await</span> <span class="prop">catsService</span>.<span class="fn">doSomething</span>();
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>Sempre chame <code>registerRequestByContextId()</code> <strong>antes</strong> de qualquer <code>resolve()</code> com aquele ContextId. Se um provider REQUEST-scoped tentar ler <code>@Inject(REQUEST)</code> antes do registro, receberá <code>undefined</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. CREATE -->
+<section id="create">
+  <div class="section-num">07 — moduleRef.create()</div>
+  <h2>Instanciar classes fora do container de DI</h2>
+  <p>
+    <code>create()</code> instancia qualquer classe — mesmo que não esteja registrada como provider —
+    usando o sistema de injeção do NestJS para resolver suas dependências. É útil para criação
+    condicional de instâncias em runtime.
+  </p>
+
+  <div class="method-grid">
+    <div class="method-card">
+      <div class="method-header">
+        <span class="method-sig">
+          <span class="fn-name">create</span>(<span class="param">classRef</span>): <span class="rettype">Promise&lt;T&gt;</span>
+        </span>
+        <span class="method-badge badge-async">Assíncrono</span>
+      </div>
+      <div class="method-body">
+        <div class="method-row">
+          <span class="method-key">classRef</span>
+          <span class="method-val">A referência da classe a ser instanciada. Não precisa estar registrada como provider.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">retorna</span>
+          <span class="method-val">Promise com a instância criada. Suas dependências são resolvidas pelo container de DI normal.</span>
+        </div>
+        <div class="method-row">
+          <span class="method-key">escopo</span>
+          <span class="method-val">A instância fica <strong>fora</strong> do container de DI — não é compartilhada nem injetável em outros providers automaticamente.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">create() — instanciar fora do DI</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">private</span> <span class="prop">catsFactory</span>: <span class="tp">CatsFactory</span>;
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="cm">// CatsFactory não precisa estar no array providers do módulo</span>
+    <span class="kw">this</span>.<span class="prop">catsFactory</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">create</span>(<span class="tp">CatsFactory</span>);
+  }
+
+  <span class="fn">buildCat</span>() {
+    <span class="cm">// Usando a instância criada fora do container</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">catsFactory</span>.<span class="fn">build</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><code>create()</code> resolve as dependências do construtor da classe via DI normalmente. A diferença é que a instância resultante <strong>não fica registrada no container</strong> — é uma instância "privada" do serviço que a criou, útil para factories condicionais e estratégias dinâmicas.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.6rem; margin-bottom: .6rem;">Padrão com onModuleInit() — recapitulando</h3>
+  <p>
+    Os três métodos (<code>get</code>, <code>resolve</code>, <code>create</code>) seguem o mesmo
+    padrão de uso com hooks de ciclo de vida:
+  </p>
+
+  <div class="lc-steps">
+    <div class="lc-step">
+      <div class="lc-num">1</div>
+      <div class="lc-body">
+        <div class="lc-title">Implemente <code>OnModuleInit</code></div>
+        <div class="lc-desc">O hook <code>onModuleInit()</code> é chamado após o container de DI estar completamente inicializado — o momento certo para acessar <code>ModuleRef</code>.</div>
+      </div>
+    </div>
+    <div class="lc-step">
+      <div class="lc-num">2</div>
+      <div class="lc-body">
+        <div class="lc-title">Marque <code>onModuleInit()</code> como <code>async</code> quando usar <code>resolve()</code> ou <code>create()</code></div>
+        <div class="lc-desc">Ambos retornam <code>Promise</code>. Use <code>await</code> para aguardar a instância. <code>get()</code> é síncrono e não precisa de <code>async</code>.</div>
+      </div>
+    </div>
+    <div class="lc-step">
+      <div class="lc-num">3</div>
+      <div class="lc-body">
+        <div class="lc-title">Armazene a instância em uma propriedade da classe</div>
+        <div class="lc-desc">Nunca chame <code>resolve()</code> ou <code>create()</code> dentro do construtor — o container ainda não está pronto nesse momento.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">resolve() com onModuleInit() async</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">private</span> <span class="prop">transientService</span>: <span class="tp">TransientService</span>;
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="cm">// await obrigatório — resolve() retorna Promise</span>
+    <span class="kw">this</span>.<span class="prop">transientService</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">resolve</span>(<span class="tp">TransientService</span>);
+  }
+}</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.6rem; margin-bottom: .6rem;">Alternativa JavaScript: @Dependencies()</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">JavaScript</span>
+      <span class="code-label">Sem TypeScript — use @Dependencies()</span>
+    </div>
+    <pre><code><span class="kw">const</span> { <span class="tp">Injectable</span>, <span class="tp">Dependencies</span> } = <span class="fn">require</span>(<span class="str">'@nestjs/common'</span>);
+<span class="kw">const</span> { <span class="tp">ModuleRef</span> } = <span class="fn">require</span>(<span class="str">'@nestjs/core'</span>);
+
+<span class="dec">@Injectable</span>()
+<span class="dec">@Dependencies</span>(<span class="tp">ModuleRef</span>)
+<span class="kw">class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="prop">moduleRef</span>) {
+    <span class="kw">this</span>.<span class="prop">moduleRef</span> = <span class="prop">moduleRef</span>;
+  }
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="kw">this</span>.<span class="prop">service</span> = <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">Service</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">08 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Module Reference no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Module Reference Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual é a diferença fundamental entre <code>moduleRef.get()</code> e <code>moduleRef.resolve()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0"><code>get()</code> é para providers de qualquer escopo; <code>resolve()</code> só funciona com singletons</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct><code>get()</code> é síncrono e retorna instâncias singleton existentes; <code>resolve()</code> é assíncrono e instancia providers de escopo REQUEST ou TRANSIENT dinamicamente</button>
+        <button class="quiz-opt" data-q="q1" data-i="2"><code>get()</code> busca apenas no módulo atual; <code>resolve()</code> busca em todos os módulos da aplicação</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Ambos fazem a mesma coisa — a diferença é apenas que <code>resolve()</code> suporta tokens string</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. O que acontece ao chamar <code>resolve(TransientService)</code> <strong>duas vezes</strong> sem passar um <code>contextId</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Ambas as chamadas retornam a mesma instância, pois TRANSIENT é cacheado por sessão</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">O NestJS lança um erro por duplicidade de resolução</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>Cada chamada cria uma instância diferente em sub-árvores de DI independentes — <code>s1 === s2</code> retorna <code>false</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="3">A segunda chamada reutiliza a sub-árvore criada pela primeira</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Qual método deve ser usado quando você está dentro de um provider REQUEST-scoped e quer que o provider resolvido via <code>resolve()</code> <strong>faça parte do mesmo contexto do request atual</strong>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0"><code>ContextIdFactory.create()</code> — cria um novo ContextId independente</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct><code>ContextIdFactory.getByRequest(this.request)</code> — retorna o ContextId vinculado ao request HTTP atual</button>
+        <button class="quiz-opt" data-q="q3" data-i="2"><code>moduleRef.get()</code> — que já usa o contexto do request automaticamente</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Não é necessário passar contextId — <code>resolve()</code> detecta o request atual automaticamente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Para que serve <code>registerRequestByContextId()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Registrar um novo request HTTP no servidor do NestJS</button>
+        <button class="quiz-opt" data-q="q4" data-i="1">Substituir o objeto REQUEST injetado em todos os providers de um módulo</button>
+        <button class="quiz-opt" data-q="q4" data-i="2" data-correct>Associar um objeto de request (ou payload customizado) a um ContextId criado manualmente, para que providers que injetam <code>REQUEST</code> recebam esse objeto em vez de <code>undefined</code></button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Registrar um middleware para interceptar requests em um contexto específico</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Qual é a principal diferença entre <code>moduleRef.create()</code> e <code>moduleRef.resolve()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0"><code>create()</code> é síncrono; <code>resolve()</code> é assíncrono</button>
+        <button class="quiz-opt" data-q="q5" data-i="1"><code>create()</code> funciona apenas para singletons; <code>resolve()</code> funciona para qualquer escopo</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct><code>create()</code> instancia uma classe que pode não estar registrada como provider, e a instância fica fora do container de DI; <code>resolve()</code> instancia providers já registrados com escopo REQUEST ou TRANSIENT</button>
+        <button class="quiz-opt" data-q="q5" data-i="3"><code>create()</code> permite criar múltiplas instâncias com IDs diferentes; <code>resolve()</code> só cria uma instância por vez</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Por que <code>resolve()</code> e <code>create()</code> não devem ser chamados dentro do <strong>construtor</strong> do provider?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Por que o TypeScript não suporta chamadas assíncronas dentro de construtores</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Porque no construtor o container de DI ainda não foi completamente inicializado — providers podem estar undefined. O lugar correto é <code>onModuleInit()</code>, chamado depois que o grafo de DI está pronto</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Por que construtores são síncronos e ambos retornam Promise</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Por que o NestJS proíbe explicitamente o uso de ModuleRef em construtores</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Como fazer <code>moduleRef.get()</code> encontrar um provider registrado em <strong>outro módulo</strong> (não apenas o módulo atual)?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Usar <code>resolve()</code> em vez de <code>get()</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="1">Importar o módulo do provider no módulo atual</button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct>Passar <code>{ strict: false }</code> como segundo argumento: <code>moduleRef.get(Service, { strict: false })</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Usar <code>@Global()</code> no módulo que contém o provider</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+// Nav scroll spy
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// Quiz
+const feedbacks = {
+  q1: [
+    'Não — é o contrário. get() funciona apenas com singletons (DEFAULT scope); resolve() é o método para providers scoped.',
+    'Correto! get() é síncrono e devolve a instância singleton já existente no container — não cria nada novo. resolve() é assíncrono (retorna Promise) e instancia providers de escopo REQUEST ou TRANSIENT em uma nova sub-árvore de DI a cada chamada.',
+    'Não — o escopo de busca (módulo atual vs global) é controlado pela opção { strict: false } do get(), não é a diferença entre get() e resolve().',
+    'Não — ambos suportam qualquer tipo de token (class, string, symbol). A diferença é o escopo dos providers que cada um consegue recuperar.',
+  ],
+  q2: [
+    'Não — TRANSIENT não é cacheado. Cada consumidor que injeta um provider TRANSIENT recebe uma instância própria, e resolve() sem contextId segue o mesmo comportamento.',
+    'Não — o NestJS não lança erro por múltiplas chamadas a resolve(). Isso é um uso completamente válido.',
+    'Correto! Sem um contextId compartilhado, cada chamada a resolve() cria uma nova sub-árvore de DI independente. Isso significa instâncias completamente separadas. Para obter a mesma instância nas duas chamadas, passe o mesmo contextId: const ctx = ContextIdFactory.create(); e use-o em ambas.',
+    'Não — sub-árvoras de DI sem um ID explícito são sempre independentes. O reuso só acontece quando você passa explicitamente o mesmo contextId.',
+  ],
+  q3: [
+    'Não — ContextIdFactory.create() cria um ContextId novo, desvinculado de qualquer request HTTP. Usar isso dentro de um provider REQUEST-scoped resultaria em uma sub-árvore paralela, sem acesso ao objeto de request atual.',
+    'Correto! ContextIdFactory.getByRequest(this.request) recupera o ContextId que o NestJS já associou àquele request HTTP quando ele chegou. Passando esse ID para resolve(), o provider resolvido entra na mesma sub-árvore do request, recebe o mesmo objeto de request e compartilha estado com os outros providers REQUEST-scoped do mesmo ciclo.',
+    'Não — moduleRef.get() não funciona com providers scoped e não tem awareness de request.',
+    'Não — resolve() não detecta o request automaticamente. Você precisa passar o contextId explicitamente.',
+  ],
+  q4: [
+    'Não — registerRequestByContextId() não interage com o servidor HTTP. É um método do container de DI interno.',
+    'Não — ele não substitui REQUEST de forma global. Ele associa um payload a um ContextId específico criado manualmente.',
+    'Correto! Quando você cria um ContextId manual com ContextIdFactory.create() (fora de um request HTTP), o NestJS não sabe qual objeto associar ao token REQUEST nessa sub-árvore. registerRequestByContextId() preenche essa lacuna: você passa o objeto que quer que os providers recebam via @Inject(REQUEST), e o ID do contexto onde isso se aplica.',
+    'Não — isso não existe no NestJS. registerRequestByContextId() é exclusivo do sistema de DI interno.',
+  ],
+  q5: [
+    'Não — ambos são assíncronos e retornam Promise.',
+    'Não — resolve() é para providers scoped (REQUEST/TRANSIENT), não para singletons. create() não tem restrição de escopo — pode instanciar qualquer classe.',
+    'Correto! create() instancia qualquer classe independentemente de ela estar registrada como provider no módulo. A instância resultante fica completamente fora do container de DI — não pode ser injetada em outros lugares automaticamente. resolve() só funciona com providers já registrados e é a forma de instanciar providers de escopo REQUEST ou TRANSIENT programaticamente.',
+    'Não — ambos podem ser chamados múltiplas vezes. O que diferencia resolve() com múltiplos IDs é o compartilhamento de instâncias dentro de cada sub-árvore.',
+  ],
+  q6: [
+    'Não — enquanto construtores síncronos não podem usar await diretamente, isso não é a razão do problema. A razão é o estado do container de DI.',
+    'Correto! No momento em que o construtor de um provider é chamado, o NestJS ainda está montando o grafo de DI. Outros providers podem não ter sido instanciados ainda. Chamar resolve() ou create() nesse momento pode resultar em instâncias com dependências faltando. O hook onModuleInit() é o ponto correto — ele só é chamado depois que todos os providers foram inicializados.',
+    'Não — construtores podem chamar métodos assíncronos; o problema não é sintático. E mesmo que fosse, não seria o motivo descrito na documentação.',
+    'Não — o NestJS não proíbe explicitamente o uso de ModuleRef no construtor (não lança erro). O problema é sutil: as dependências dos providers podem estar incompletas nesse momento.',
+  ],
+  q7: [
+    'Não — resolve() e get() têm comportamentos diferentes (scoped vs singleton). Usar resolve() para contornar o escopo de busca não é a solução correta.',
+    'Não — importar o módulo é necessário para disponibilizar o provider via injeção normal (no construtor), mas não muda o comportamento padrão do get() com strict: true.',
+    'Correto! Por padrão, get() tem strict: true e só busca providers registrados no módulo atual. Passando { strict: false }, ele busca no contexto global da aplicação — encontra providers de qualquer módulo, independente de imports. Use com moderação: burlar a encapsulação de módulos pode criar acoplamentos implícitos difíceis de rastrear.',
+    'Não — @Global() faz o módulo disponível para import sem precisar declarar explicitamente, mas não afeta o comportamento de strict do get().',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

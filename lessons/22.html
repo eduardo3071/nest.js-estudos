@@ -1,0 +1,1175 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Serialization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (sky/blue — serialização, transmissão, fluxo de dados) ── */
+:root {
+  --bg:     #040c14;
+  --bg2:    #08131e;
+  --bg3:    #0d1c2a;
+  --border: #122536;
+  --muted:  #2a5a7a;
+  --fg:     #d0eeff;
+  --fg2:    #5b9ec9;
+  --accent: #38bdf8;
+  --accent2:#0ea5e9;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --rose:   #fb7185;
+  --lime:   #86efac;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0f9ff;
+    --bg2:    #ffffff;
+    --bg3:    #e0f2fe;
+    --border: #bae6fd;
+    --muted:  #0369a1;
+    --fg:     #0c2a3c;
+    --fg2:    #0369a1;
+    --accent: #0284c7;
+    --accent2:#0369a1;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --rose:   #e11d48;
+    --lime:   #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0f9ff;
+  --bg2:    #ffffff;
+  --bg3:    #e0f2fe;
+  --border: #bae6fd;
+  --muted:  #0369a1;
+  --fg:     #0c2a3c;
+  --fg2:    #0369a1;
+  --accent: #0284c7;
+  --accent2:#0369a1;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --rose:   #e11d48;
+  --lime:   #16a34a;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--accent); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.fb-handler  { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-entity   { background: color-mix(in srgb, var(--amber)  14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.fb-intercep { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-plain    { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.fb-err      { background: color-mix(in srgb, var(--red)    14%, transparent); border: 1px solid var(--red);    color: var(--red); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── option table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-table-head { display: grid; grid-template-columns: 230px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-table-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 230px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-desc { color: var(--fg2); }
+@media (max-width: 600px) {
+  .opt-table-head { display: none; }
+  .opt-row { grid-template-columns: 1fr; }
+  .opt-key  { padding-bottom: 2px; border-bottom: none; }
+  .opt-desc { padding-top: 2px; }
+}
+
+/* ── decorator grid ── */
+.dec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.dec-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.dc-name  { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.dc-pkg   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.dc-desc  { font-size: .8rem; color: var(--fg2); }
+
+/* ── comparison ── */
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .cmp-grid { grid-template-columns: 1fr; } }
+.cmp-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.cmp-header { padding: 10px 14px; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.cmp-cv  .cmp-header { color: var(--amber);  background: color-mix(in srgb, var(--amber)  8%, transparent); }
+.cmp-zod .cmp-header { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cmp-body { padding: 12px 14px; font-size: .82rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #040c14; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 21</div>
+  <h1>Serialization</h1>
+  <p class="header-sub">
+    Como controlar o que sai na resposta HTTP com <code>ClassSerializerInterceptor</code>,
+    <code>@Exclude()</code>, <code>@Expose()</code>, <code>@Transform()</code>,
+    <code>@SerializeOptions()</code> e <code>StandardSchemaSerializerInterceptor</code>
+    (Zod/Valibot/ArkType) — antes que qualquer dado sensível chegue ao cliente.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dep.</a><span>›</span>
+    <a href="#">Module Ref</a><span>›</span>
+    <a href="#">Lazy Loading</a><span>›</span>
+    <a href="#">Exec. Context</a><span>›</span>
+    <a href="#">Lifecycle</a><span>›</span>
+    <a href="#">Discovery</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#" class="active">Serialization</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#exclude">@Exclude</a>
+    <a href="#expose">@Expose</a>
+    <a href="#transform">@Transform</a>
+    <a href="#options">SerializeOptions</a>
+    <a href="#plain-objects">Objetos Planos</a>
+    <a href="#standard-schema">Standard Schema</a>
+    <a href="#erros">Erros</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>O que é serialização e como funciona no NestJS</h2>
+  <p>
+    Serialização é o processo de converter um objeto interno (como uma entidade do banco de dados)
+    em um objeto JSON para ser enviado ao cliente. O NestJS oferece dois interceptors de serialização:
+    <code>ClassSerializerInterceptor</code> (baseado em <code>class-transformer</code>) e
+    <code>StandardSchemaSerializerInterceptor</code> (Zod/Valibot/ArkType).
+  </p>
+  <p>
+    Ambos rodam <strong>depois</strong> que o handler retorna o valor, mas <strong>antes</strong>
+    de enviar a resposta HTTP — é o lugar certo para remover campos sensíveis como
+    <code>password</code>, <code>secretKey</code> ou dados internos que nunca devem chegar ao cliente.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-handler">Controller handler</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">retorna instância da entidade/DTO (ex: <code>new UserEntity({ id:1, password:'abc' })</code>)</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-entity">UserEntity (classe)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">campos marcados com <code>@Exclude()</code> são ignorados; <code>@Expose()</code> e <code>@Transform()</code> moldam o output</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-intercep">ClassSerializerInterceptor</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">chama <code>instanceToPlain()</code> aplicando todos os decorators da classe</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-plain">Objeto JSON limpo</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">enviado ao cliente — sem <code>password</code>, com campos calculados/transformados</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-err">500 Internal Server Error</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-desc">se a serialização lançar erro (ex: schema mismatch no StandardSchemaSerializerInterceptor)</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Nenhum dos dois interceptors serializa <code>StreamableFile</code></strong>. Para streaming HTTP, cada objeto é serializado individualmente conforme vai sendo emitido. Para WebSockets, microservices e GraphQL subscriptions, o stream é enviado sem serialização por objeto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. EXCLUDE -->
+<section id="exclude">
+  <div class="section-num">02 — @Exclude()</div>
+  <h2>Excluindo campos sensíveis da resposta</h2>
+  <p>
+    O decorator <code>@Exclude()</code> marca uma propriedade para ser omitida na serialização.
+    O <code>ClassSerializerInterceptor</code> chama <code>instanceToPlain()</code> que respeita
+    esse decorator automaticamente.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">user.entity.ts — excluindo password</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Exclude</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="prop">id</span>: <span class="kw">number</span>;
+  <span class="prop">firstName</span>: <span class="kw">string</span>;
+  <span class="prop">lastName</span>: <span class="kw">string</span>;
+
+  <span class="dec">@Exclude</span>()
+  <span class="prop">password</span>: <span class="kw">string</span>;
+
+  <span class="dec">@Exclude</span>()
+  <span class="prop">internalToken</span>: <span class="kw">string</span>;
+
+  <span class="kw">constructor</span>(<span class="prop">partial</span>: <span class="tp">Partial</span>&lt;<span class="tp">UserEntity</span>&gt;) {
+    <span class="tp">Object</span>.<span class="fn">assign</span>(<span class="kw">this</span>, <span class="prop">partial</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">users.controller.ts — aplicando o interceptor</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ClassSerializerInterceptor</span>, <span class="tp">UseInterceptors</span>, <span class="tp">Controller</span>, <span class="tp">Get</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'users'</span>)
+<span class="dec">@UseInterceptors</span>(<span class="tp">ClassSerializerInterceptor</span>)   <span class="cm">// no controller = todos os handlers</span>
+<span class="kw">export class</span> <span class="tp">UsersController</span> {
+  <span class="dec">@Get</span>(<span class="str">':id'</span>)
+  <span class="fn">findOne</span>(): <span class="tp">UserEntity</span> {
+    <span class="cm">// DEVE retornar instância da classe, não plain object!</span>
+    <span class="kw">return new</span> <span class="tp">UserEntity</span>({
+      <span class="prop">id</span>: <span class="num">1</span>,
+      <span class="prop">firstName</span>: <span class="str">'John'</span>,
+      <span class="prop">lastName</span>: <span class="str">'Doe'</span>,
+      <span class="prop">password</span>: <span class="str">'s3cr3t'</span>,
+      <span class="prop">internalToken</span>: <span class="str">'abc123'</span>,
+    });
+  }
+}</code></pre>
+  </div>
+
+  <div class="cmp-grid">
+    <div class="cmp-card cmp-cv">
+      <div class="cmp-header">Resposta SEM interceptor</div>
+      <div class="cmp-body">
+        <div class="code-block" style="margin:0">
+          <pre style="padding:12px"><code>{
+  <span class="prop">"id"</span>: <span class="num">1</span>,
+  <span class="prop">"firstName"</span>: <span class="str">"John"</span>,
+  <span class="prop">"lastName"</span>: <span class="str">"Doe"</span>,
+  <span class="prop">"password"</span>: <span class="str">"s3cr3t"</span>,
+  <span class="prop">"internalToken"</span>: <span class="str">"abc123"</span>
+}</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-card cmp-zod">
+      <div class="cmp-header">Resposta COM interceptor</div>
+      <div class="cmp-body">
+        <div class="code-block" style="margin:0">
+          <pre style="padding:12px"><code>{
+  <span class="prop">"id"</span>: <span class="num">1</span>,
+  <span class="prop">"firstName"</span>: <span class="str">"John"</span>,
+  <span class="prop">"lastName"</span>: <span class="str">"Doe"</span>
+}</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Sempre retorne instâncias de classe, não objetos literais.</strong> Se o handler retornar <code>{ id: 1, password: 'x' }</code> (plain object), o <code>ClassSerializerInterceptor</code> não sabe qual classe usar e nenhum decorator é aplicado — o <code>password</code> vaza. Para plain objects, use <code>@SerializeOptions({ type: UserEntity })</code> (ver seção 06).</p>
+    </div>
+  </div>
+
+  <p>Ativar globalmente em <code>main.ts</code> (aplica a todos os controllers):</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">main.ts — interceptor global via APP_INTERCEPTOR</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">APP_INTERCEPTOR</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ClassSerializerInterceptor</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// Em AppModule.providers:</span>
+{
+  <span class="prop">provide</span>: <span class="tp">APP_INTERCEPTOR</span>,
+  <span class="prop">useClass</span>: <span class="tp">ClassSerializerInterceptor</span>,
+}
+
+<span class="cm">// Alternativa direta com Reflector (menos idiomática):</span>
+<span class="prop">app</span>.<span class="fn">useGlobalInterceptors</span>(
+  <span class="kw">new</span> <span class="tp">ClassSerializerInterceptor</span>(<span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">Reflector</span>))
+);</code></pre>
+  </div>
+</section>
+
+<!-- 3. EXPOSE -->
+<section id="expose">
+  <div class="section-num">03 — @Expose()</div>
+  <h2>Expondo campos calculados e renomeando propriedades</h2>
+  <p>
+    <code>@Expose()</code> tem dois usos: criar <strong>getters virtuais</strong> derivados de outras
+    propriedades, e criar <strong>alias</strong> (renomear uma propriedade na resposta sem mudar o
+    modelo interno).
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Expose() em getter virtual — campo calculado</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Exclude</span>, <span class="tp">Expose</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="prop">id</span>: <span class="kw">number</span>;
+  <span class="prop">firstName</span>: <span class="kw">string</span>;
+  <span class="prop">lastName</span>: <span class="kw">string</span>;
+
+  <span class="dec">@Exclude</span>()
+  <span class="prop">password</span>: <span class="kw">string</span>;
+
+  <span class="cm">// Getter calculado — aparece na resposta como "fullName"</span>
+  <span class="dec">@Expose</span>()
+  <span class="kw">get</span> <span class="fn">fullName</span>(): <span class="kw">string</span> {
+    <span class="kw">return</span> <span class="str">`</span>${<span class="kw">this</span>.<span class="prop">firstName</span>} ${<span class="kw">this</span>.<span class="prop">lastName</span>}<span class="str">`</span>;
+  }
+
+  <span class="kw">constructor</span>(<span class="prop">partial</span>: <span class="tp">Partial</span>&lt;<span class="tp">UserEntity</span>&gt;) {
+    <span class="tp">Object</span>.<span class="fn">assign</span>(<span class="kw">this</span>, <span class="prop">partial</span>);
+  }
+}
+
+<span class="cm">/*
+  Resposta:
+  {
+    "id": 1,
+    "firstName": "John",
+    "lastName": "Doe",
+    "fullName": "John Doe"       ← getter calculado ✓
+  }
+  (password omitido pelo @Exclude)
+*/</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Expose({ name }) — alias/renomeação de propriedade</span>
+    </div>
+    <pre><code><span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="cm">// Propriedade interna: "userId", mas na resposta vai como "id"</span>
+  <span class="dec">@Expose</span>({ <span class="prop">name</span>: <span class="str">'id'</span> })
+  <span class="prop">userId</span>: <span class="kw">number</span>;
+
+  <span class="cm">// Propriedade interna: "first_name" (snake_case do banco),</span>
+  <span class="cm">// mas na resposta vai como "firstName" (camelCase)</span>
+  <span class="dec">@Expose</span>({ <span class="prop">name</span>: <span class="str">'firstName'</span> })
+  <span class="prop">first_name</span>: <span class="kw">string</span>;
+}</code></pre>
+  </div>
+
+  <div class="dec-grid">
+    <div class="dec-card">
+      <div class="dc-name">@Exclude()</div>
+      <div class="dc-pkg">class-transformer</div>
+      <div class="dc-desc">Remove a propriedade do JSON de saída. Pode ser aplicado na classe inteira (<code>excludeExtraneousValues</code>) ou por campo.</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">@Expose()</div>
+      <div class="dc-pkg">class-transformer</div>
+      <div class="dc-desc">Inclui explicitamente a propriedade/getter. Necessário quando a estratégia é <em>opt-in</em> (tudo excluído por padrão).</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">@Expose({ name })</div>
+      <div class="dc-pkg">class-transformer</div>
+      <div class="dc-desc">Inclui a propriedade mas com nome diferente na resposta (alias).</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">@Expose({ groups })</div>
+      <div class="dc-pkg">class-transformer</div>
+      <div class="dc-desc">Inclui a propriedade apenas quando o grupo especificado está ativo na serialização.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TRANSFORM -->
+<section id="transform">
+  <div class="section-num">04 — @Transform()</div>
+  <h2>Transformando valores antes de serializar</h2>
+  <p>
+    <code>@Transform()</code> intercepta o valor de uma propriedade durante a serialização e permite
+    modificá-lo — útil para aplainar objetos aninhados, formatar datas, mascarar dados parcialmente, etc.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Transform() — extraindo só o nome de um objeto aninhado</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Transform</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="prop">id</span>: <span class="kw">number</span>;
+  <span class="prop">firstName</span>: <span class="kw">string</span>;
+
+  <span class="cm">// role é um objeto RoleEntity { id, name }
+  // mas na resposta queremos só o nome do papel</span>
+  <span class="dec">@Transform</span>(({ <span class="prop">value</span> }) => <span class="prop">value</span>.<span class="prop">name</span>)
+  <span class="prop">role</span>: <span class="tp">RoleEntity</span>;
+
+  <span class="cm">// Mascarar email — só mostra o domínio</span>
+  <span class="dec">@Transform</span>(({ <span class="prop">value</span> }) => <span class="prop">value</span>.<span class="fn">replace</span>(<span class="str">/^[^@]+/</span>, <span class="str">'***'</span>))
+  <span class="prop">email</span>: <span class="kw">string</span>;
+
+  <span class="cm">// Converter Date para ISO string formatada</span>
+  <span class="dec">@Transform</span>(({ <span class="prop">value</span> }) => (<span class="prop">value</span> <span class="kw">as</span> <span class="tp">Date</span>).<span class="fn">toISOString</span>().<span class="fn">split</span>(<span class="str">'T'</span>)[<span class="num">0</span>])
+  <span class="prop">createdAt</span>: <span class="tp">Date</span>;
+}
+
+<span class="cm">/*
+  Input:  { id:1, firstName:'John', role:{id:2, name:'admin'}, email:'john@acme.com', createdAt: Date }
+  Output: { id:1, firstName:'John', role:'admin', email:'***@acme.com', createdAt:'2024-01-15' }
+*/</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Transform com acesso ao objeto pai (TransformFnParams)</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Transform</span>, <span class="tp">TransformFnParams</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="prop">id</span>: <span class="kw">number</span>;
+  <span class="prop">isAdmin</span>: <span class="kw">boolean</span>;
+
+  <span class="cm">// Ocultar email se não for admin</span>
+  <span class="dec">@Transform</span>(({ <span class="prop">value</span>, <span class="prop">obj</span> }: <span class="tp">TransformFnParams</span>) =>
+    <span class="prop">obj</span>.<span class="prop">isAdmin</span> ? <span class="prop">value</span> : <span class="str">'[hidden]'</span>
+  )
+  <span class="prop">email</span>: <span class="kw">string</span>;
+}</code></pre>
+  </div>
+</section>
+
+<!-- 5. SERIALIZE OPTIONS -->
+<section id="options">
+  <div class="section-num">05 — @SerializeOptions()</div>
+  <h2>Configurando o comportamento da serialização</h2>
+  <p>
+    <code>@SerializeOptions()</code> é um decorator de rota/controller que passa opções para o
+    segundo argumento de <code>instanceToPlain()</code> do <code>class-transformer</code>.
+    Pode ser aplicado no controller (padrão para todos os handlers) ou em um método específico.
+  </p>
+
+  <div class="opt-table">
+    <div class="opt-table-head">
+      <span>Opção</span>
+      <span>Descrição</span>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">excludeExtraneousValues</div>
+      <div class="opt-desc">Quando <code>true</code>, inclui APENAS propriedades com <code>@Expose()</code>. Estratégia <em>opt-in</em>: tudo é oculto por padrão; você decide o que mostrar explicitamente.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">excludePrefixes: ['_']</div>
+      <div class="opt-desc">Exclui automaticamente todas as propriedades cujo nome começa com o prefixo especificado (ex: <code>'_'</code> para campos internos por convenção).</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">groups: ['admin']</div>
+      <div class="opt-desc">Aplica apenas decorators que pertençam a esses grupos. Permite um mesmo decorator ter comportamentos diferentes por contexto.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">version: 2</div>
+      <div class="opt-desc">Aplica apenas decorators com versão ≤ ao número especificado. Útil para versionamento de API.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">enableImplicitConversion</div>
+      <div class="opt-desc">Converte implicitamente tipos durante a transformação, usando os tipos TypeScript declarados (requer <code>emitDecoratorMetadata</code>).</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">strategy: 'excludeAll'</div>
+      <div class="opt-desc">Altera a estratégia padrão: <code>'exposeAll'</code> (padrão — mostra tudo exceto <code>@Exclude</code>) ou <code>'excludeAll'</code> (oculta tudo exceto <code>@Expose</code>).</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">type: UserEntity</div>
+      <div class="opt-desc">Converte um plain object para instância da classe antes de serializar. Permite usar <code>@Exclude</code>/<code>@Expose</code> em handlers que não retornam instâncias. (ver seção 06)</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Estratégia opt-in: excludeExtraneousValues + @Expose() em tudo</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Expose</span> } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="dec">@Expose</span>()
+  <span class="prop">id</span>: <span class="kw">number</span>;
+
+  <span class="dec">@Expose</span>()
+  <span class="prop">firstName</span>: <span class="kw">string</span>;
+
+  <span class="dec">@Expose</span>()
+  <span class="prop">lastName</span>: <span class="kw">string</span>;
+
+  <span class="cm">// SEM @Expose() → automaticamente excluído</span>
+  <span class="prop">password</span>: <span class="kw">string</span>;
+  <span class="prop">internalToken</span>: <span class="kw">string</span>;
+}
+
+<span class="cm">// Controller:</span>
+<span class="dec">@SerializeOptions</span>({ <span class="prop">excludeExtraneousValues</span>: <span class="bool">true</span> })
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(): <span class="tp">UserEntity</span> {
+  <span class="kw">return new</span> <span class="tp">UserEntity</span>({ <span class="prop">id</span>: <span class="num">1</span>, <span class="prop">firstName</span>: <span class="str">'John'</span>, <span class="prop">lastName</span>: <span class="str">'Doe'</span>, <span class="prop">password</span>: <span class="str">'s3cr3t'</span> });
+  <span class="cm">// Resposta: { id:1, firstName:'John', lastName:'Doe' } — password excluído ✓</span>
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">excludePrefixes — excluir campos por convenção de nomenclatura</span>
+    </div>
+    <pre><code><span class="dec">@SerializeOptions</span>({ <span class="prop">excludePrefixes</span>: [<span class="str">'_'</span>] })
+<span class="dec">@Get</span>()
+<span class="fn">findAll</span>(): <span class="tp">UserEntity</span>[] {
+  <span class="kw">return</span> [
+    <span class="kw">new</span> <span class="tp">UserEntity</span>({ <span class="prop">id</span>: <span class="num">1</span>, <span class="prop">_internalId</span>: <span class="str">'u-001'</span>, <span class="prop">firstName</span>: <span class="str">'Alice'</span> }),
+  ];
+  <span class="cm">// _internalId é omitido por ter prefixo '_'</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- 6. PLAIN OBJECTS -->
+<section id="plain-objects">
+  <div class="section-num">06 — Transformando Objetos Planos</div>
+  <h2>Usando @SerializeOptions({ type }) com plain objects</h2>
+  <p>
+    Quando um handler retorna um plain object (ex: diretamente de um ORM sem instanciar a classe),
+    o <code>ClassSerializerInterceptor</code> não consegue inferir qual classe usar. A opção
+    <code>type</code> resolve isso: ela converte o plain object para uma instância da classe especificada
+    antes de serializar.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">type option — handler retorna plain objects mas serializa como UserEntity</span>
+    </div>
+    <pre><code><span class="dec">@UseInterceptors</span>(<span class="tp">ClassSerializerInterceptor</span>)
+<span class="dec">@SerializeOptions</span>({ <span class="prop">type</span>: <span class="tp">UserEntity</span> })
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">findOne</span>(<span class="dec">@Query</span>(<span class="str">'id'</span>, <span class="tp">ParseIntPipe</span>) <span class="prop">id</span>: <span class="kw">number</span>): <span class="tp">UserEntity</span> {
+  <span class="cm">// Retorna plain object (ex: query do banco sem instanciar)</span>
+  <span class="kw">if</span> (<span class="prop">id</span> === <span class="num">1</span>) {
+    <span class="kw">return</span> {
+      <span class="prop">id</span>: <span class="num">1</span>, <span class="prop">firstName</span>: <span class="str">'John'</span>, <span class="prop">lastName</span>: <span class="str">'Doe'</span>,
+      <span class="prop">password</span>: <span class="str">'s3cr3t'</span>  <span class="cm">// será excluído pelo @Exclude() do UserEntity</span>
+    };
+  }
+  <span class="kw">return</span> { <span class="prop">id</span>: <span class="num">2</span>, <span class="prop">firstName</span>: <span class="str">'Jane'</span>, <span class="prop">lastName</span>: <span class="str">'Smith'</span>, <span class="prop">password</span>: <span class="str">'s3cr3t2'</span> };
+  <span class="cm">// O interceptor converte cada plain object para new UserEntity(obj) antes de serializar</span>
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Declarar o tipo de retorno ajuda o TypeScript</strong> a verificar a forma do objeto literal, mas não o <code>instanceToPlain()</code> em si. Para uma <em>allowlist</em> estrita (só o que está em <code>@Expose()</code>), combine <code>type: UserEntity</code> com <code>excludeExtraneousValues: true</code> e adicione <code>@Expose()</code> em cada campo que deve aparecer na resposta.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Combinando type + excludeExtraneousValues para allowlist estrita</span>
+    </div>
+    <pre><code><span class="kw">export class</span> <span class="tp">UserEntity</span> {
+  <span class="dec">@Expose</span>() <span class="prop">id</span>: <span class="kw">number</span>;
+  <span class="dec">@Expose</span>() <span class="prop">firstName</span>: <span class="kw">string</span>;
+  <span class="dec">@Expose</span>() <span class="prop">lastName</span>: <span class="kw">string</span>;
+  <span class="cm">// password, internalToken etc. — SEM @Expose()</span>
+}
+
+<span class="dec">@UseInterceptors</span>(<span class="tp">ClassSerializerInterceptor</span>)
+<span class="dec">@SerializeOptions</span>({ <span class="prop">type</span>: <span class="tp">UserEntity</span>, <span class="prop">excludeExtraneousValues</span>: <span class="bool">true</span> })
+<span class="dec">@Get</span>()
+<span class="fn">findAll</span>() {
+  <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findAll</span>(); <span class="cm">// array de plain objects do banco</span>
+  <span class="cm">// Resposta: [{ id, firstName, lastName }] — só os 3 campos com @Expose()</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- 7. STANDARD SCHEMA -->
+<section id="standard-schema">
+  <div class="section-num">07 — StandardSchemaSerializerInterceptor</div>
+  <h2>Serialização com Zod, Valibot e ArkType</h2>
+  <p>
+    Para projetos que preferem schemas funcionais, o <code>StandardSchemaSerializerInterceptor</code>
+    roda o valor de retorno do handler através de um schema antes de enviar a resposta.
+    O schema atua como uma <em>allowlist</em>: o que não é declarado, não sai.
+  </p>
+
+  <div class="cmp-grid">
+    <div class="cmp-card cmp-cv">
+      <div class="cmp-header">ClassSerializerInterceptor</div>
+      <div class="cmp-body">
+        <p>Baseado em decorators TypeScript em classes. O schema de saída é a própria classe anotada. Requer retornar instâncias ou usar a opção <code>type</code>. Integra com <code>@nestjs/swagger</code>.</p>
+      </div>
+    </div>
+    <div class="cmp-card cmp-zod">
+      <div class="cmp-header">StandardSchemaSerializerInterceptor</div>
+      <div class="cmp-body">
+        <p>Schema funcional (Zod, Valibot, ArkType). O schema define o output de forma declarativa e independente da entidade. Pode fazer transforms no mesmo schema. Nenhuma instância de classe necessária.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">user-response.schema.ts — schema de output com Zod</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="prop">z</span> } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="cm">// Schema simples — allowlist: só id, firstName, lastName saem</span>
+<span class="kw">export const</span> <span class="prop">userResponseSchema</span> = <span class="prop">z</span>.<span class="fn">object</span>({
+  <span class="prop">id</span>: <span class="prop">z</span>.<span class="fn">number</span>(),
+  <span class="prop">firstName</span>: <span class="prop">z</span>.<span class="fn">string</span>(),
+  <span class="prop">lastName</span>: <span class="prop">z</span>.<span class="fn">string</span>(),
+});
+<span class="cm">// z.object() strip por padrão — props extras (como password) são removidas</span>
+
+<span class="kw">export type</span> <span class="tp">UserResponse</span> = <span class="prop">z</span>.<span class="tp">infer</span>&lt;<span class="kw">typeof</span> <span class="prop">userResponseSchema</span>&gt;;</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">users.controller.ts — usando o schema de output</span>
+    </div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">Controller</span>, <span class="tp">Get</span>, <span class="tp">Param</span>, <span class="tp">ParseIntPipe</span>,
+  <span class="tp">SerializeOptions</span>, <span class="tp">StandardSchemaSerializerInterceptor</span>, <span class="tp">UseInterceptors</span>,
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="prop">userResponseSchema</span> } <span class="kw">from</span> <span class="str">'./user-response.schema'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'users'</span>)
+<span class="dec">@UseInterceptors</span>(<span class="tp">StandardSchemaSerializerInterceptor</span>)
+<span class="kw">export class</span> <span class="tp">UsersController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">usersService</span>: <span class="tp">UsersService</span>) {}
+
+  <span class="cm">// Schema no método — sobrescreve o do controller, se houver</span>
+  <span class="dec">@Get</span>(<span class="str">':id'</span>)
+  <span class="dec">@SerializeOptions</span>({ <span class="prop">schema</span>: <span class="prop">userResponseSchema</span> })
+  <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>, <span class="tp">ParseIntPipe</span>) <span class="prop">id</span>: <span class="kw">number</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findOne</span>(<span class="prop">id</span>);
+    <span class="cm">// serviço retorna { id, firstName, lastName, password, ... }
+    // cliente recebe só { id, firstName, lastName }</span>
+  }
+
+  <span class="dec">@Get</span>()
+  <span class="dec">@SerializeOptions</span>({ <span class="prop">schema</span>: <span class="prop">userResponseSchema</span> })
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findAll</span>();
+    <span class="cm">// Para arrays: o schema é aplicado a CADA elemento, não ao array todo</span>
+    <span class="cm">// passe o schema do item, não z.array(schema)</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Schema com transform — equivalente ao @Expose() + @Transform()</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="prop">z</span> } <span class="kw">from</span> <span class="str">'zod'</span>;
+
+<span class="kw">export const</span> <span class="prop">userResponseSchema</span> = <span class="prop">z</span>
+  .<span class="fn">object</span>({
+    <span class="prop">id</span>: <span class="prop">z</span>.<span class="fn">number</span>(),
+    <span class="prop">firstName</span>: <span class="prop">z</span>.<span class="fn">string</span>(),
+    <span class="prop">lastName</span>: <span class="prop">z</span>.<span class="fn">string</span>(),
+    <span class="prop">role</span>: <span class="prop">z</span>.<span class="fn">object</span>({ <span class="prop">id</span>: <span class="prop">z</span>.<span class="fn">number</span>(), <span class="prop">name</span>: <span class="prop">z</span>.<span class="fn">string</span>() }),
+  })
+  .<span class="fn">transform</span>((<span class="prop">user</span>) => ({
+    <span class="prop">id</span>: <span class="prop">user</span>.<span class="prop">id</span>,
+    <span class="prop">fullName</span>: <span class="str">`</span>${<span class="prop">user</span>.<span class="prop">firstName</span>} ${<span class="prop">user</span>.<span class="prop">lastName</span>}<span class="str">`</span>,
+    <span class="prop">role</span>: <span class="prop">user</span>.<span class="prop">role</span>.<span class="prop">name</span>,
+  }));
+
+<span class="cm">/*
+  Input:  { id:1, firstName:'John', lastName:'Doe', role:{id:2, name:'admin'}, password:'x' }
+  Output: { id:1, fullName:'John Doe', role:'admin' }
+*/</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Valibot — mesma ideia, sintaxe diferente</span>
+    </div>
+    <pre><code><span class="kw">import</span> * <span class="kw">as</span> <span class="prop">v</span> <span class="kw">from</span> <span class="str">'valibot'</span>;
+
+<span class="kw">export const</span> <span class="prop">userResponseSchema</span> = <span class="prop">v</span>.<span class="fn">pipe</span>(
+  <span class="prop">v</span>.<span class="fn">object</span>({
+    <span class="prop">id</span>: <span class="prop">v</span>.<span class="fn">number</span>(),
+    <span class="prop">firstName</span>: <span class="prop">v</span>.<span class="fn">string</span>(),
+    <span class="prop">lastName</span>: <span class="prop">v</span>.<span class="fn">string</span>(),
+    <span class="prop">role</span>: <span class="prop">v</span>.<span class="fn">object</span>({ <span class="prop">id</span>: <span class="prop">v</span>.<span class="fn">number</span>(), <span class="prop">name</span>: <span class="prop">v</span>.<span class="fn">string</span>() }),
+  }),
+  <span class="prop">v</span>.<span class="fn">transform</span>((<span class="prop">user</span>) => ({
+    <span class="prop">id</span>: <span class="prop">user</span>.<span class="prop">id</span>,
+    <span class="prop">fullName</span>: <span class="str">`</span>${<span class="prop">user</span>.<span class="prop">firstName</span>} ${<span class="prop">user</span>.<span class="prop">lastName</span>}<span class="str">`</span>,
+    <span class="prop">role</span>: <span class="prop">user</span>.<span class="prop">role</span>.<span class="prop">name</span>,
+  })),
+);</code></pre>
+  </div>
+
+  <p>Ativar globalmente com <code>APP_INTERCEPTOR</code>:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Registro global via módulo (Reflector injetado automaticamente)</span>
+    </div>
+    <pre><code><span class="cm">// AppModule.providers:</span>
+{
+  <span class="prop">provide</span>: <span class="tp">APP_INTERCEPTOR</span>,
+  <span class="prop">useClass</span>: <span class="tp">StandardSchemaSerializerInterceptor</span>,
+}
+
+<span class="cm">// Alternativa manual (Reflector precisa ser passado explicitamente):</span>
+<span class="prop">app</span>.<span class="fn">useGlobalInterceptors</span>(
+  <span class="kw">new</span> <span class="tp">StandardSchemaSerializerInterceptor</span>(<span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">Reflector</span>))
+);</code></pre>
+  </div>
+</section>
+
+<!-- 8. ERROS -->
+<section id="erros">
+  <div class="section-num">08 — Erros de Serialização</div>
+  <h2>O que acontece quando a serialização falha</h2>
+  <p>
+    Se um handler retorna um valor que não corresponde ao schema definido no
+    <code>StandardSchemaSerializerInterceptor</code>, o interceptor lança um erro de serialização.
+    O cliente recebe <code>500 Internal Server Error</code> e o logger registra a mensagem de erro internamente.
+  </p>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Erros de serialização são bugs do servidor, não erros do cliente.</strong> Um erro 500 durante serialização significa que o servidor está retornando dados que não correspondem ao schema de saída definido — isso é um problema no código do servidor. O cliente nunca deve receber 400 por isso. Use testes de integração para garantir que os handlers retornem exatamente o que o schema espera.</p>
+    </div>
+  </div>
+
+  <div class="dec-grid">
+    <div class="dec-card">
+      <div class="dc-name">Handlers sem schema</div>
+      <div class="dc-pkg">StandardSchemaSerializerInterceptor</div>
+      <div class="dc-desc">São ignorados — sem schema definido via <code>@SerializeOptions</code>, o interceptor não faz nada e o valor é enviado como está.</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">null / undefined</div>
+      <div class="dc-pkg">Ambos</div>
+      <div class="dc-desc"><code>null</code> e <code>undefined</code> são enviados sem transformação. O <code>ClassSerializerInterceptor</code> também passa strings e binários sem alterar.</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">Arrays</div>
+      <div class="dc-pkg">StandardSchema</div>
+      <div class="dc-desc">O schema é aplicado a <em>cada elemento</em> do array, não ao array todo. Passe o schema do item, nunca <code>z.array(schema)</code>.</div>
+    </div>
+    <div class="dec-card">
+      <div class="dc-name">StreamableFile</div>
+      <div class="dc-pkg">Ambos</div>
+      <div class="dc-desc">Nenhum dos dois interceptors processa <code>StreamableFile</code> — passa diretamente.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>WebSockets, Microservices e GraphQL subscriptions:</strong> o <code>ClassSerializerInterceptor</code> e o <code>StandardSchemaSerializerInterceptor</code> funcionam normalmente nesses contextos para respostas únicas. Para streams (subscriptions), o valor é enviado como o handler retornou — sem serialização por objeto.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Serialization no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Serialization Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual é a diferença fundamental entre <code>ValidationPipe</code> (validação) e <code>ClassSerializerInterceptor</code> (serialização) no ciclo de vida do request?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Ambos rodam antes do handler — um valida a entrada e o outro formata-a</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>O <code>ValidationPipe</code> roda <strong>antes</strong> do handler (Pipeline) — valida e transforma o <em>input</em> que entra. O <code>ClassSerializerInterceptor</code> roda <strong>depois</strong> do handler (Interceptor pós-execução) — controla o <em>output</em> que sai. Um protege o servidor do cliente; o outro protege o cliente de dados internos do servidor</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Ambos são interceptors — a diferença é só o pacote que usa internamente</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">O <code>ClassSerializerInterceptor</code> é um guard, não um interceptor</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Por que o <code>ClassSerializerInterceptor</code> não funciona quando o handler retorna um plain object (literal)?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Porque plain objects não são serializáveis para JSON</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>O interceptor chama <code>instanceToPlain()</code>, que usa <code>Reflect.getMetadata</code> para ler os decorators <code>@Exclude()</code>/<code>@Expose()</code>. Essa metadata só existe no <em>prototype</em> de uma <strong>instância de classe</strong>. Um plain object <code>{ id: 1, password: 'x' }</code> não tem prototype com essa metadata, então nenhum decorator é aplicado e o objeto é serializado inteiro — incluindo o <code>password</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Porque plain objects não têm construtor e o interceptor precisa instanciar a classe</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">É um bug conhecido — funcionaria se o plain object tivesse exatamente os mesmos campos da classe</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Qual a diferença entre a estratégia <strong>opt-out</strong> (<code>@Exclude</code> seletivo) e a estratégia <strong>opt-in</strong> (<code>excludeExtraneousValues: true</code>)?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">São exatamente equivalentes — a única diferença é sintática</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct><strong>Opt-out:</strong> tudo é exposto por padrão; você usa <code>@Exclude()</code> em cada campo que quer ocultar. Risco: se adicionar um campo novo à entidade (ex: <code>secretKey</code>), ele vaza automaticamente até que alguém lembre de adicionar <code>@Exclude()</code>. <br><strong>Opt-in:</strong> <code>excludeExtraneousValues: true</code> — tudo é oculto por padrão; você usa <code>@Expose()</code> em cada campo que quer revelar. Mais seguro — um campo novo nunca vaza acidentalmente</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">Opt-out é para o <code>ClassSerializerInterceptor</code> e opt-in é para o <code>StandardSchemaSerializerInterceptor</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Opt-in exige o decorator <code>@Exclude()</code> na própria classe (nível de classe, não de propriedade)</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Um handler retorna um array de usuários e usa o <code>StandardSchemaSerializerInterceptor</code>. O schema deve ser definido como <code>z.array(userResponseSchema)</code> ou como <code>userResponseSchema</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0"><code>z.array(userResponseSchema)</code> — para que o schema cubra o array inteiro</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>userResponseSchema</code> (o schema do item, não do array). O <code>StandardSchemaSerializerInterceptor</code> detecta que a resposta é um array e aplica o schema em cada elemento individualmente. Se você passar <code>z.array(schema)</code>, o interceptor tentaria aplicar o schema ao array em si, e o schema de item não seria aplicado a cada elemento corretamente</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Qualquer um funciona — o interceptor é inteligente o suficiente para lidar com os dois formatos</button>
+        <button class="quiz-opt" data-q="q4" data-i="3"><code>z.array()</code> para o método, e o schema do item no <code>@SerializeOptions</code> do controller</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Qual a utilidade do <code>@Transform()</code> e como ele se diferencia do <code>@Expose()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0"><code>@Transform()</code> é para validação de entrada e <code>@Expose()</code> é para serialização de saída</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct><code>@Expose()</code> decide <em>se</em> o campo aparece (e com qual nome). <code>@Transform()</code> decide <em>como</em> o valor do campo aparece — intercepta o valor durante a serialização e permite modificá-lo: extrair <code>role.name</code> de um objeto <code>RoleEntity</code>, mascarar um email, formatar uma data, calcular um valor derivado de outros campos via o objeto pai (<code>obj</code> nos params). Os dois se complementam: você pode usar <code>@Expose()</code> e <code>@Transform()</code> juntos no mesmo campo</button>
+        <button class="quiz-opt" data-q="q5" data-i="2"><code>@Transform()</code> só funciona na validação de entrada (junto com o <code>ValidationPipe</code>)</button>
+        <button class="quiz-opt" data-q="q5" data-i="3"><code>@Expose()</code> e <code>@Transform()</code> são mutuamente exclusivos no mesmo campo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. O <code>StandardSchemaSerializerInterceptor</code> retorna 500 quando a resposta não bate com o schema. Por quê isso é diferente de um erro 400?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Por convenção REST — 400 é para erros de entrada, 500 é para erros de saída</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>400 (Bad Request) indica que o <em>cliente</em> enviou dados inválidos — o erro é do cliente. 500 (Internal Server Error) indica que o <em>servidor</em> produziu uma resposta que não corresponde ao contrato definido — o erro é do servidor. Um mismatch de serialização significa que o servidor está bugado (o handler retorna algo diferente do que o schema espera), não que o cliente fez algo errado. É semanticamente correto: o cliente fez um request válido e o servidor não conseguiu produzir uma resposta válida</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Porque o interceptor não tem acesso aos dados do request para saber o que o cliente enviou</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">É uma limitação técnica — idealmente seria 422 Unprocessable Entity</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Qual a vantagem de usar schemas Zod como allowlist de serialização em vez de decorators <code>@Exclude()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Schemas Zod são mais rápidos em tempo de execução</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>O schema Zod define explicitamente <em>o que sai</em> na resposta. O <code>z.object()</code> strips por padrão — props que não estão no schema são removidas automaticamente. Isso é filosoficamente mais seguro que <code>@Exclude()</code>: com decorators, você <em>declara o que é privado</em> (opt-out) e campos novos podem vazar; com Zod, você <em>declara o que é público</em> (opt-in), e campos novos são ignorados automaticamente. Além disso, o schema Zod pode ser reutilizado para validação de entrada, geração de tipos TypeScript (<code>z.infer</code>) e documentação, centralizando o contrato da API num único lugar</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Decorators <code>@Exclude()</code> são deprecated desde o NestJS v10</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">O <code>ClassSerializerInterceptor</code> foi removido no NestJS v11</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — o ValidationPipe roda antes do handler (na fase de Pipeline), não depois.',
+    'Correto! O ciclo é: Request → Guards → Interceptors (pre) → Pipes → Handler → Interceptors (post) → Response. O ValidationPipe é um Pipe — transforma e valida o input antes de chegar no handler. O ClassSerializerInterceptor é um Interceptor — intercepta o output depois que o handler retorna. É a divisão perfeita de responsabilidades: Pipes cuidam do input, Interceptors de saída cuidam do output.',
+    'Não — o ValidationPipe não é um interceptor. Interceptors rodam antes E depois do handler; Pipes só rodam antes.',
+    'Não — ClassSerializerInterceptor implementa a interface NestInterceptor, não CanActivate (Guard).',
+  ],
+  q2: [
+    'Não — plain objects são perfeitamente serializáveis para JSON (é exatamente o que JSON.stringify faz com eles).',
+    'Correto! É uma questão de metadata. O class-transformer usa Reflect.getMetadata para ler os decorators registrados no prototype da classe. Uma instância de classe herda esse prototype e tem acesso a toda a metadata dos decorators. Um plain object {} não tem essa herança — é um Object genérico sem nenhuma metadata de decorator. Por isso o workaround @SerializeOptions({ type: UserEntity }) existe: ele converte o plain object em instância da classe antes de chamar instanceToPlain(), restaurando o acesso à metadata.',
+    'Não — o problema não é o construtor, mas a ausência de metadata de decorators no prototype do plain object.',
+    'Não — não é um bug. É comportamento intencional: o interceptor não sabe qual classe usar para um plain object sem instrução explícita.',
+  ],
+  q3: [
+    'Não — a diferença é semântica e tem implicações de segurança sérias.',
+    'Correto! A estratégia opt-in é mais defensiva e é a recomendada para APIs que lidam com dados sensíveis. Com opt-out, um desenvolvedor que adiciona password2, secretAnswer, internalNote à entidade pode facilmente esquecer de protegê-los com @Exclude(). Com opt-in, esses campos são ignorados automaticamente até que alguém explicitamente adicione @Expose() — o "caminho seguro" é o default. Para ativar opt-in: @SerializeOptions({ excludeExtraneousValues: true }) + @Expose() em cada campo público.',
+    'Não — ambas as estratégias são para o ClassSerializerInterceptor. O StandardSchemaSerializerInterceptor usa uma abordagem diferente (schema Zod/Valibot que é allowlist por natureza).',
+    'Não — @Exclude() em nível de classe (sem argumento específico) exclui TODOS os campos, e então você usa @Expose() nos que quer mostrar. Isso é diferente de excludeExtraneousValues, que é uma opção de runtime.',
+  ],
+  q4: [
+    'Não — passar z.array(schema) faz o interceptor tratar o array inteiro como um objeto a ser validado pelo schema, não cada elemento.',
+    'Correto! O StandardSchemaSerializerInterceptor tem lógica especial para arrays: quando detecta que a resposta é um array, ele itera sobre os elementos e aplica o schema individualmente a cada um. Passar z.array(userSchema) quebraria essa lógica — o interceptor passaria o array todo para o z.array schema que esperaria validar o array como unidade, não elemento a elemento. A convenção é: schema do item no @SerializeOptions, e o interceptor cuida do array.',
+    'Não — o interceptor não aceita os dois formatos de forma equivalente. Usar z.array(schema) tem comportamento diferente.',
+    'Não — o schema de item vai no @SerializeOptions do método, e o schema do controller (se houver) define o padrão para todos os métodos daquele controller.',
+  ],
+  q5: [
+    'Não — @Transform() também age na serialização de saída, não só na validação de entrada. Mas é do class-transformer, não do class-validator.',
+    'Correto! Pense assim: @Expose() controla a presença ("esse campo aparece na resposta?"), @Transform() controla o valor ("qual o valor que aparece?"). Você pode usar os dois juntos: @Expose() @Transform(({ value }) => value.toUpperCase()) mostra o campo com o valor transformado. Os parâmetros do @Transform são um objeto TransformFnParams com value (o valor do campo), obj (o objeto pai inteiro), key (o nome da propriedade) e options (opções da transformação) — isso permite cálculos complexos baseados em múltiplos campos.',
+    'Não — @Transform() age tanto na serialização (instanceToPlain) quanto na desserialização (plainToInstance), dependendo do contexto. No ClassSerializerInterceptor, age na serialização.',
+    'Não — @Expose() e @Transform() são complementares e frequentemente usados juntos no mesmo campo.',
+  ],
+  q6: [
+    'Não — a convenção REST vai além de entrada/saída; reflete quem é responsável pelo erro.',
+    'Correto! Semântica HTTP correta: 4xx é "o cliente fez algo errado", 5xx é "o servidor tem um problema". Quando o schema de serialização não casa com a resposta, o cliente não tem culpa — ele fez um request válido. O problema é que o servidor está retornando dados internos em formato inesperado, o que é um bug de desenvolvimento. Usar 500 é a resposta certa porque (1) evita que o cliente tente "corrigir" sua requisição (impossível nesse caso), (2) alerta que o servidor tem um bug e (3) os logs do servidor capturarão o erro com detalhes para debugging.',
+    'Não — o interceptor tem acesso a todo o contexto do request via o ExecutionContext.',
+    'Não — 500 é semanticamente correto nesse caso, como explicado acima.',
+  ],
+  q7: [
+    'Não — performance não é a principal vantagem. A segurança e a centralização do contrato são.',
+    'Correto! Essa é a vantagem filosoficamente mais importante do StandardSchemaSerializerInterceptor. Com class-transformer (opt-out), você pensa "o que eu preciso esconder?". Com Zod (opt-in), você pensa "o que eu quero expor?". Essa inversão de mindset produz código mais seguro por padrão. Além disso, z.infer<typeof schema> gera o tipo TypeScript automaticamente, elimina duplicação de código (mesma definição serve para validação e serialização), e schemas Zod são composíveis (.pick, .omit, .partial, .extend).',
+    'Não — @Exclude() e o ClassSerializerInterceptor continuam disponíveis e são perfectamente válidos.',
+    'Não — o ClassSerializerInterceptor continua presente e mantido no NestJS.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

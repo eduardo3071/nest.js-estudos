@@ -1,0 +1,1267 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Custom Decorators</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap">
+
+<style>
+/* ── tokens ─────────────────────────────────────────────────
+   layout: single-column, max-width 860px, sticky nav strip
+   color:  dark-first, rose accent on near-black surface
+   type:   Inter (body) + JetBrains Mono (code)
+──────────────────────────────────────────────────────────── */
+:root {
+  --bg: #0d0f14;
+  --surface: #161920;
+  --surface2: #1e2230;
+  --border: #252a38;
+  --fg: #e2e6f0;
+  --muted: #7a82a0;
+  --accent: #fb7185;       /* rose-400 */
+  --accent-dim: #1f0d12;
+  --accent-border: #5a1526;
+  --green: #34d399;
+  --green-dim: #061a10;
+  --green-border: #0f4a2a;
+  --blue: #60a5fa;
+  --blue-dim: #07142a;
+  --blue-border: #0f3060;
+  --yellow: #fbbf24;
+  --yellow-dim: #1a1200;
+  --yellow-border: #4a3000;
+  --purple: #a78bfa;
+  --purple-dim: #120d2a;
+  --purple-border: #2e1f60;
+  --code-bg: #0a0c12;
+  --kw: #c084fc;
+  --fn: #60a5fa;
+  --str: #86efac;
+  --cm: #4b5563;
+  --ty: #fcd34d;
+  --num: #fb923c;
+  --dec: #fb7185;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f8f9fc;
+    --surface: #ffffff;
+    --surface2: #f0f2f8;
+    --border: #dde1ed;
+    --fg: #1a1e2e;
+    --muted: #5a6280;
+    --accent: #e11d48;
+    --accent-dim: #fff0f3;
+    --accent-border: #fecdd3;
+    --green: #059669;
+    --green-dim: #ecfdf5;
+    --green-border: #a7f3d0;
+    --blue: #2563eb;
+    --blue-dim: #eff6ff;
+    --blue-border: #bfdbfe;
+    --yellow: #d97706;
+    --yellow-dim: #fffbeb;
+    --yellow-border: #fde68a;
+    --purple: #7c3aed;
+    --purple-dim: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --code-bg: #1e2230;
+    --kw: #a855f7;
+    --fn: #2563eb;
+    --str: #16a34a;
+    --cm: #9ca3af;
+    --ty: #d97706;
+    --num: #ea580c;
+    --dec: #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f8f9fc;
+  --surface: #ffffff;
+  --surface2: #f0f2f8;
+  --border: #dde1ed;
+  --fg: #1a1e2e;
+  --muted: #5a6280;
+  --accent: #e11d48;
+  --accent-dim: #fff0f3;
+  --accent-border: #fecdd3;
+  --green: #059669;
+  --green-dim: #ecfdf5;
+  --green-border: #a7f3d0;
+  --blue: #2563eb;
+  --blue-dim: #eff6ff;
+  --blue-border: #bfdbfe;
+  --yellow: #d97706;
+  --yellow-dim: #fffbeb;
+  --yellow-border: #fde68a;
+  --purple: #7c3aed;
+  --purple-dim: #f5f3ff;
+  --purple-border: #ddd6fe;
+  --code-bg: #1e2230;
+  --kw: #a855f7;
+  --fn: #2563eb;
+  --str: #16a34a;
+  --cm: #9ca3af;
+  --ty: #d97706;
+  --num: #ea580c;
+  --dec: #e11d48;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+  padding-inline: 20px;
+  padding-block: 0;
+}
+
+/* ── header ─────────────────────────────────────── */
+.page-header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 48px 0 40px;
+  text-align: center;
+  position: relative;
+}
+.page-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 50%; transform: translateX(-50%);
+  width: 80px; height: 2px;
+  background: var(--accent);
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.page-header h1 {
+  font-size: clamp(26px, 5vw, 40px);
+  font-weight: 800;
+  color: var(--fg);
+  line-height: 1.15;
+  text-wrap: balance;
+  margin-bottom: 12px;
+}
+.page-header h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.page-header p {
+  color: var(--muted);
+  max-width: 580px;
+  margin: 0 auto;
+  font-size: 15px;
+}
+
+/* ── nav ─────────────────────────────────────── */
+.toc {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.toc::-webkit-scrollbar { display: none; }
+.toc-inner {
+  display: flex;
+  gap: 0;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0;
+}
+.toc-inner a {
+  flex-shrink: 0;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 10px 14px;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  white-space: nowrap;
+}
+.toc-inner a:hover { color: var(--fg); border-color: var(--border); }
+.toc-inner a.active { color: var(--accent); border-color: var(--accent); }
+
+/* ── layout ─────────────────────────────────────── */
+.content {
+  max-width: 860px;
+  margin: 0 auto;
+  padding-block: 60px 100px;
+}
+
+section {
+  scroll-margin-top: 50px;
+  margin-bottom: 72px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.section-num {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 12px; font-weight: 800;
+  display: grid; place-items: center;
+  flex-shrink: 0;
+}
+.section-head h2 {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+p { color: var(--fg); margin-bottom: 14px; }
+p:last-child { margin-bottom: 0; }
+strong { color: var(--fg); font-weight: 600; }
+
+/* ── callouts ─────────────────────────────────────── */
+.callout {
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin: 20px 0;
+  border-left: 3px solid;
+  font-size: 14px;
+}
+.callout-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.callout.accent {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.callout.accent .callout-label { color: var(--accent); }
+.callout.green {
+  background: var(--green-dim);
+  border-color: var(--green);
+}
+.callout.green .callout-label { color: var(--green); }
+.callout.blue {
+  background: var(--blue-dim);
+  border-color: var(--blue);
+}
+.callout.blue .callout-label { color: var(--blue); }
+.callout.yellow {
+  background: var(--yellow-dim);
+  border-color: var(--yellow);
+}
+.callout.yellow .callout-label { color: var(--yellow); }
+.callout.purple {
+  background: var(--purple-dim);
+  border-color: var(--purple);
+}
+.callout.purple .callout-label { color: var(--purple); }
+
+/* ── code blocks ─────────────────────────────────────── */
+.code-block {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 18px 0;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.code-filename {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.code-lang {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  background: var(--accent-dim);
+  color: var(--accent);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.code-block pre {
+  padding: 18px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.code-block code { background: none; padding: 0; }
+.kw  { color: var(--kw); }
+.fn  { color: var(--fn); }
+.str { color: var(--str); }
+.cm  { color: var(--cm); font-style: italic; }
+.ty  { color: var(--ty); }
+.num { color: var(--num); }
+.dc  { color: var(--dec); }
+
+/* ── compare grid ─────────────────────────────────────── */
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+@media (max-width: 620px) { .compare { grid-template-columns: 1fr; } }
+.compare-col { overflow: hidden; border-radius: 10px; border: 1px solid var(--border); }
+.compare-head {
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.compare-head.bad  { background: #150505; color: #f87171; }
+.compare-head.good { background: #040f09; color: var(--green); }
+.compare-col pre {
+  background: var(--code-bg);
+  padding: 14px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  min-width: 0;
+}
+
+/* ── flow diagram ─────────────────────────────────────── */
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.flow-row:last-child { border-bottom: none; }
+.flow-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.fb-mw   { background: #1a1000; color: #fb923c; }
+.fb-guard{ background: #051018; color: #38bdf8; }
+.fb-int  { background: var(--purple-dim); color: var(--purple); }
+.fb-pipe { background: #0a1500; color: #a3e635; }
+.fb-dec  { background: var(--accent-dim); color: var(--accent); font-weight: 800; border: 1px solid var(--accent-border); }
+.fb-hand { background: var(--green-dim); color: var(--green); }
+.flow-desc { color: var(--muted); }
+.flow-desc strong { color: var(--fg); }
+
+/* ── table ─────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; margin: 18px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { background: var(--surface2); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 9px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--surface); }
+.mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--dec); }
+.mono2 { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+
+/* ── composition visual ─────────────────────────────────────── */
+.comp-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  margin: 18px 0;
+}
+.comp-before {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.comp-before .dc { color: var(--dec); }
+.comp-arrow {
+  text-align: center;
+  font-size: 20px;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.comp-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.comp-after {
+  background: var(--green-dim);
+  border: 1px solid var(--green-border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  text-align: center;
+}
+.comp-after .fn-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+.comp-after p { font-size: 12px; color: var(--muted); margin: 0; }
+
+/* ── quiz ─────────────────────────────────────── */
+.quiz-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  margin-top: 0;
+}
+.quiz-wrap h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.quiz-wrap > p { color: var(--muted); margin-bottom: 28px; font-size: 14px; }
+.quiz-q { margin-bottom: 30px; }
+.quiz-q > p { font-weight: 600; color: var(--fg); margin-bottom: 12px; font-size: 14.5px; line-height: 1.5; }
+.opts { display: flex; flex-direction: column; gap: 7px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 14px;
+  cursor: pointer;
+  font-size: 13.5px; color: var(--fg);
+  text-align: left; width: 100%;
+  transition: border-color .12s;
+  line-height: 1.5;
+}
+.opt:hover:not(.locked) { border-color: var(--accent); }
+.opt.correct { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+.opt.wrong   { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.opt.locked  { cursor: default; }
+.opt-letter {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 700;
+  opacity: .6;
+}
+.fb {
+  font-size: 13px; line-height: 1.6;
+  border-radius: 7px;
+  padding: 11px 14px;
+  margin-top: 8px;
+  display: none;
+}
+.fb.show { display: block; }
+.fb.ok  { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
+.fb.err { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+.score-card {
+  display: none;
+  text-align: center;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px;
+  margin-top: 20px;
+}
+.score-card h3 { font-size: 22px; margin-bottom: 6px; }
+.score-card p  { color: var(--muted); }
+
+hr { border: none; border-top: 1px solid var(--border); margin: 52px 0; }
+</style>
+
+<div class="page-header">
+  <div class="eyebrow">NestJS · Aula 8 — Fechando o Overview</div>
+  <h1>Custom Decorators</h1>
+  <p>Crie <code style="color:var(--accent);font-family:'JetBrains Mono',monospace">@CurrentUser()</code>, componha Guards com Swagger em <code style="color:var(--accent);font-family:'JetBrains Mono',monospace">@Auth()</code> e transforme qualquer extração de request em uma linha declarativa.</p>
+</div>
+
+<nav class="toc">
+  <div class="toc-inner">
+    <a href="#s1">O Problema</a>
+    <a href="#s2">Param Nativos</a>
+    <a href="#s3">createParamDecorator</a>
+    <a href="#s4">@CurrentUser()</a>
+    <a href="#s5">Passando data</a>
+    <a href="#s6">Pipes no Decorator</a>
+    <a href="#s7">applyDecorators</a>
+    <a href="#s8">@Auth() Composto</a>
+    <a href="#s9">@Public()</a>
+    <a href="#s10">Casos Reais</a>
+    <a href="#s11">Ciclo de Vida</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<div class="content">
+
+<!-- S1 -->
+<section id="s1">
+  <div class="section-head">
+    <div class="section-num">1</div>
+    <h2>O Problema — Por que criar decorators?</h2>
+  </div>
+
+  <p>Você já usa decorators em todo o NestJS: <code style="color:var(--dec)">@Controller()</code>, <code style="color:var(--dec)">@Get()</code>, <code style="color:var(--dec)">@Body()</code>. Mas há um padrão que aparece em quase todo projeto real: extrair dados do request manualmente em cada handler.</p>
+
+  <div class="compare">
+    <div class="compare-col">
+      <div class="compare-head bad">❌ Sem decorator customizado</div>
+      <pre><code><span class="dc">@Get</span>(<span class="str">'profile'</span>)
+getProfile(<span class="dc">@Req</span>() req) {
+  <span class="cm">// repete em todo handler</span>
+  <span class="kw">const</span> user = req.user;
+  <span class="kw">return</span> user;
+}
+
+<span class="dc">@Get</span>(<span class="str">'orders'</span>)
+getOrders(<span class="dc">@Req</span>() req) {
+  <span class="cm">// de novo...</span>
+  <span class="kw">const</span> user = req.user;
+  <span class="kw">return</span> this.svc.findBy(user.id);
+}</code></pre>
+    </div>
+    <div class="compare-col">
+      <div class="compare-head good">✅ Com @CurrentUser()</div>
+      <pre><code><span class="dc">@Get</span>(<span class="str">'profile'</span>)
+getProfile(
+  <span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>
+) {
+  <span class="kw">return</span> user; <span class="cm">// limpo!</span>
+}
+
+<span class="dc">@Get</span>(<span class="str">'orders'</span>)
+getOrders(
+  <span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>
+) {
+  <span class="kw">return</span> this.svc.findBy(user.id);
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="callout accent">
+    <div class="callout-label">🎯 O que decorators customizados resolvem</div>
+    <p>A doc oficial diz que eles tornam o código <strong>mais legível e transparente</strong>. Em vez de extrair manualmente, você declara a intenção: <code style="color:var(--dec)">@CurrentUser()</code> documenta que esse parâmetro é o usuário autenticado — sem ler implementação.</p>
+  </div>
+</section>
+
+<!-- S2 -->
+<section id="s2">
+  <div class="section-head">
+    <div class="section-num">2</div>
+    <h2>Param Decorators Nativos — A base</h2>
+  </div>
+
+  <p>O NestJS já vem com uma coleção de param decorators. Decorators customizados funcionam exatamente da mesma forma que eles — o Nest não distingue a origem.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>Decorator</th><th>Equivalente Express</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="mono">@Request(), @Req()</span></td><td><span class="mono2">req</span></td></tr>
+        <tr><td><span class="mono">@Response(), @Res()</span></td><td><span class="mono2">res</span></td></tr>
+        <tr><td><span class="mono">@Param(param?: string)</span></td><td><span class="mono2">req.params / req.params[param]</span></td></tr>
+        <tr><td><span class="mono">@Body(param?: string)</span></td><td><span class="mono2">req.body / req.body[param]</span></td></tr>
+        <tr><td><span class="mono">@Query(param?: string)</span></td><td><span class="mono2">req.query / req.query[param]</span></td></tr>
+        <tr><td><span class="mono">@Headers(param?: string)</span></td><td><span class="mono2">req.headers / req.headers[param]</span></td></tr>
+        <tr><td><span class="mono">@Ip()</span></td><td><span class="mono2">req.ip</span></td></tr>
+        <tr><td><span class="mono">@Session()</span></td><td><span class="mono2">req.session</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout blue">
+    <div class="callout-label">💡 Pipes funcionam em todos</div>
+    <p>O Nest trata decorators customizados <strong>exatamente como</strong> <code>@Body()</code> e <code>@Param()</code> — pipes podem ser aplicados normalmente. Isso é o que os torna tão poderosos.</p>
+  </div>
+</section>
+
+<!-- S3 -->
+<section id="s3">
+  <div class="section-head">
+    <div class="section-num">3</div>
+    <h2>createParamDecorator — A função criadora</h2>
+  </div>
+
+  <p>Todos os param decorators customizados são criados com <code style="color:var(--dec)">createParamDecorator()</code>. Ela recebe uma função com dois argumentos e retorna um decorator pronto para usar.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">anatomia-completa.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { createParamDecorator, ExecutionContext } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// createParamDecorator&lt;T&gt; é genérico:</span>
+<span class="cm">// T = tipo do argumento "data" (o que você passa ao usar o decorator)</span>
+<span class="kw">export const</span> MeuDecorator = <span class="fn">createParamDecorator</span>(
+  (
+    data: <span class="kw">unknown</span>,          <span class="cm">// ← o que você passa: @MeuDecorator('algo') → data = 'algo'</span>
+    ctx: <span class="ty">ExecutionContext</span>,  <span class="cm">// ← mesmo ctx de Guards e Interceptors!</span>
+  ) =&gt; {
+    <span class="cm">// Aqui você extrai o que quer do request</span>
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+
+    <span class="cm">// O que você RETORNAR é o valor que o handler recebe no parâmetro</span>
+    <span class="kw">return</span> request.qualquerCoisa;
+  },
+);</code></pre>
+  </div>
+
+  <div class="callout yellow">
+    <div class="callout-label">🎭 Analogia</div>
+    <p>Pense em <code>createParamDecorator</code> como uma fábrica de etiquetas de produto. Você define <em>o que</em> extrair do request, e o Nest cola essa etiqueta nos parâmetros dos handlers. Quando a requisição chega, o Nest lê a etiqueta, executa sua função de extração, e injeta o resultado no parâmetro.</p>
+  </div>
+</section>
+
+<!-- S4 -->
+<section id="s4">
+  <div class="section-head">
+    <div class="section-num">4</div>
+    <h2>@CurrentUser() — O decorator mais comum</h2>
+  </div>
+
+  <p>O caso de uso mais universal: extrair o usuário autenticado que o AuthGuard/JwtGuard colocou em <code>req.user</code>, sem repetir isso em cada handler.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">user.decorator.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { createParamDecorator, ExecutionContext } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="kw">export const</span> CurrentUser = <span class="fn">createParamDecorator</span>(
+  (data: <span class="kw">unknown</span>, ctx: <span class="ty">ExecutionContext</span>) =&gt; {
+    <span class="cm">// Obtém o objeto request do Express/Fastify</span>
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+
+    <span class="cm">// request.user foi colocado aqui pelo AuthGuard / JwtStrategy</span>
+    <span class="kw">return</span> request.user;
+  },
+);</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts — usando @CurrentUser()</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { CurrentUser } <span class="kw">from</span> <span class="str">'./decorators/user.decorator'</span>;
+
+<span class="dc">@Controller</span>(<span class="str">'cats'</span>)
+<span class="dc">@UseGuards</span>(<span class="ty">AuthGuard</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dc">@Get</span>(<span class="str">'profile'</span>)
+  getProfile(<span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>) {
+    <span class="kw">return</span> user; <span class="cm">// objeto user inteiro</span>
+  }
+
+  <span class="dc">@Post</span>()
+  create(
+    <span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>,
+    <span class="dc">@Body</span>() dto: <span class="ty">CreateCatDto</span>,
+  ) {
+    <span class="cm">// user.id disponível diretamente — sem req.user manual</span>
+    <span class="kw">return</span> this.catsService.<span class="fn">create</span>({ ...dto, ownerId: user.id });
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- S5 -->
+<section id="s5">
+  <div class="section-head">
+    <div class="section-num">5</div>
+    <h2>Passando data — @CurrentUser('firstName')</h2>
+  </div>
+
+  <p>O argumento <code>data</code> é o que você passa ao usar o decorator. Isso permite um único decorator retornar partes diferentes do mesmo objeto, dependendo da chamada.</p>
+
+  <p>Suponha que o AuthGuard colocou este objeto em <code>req.user</code>:</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">payload decodificado do JWT</span>
+      <span class="code-lang">JSON</span>
+    </div>
+    <pre><code>{
+  <span class="str">"id"</span>: <span class="num">101</span>,
+  <span class="str">"firstName"</span>: <span class="str">"Alan"</span>,
+  <span class="str">"lastName"</span>: <span class="str">"Turing"</span>,
+  <span class="str">"email"</span>: <span class="str">"alan@email.com"</span>,
+  <span class="str">"roles"</span>: [<span class="str">"admin"</span>]
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">user.decorator.ts — versão com data</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">export const</span> CurrentUser = <span class="fn">createParamDecorator</span>(
+  (data: <span class="ty">string</span>, ctx: <span class="ty">ExecutionContext</span>) =&gt; {
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> user = request.user;
+
+    <span class="cm">// data = a chave passada ao usar: @CurrentUser('email') → data = 'email'</span>
+    <span class="cm">// data = undefined → @CurrentUser() sem argumento → retorna objeto inteiro</span>
+    <span class="cm">// optional chaining (?.) protege se user for undefined (não autenticado)</span>
+    <span class="kw">return</span> data ? user?.[data] : user;
+  },
+);</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">usando o mesmo decorator de quatro formas</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// Forma 1: objeto user inteiro</span>
+<span class="dc">@Get</span>(<span class="str">'profile'</span>)
+getProfile(<span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>) {
+  <span class="kw">return</span> user; <span class="cm">// { id: 101, firstName: 'Alan', ... }</span>
+}
+
+<span class="cm">// Forma 2: só o firstName</span>
+<span class="dc">@Get</span>(<span class="str">'greet'</span>)
+greet(<span class="dc">@CurrentUser</span>(<span class="str">'firstName'</span>) name: <span class="ty">string</span>) {
+  <span class="kw">return</span> <span class="str">`Olá, <span class="kw">${</span>name<span class="kw">}</span>!`</span>; <span class="cm">// "Olá, Alan!"</span>
+}
+
+<span class="cm">// Forma 3: só o email</span>
+<span class="dc">@Post</span>(<span class="str">'send'</span>)
+send(<span class="dc">@CurrentUser</span>(<span class="str">'email'</span>) email: <span class="ty">string</span>) {
+  <span class="kw">return</span> this.mailer.<span class="fn">send</span>(email);
+}
+
+<span class="cm">// Forma 4: as roles para checar autorização manualmente</span>
+<span class="dc">@Get</span>(<span class="str">'admin-check'</span>)
+check(<span class="dc">@CurrentUser</span>(<span class="str">'roles'</span>) roles: <span class="ty">string</span>[]) {
+  <span class="kw">return</span> roles.<span class="fn">includes</span>(<span class="str">'admin'</span>);
+}</code></pre>
+  </div>
+
+  <div class="callout green">
+    <div class="callout-label">💡 Tipagem com createParamDecorator&lt;T&gt;</div>
+    <p>Para forçar o tipo do argumento <code>data</code>: <code style="color:var(--dec)">createParamDecorator&lt;string&gt;((data, ctx) =&gt; ...)</code>. O TypeScript vai avisar se você passar algo diferente de string ao usar o decorator.</p>
+  </div>
+</section>
+
+<!-- S6 -->
+<section id="s6">
+  <div class="section-head">
+    <div class="section-num">6</div>
+    <h2>Trabalhando com Pipes</h2>
+  </div>
+
+  <p>O Nest trata custom decorators <strong>exatamente como</strong> <code>@Body()</code> e <code>@Param()</code>. Isso significa que pipes funcionam normalmente neles.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">aplicando ValidationPipe e outros pipes</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ValidationPipe no decorator customizado</span>
+<span class="cm">// validateCustomDecorators: true é OBRIGATÓRIO — por padrão, ignora custom decorators</span>
+<span class="dc">@Get</span>()
+<span class="kw">async</span> findOne(
+  <span class="dc">@CurrentUser</span>(<span class="kw">new</span> <span class="ty">ValidationPipe</span>({ validateCustomDecorators: <span class="kw">true</span> }))
+  user: <span class="ty">UserEntity</span>,
+) {
+  console.<span class="fn">log</span>(user);
+}
+
+<span class="cm">// ParseIntPipe em decorator que extrai do header</span>
+<span class="dc">@Get</span>(<span class="str">'tenant'</span>)
+getByTenant(
+  <span class="dc">@TenantId</span>(<span class="ty">ParseIntPipe</span>) tenantId: <span class="ty">number</span>,
+  <span class="cm">// TenantId extrai x-tenant-id do header; ParseIntPipe converte string → number</span>
+) {
+  <span class="kw">return</span> this.svc.<span class="fn">findByTenant</span>(tenantId);
+}
+
+<span class="cm">// Schema Zod inline (Standard Schema — NestJS &gt;= 10.3)</span>
+<span class="dc">@Get</span>(<span class="str">'send'</span>)
+<span class="kw">async</span> send(
+  <span class="dc">@CurrentUser</span>(<span class="str">'email'</span>, { schema: z.<span class="fn">email</span>() }) email: <span class="ty">string</span>,
+  <span class="cm">// Se req.user.email não for email válido → 400 Bad Request automático</span>
+) {
+  <span class="kw">return</span> this.mailer.<span class="fn">send</span>(email);
+}</code></pre>
+  </div>
+
+  <div class="callout accent">
+    <div class="callout-label">⚠️ validateCustomDecorators: true é obrigatório</div>
+    <p>Por padrão o <code>ValidationPipe</code> <strong>não valida</strong> parâmetros de decorators customizados — ele só valida os built-in. Para ativar, passe <code>validateCustomDecorators: true</code> explicitamente nas opções do pipe.</p>
+  </div>
+</section>
+
+<!-- S7 -->
+<section id="s7">
+  <div class="section-head">
+    <div class="section-num">7</div>
+    <h2>applyDecorators() — Composição</h2>
+  </div>
+
+  <p>O helper <code style="color:var(--dec)">applyDecorators()</code> combina múltiplos decorators em um único decorator customizado. É a ferramenta para empacotar lógica relacionada que se repete em várias rotas.</p>
+
+  <div class="callout yellow">
+    <div class="callout-label">🎯 O problema que resolve</div>
+    <p>Toda rota de admin precisa de SetMetadata + UseGuards + documentação Swagger. Sem composição, você repete 4 linhas em cada rota. Com <code>applyDecorators()</code>, você escreve <code>@Auth('admin')</code> — uma linha.</p>
+  </div>
+
+  <div class="comp-box">
+    <div class="comp-label">Antes — 4 decorators separados por rota</div>
+    <div class="comp-before">
+      <span class="dc">@SetMetadata</span>(<span class="str">'roles'</span>, [<span class="str">'admin'</span>])<br>
+      <span class="dc">@UseGuards</span>(<span class="ty">AuthGuard</span>, <span class="ty">RolesGuard</span>)<br>
+      <span class="dc">@ApiBearerAuth</span>()<br>
+      <span class="dc">@ApiUnauthorizedResponse</span>({ description: <span class="str">'Unauthorized'</span> })
+    </div>
+    <div class="comp-arrow">↓ applyDecorators() ↓</div>
+    <div class="comp-after">
+      <div class="fn-name">@Auth('admin')</div>
+      <p>Uma linha. Todos os 4 comportamentos. Consistente em qualquer rota.</p>
+    </div>
+  </div>
+</section>
+
+<!-- S8 -->
+<section id="s8">
+  <div class="section-head">
+    <div class="section-num">8</div>
+    <h2>@Auth() — O decorator composto de produção</h2>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">auth.decorator.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { applyDecorators, SetMetadata, UseGuards } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { ApiBearerAuth, ApiUnauthorizedResponse } <span class="kw">from</span> <span class="str">'@nestjs/swagger'</span>;
+
+<span class="kw">export type</span> <span class="ty">Role</span> = <span class="str">'admin'</span> | <span class="str">'moderator'</span> | <span class="str">'user'</span>;
+
+<span class="cm">// Função que retorna applyDecorators com todos os decorators relacionados</span>
+<span class="kw">export function</span> <span class="fn">Auth</span>(...roles: <span class="ty">Role</span>[]) {
+  <span class="kw">return</span> <span class="fn">applyDecorators</span>(
+    <span class="fn">SetMetadata</span>(<span class="str">'roles'</span>, roles),         <span class="cm">// ← 1. armazena metadado que RolesGuard lê</span>
+    <span class="fn">UseGuards</span>(<span class="ty">AuthGuard</span>, <span class="ty">RolesGuard</span>),   <span class="cm">// ← 2. aplica os dois guards</span>
+    <span class="fn">ApiBearerAuth</span>(),                      <span class="cm">// ← 3. documenta no Swagger</span>
+    <span class="fn">ApiUnauthorizedResponse</span>({             <span class="cm">// ← 4. documenta resposta de erro</span>
+      description: <span class="str">'Unauthorized'</span>,
+    }),
+  );
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts — usando @Auth()</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="dc">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dc">@Get</span>()
+  <span class="dc">@Auth</span>(<span class="str">'user'</span>, <span class="str">'admin'</span>)  <span class="cm">// qualquer usuário autenticado</span>
+  findAll() {}
+
+  <span class="dc">@Post</span>()
+  <span class="dc">@Auth</span>(<span class="str">'admin'</span>)          <span class="cm">// só admin pode criar</span>
+  create(
+    <span class="dc">@Body</span>() dto: <span class="ty">CreateCatDto</span>,
+    <span class="dc">@CurrentUser</span>() user: <span class="ty">UserEntity</span>,
+  ) {
+    <span class="kw">return</span> this.catsService.<span class="fn">create</span>(dto);
+  }
+
+  <span class="dc">@Delete</span>(<span class="str">':id'</span>)
+  <span class="dc">@Auth</span>(<span class="str">'admin'</span>, <span class="str">'moderator'</span>)  <span class="cm">// admin OU moderator</span>
+  remove(<span class="dc">@Param</span>(<span class="str">'id'</span>, <span class="ty">ParseIntPipe</span>) id: <span class="ty">number</span>) {
+    <span class="kw">return</span> this.catsService.<span class="fn">remove</span>(id);
+  }
+}
+<span class="cm">// Cada @Auth() silenciosamente aplica: SetMetadata + UseGuards + Swagger</span></code></pre>
+  </div>
+
+  <div class="callout accent">
+    <div class="callout-label">⚠️ @ApiHideProperty() não é composível</div>
+    <p>A doc alerta: <code>@ApiHideProperty()</code> do <code>@nestjs/swagger</code> <strong>não funciona</strong> dentro de <code>applyDecorators()</code>. Aplique-o separadamente, fora de qualquer composição.</p>
+  </div>
+</section>
+
+<!-- S9 -->
+<section id="s9">
+  <div class="section-head">
+    <div class="section-num">9</div>
+    <h2>@Public() — Rotas abertas com guard global</h2>
+  </div>
+
+  <p>Um padrão ultra-comum: AuthGuard global que protege <em>tudo</em>, com um decorator <code>@Public()</code> para marcar as exceções (login, health check, docs públicas).</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">public.decorator.ts + auth.guard.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// 1. Decorator que grava metadado 'isPublic' = true</span>
+<span class="kw">export const</span> Public = () =&gt; <span class="fn">SetMetadata</span>(<span class="str">'isPublic'</span>, <span class="kw">true</span>);
+
+<span class="cm">// 2. AuthGuard global lê o metadado antes de validar o token</span>
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AuthGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> reflector: <span class="ty">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(ctx: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+    <span class="cm">// Verifica se o handler tem @Public()</span>
+    <span class="kw">const</span> isPublic = this.reflector.<span class="fn">get</span>(<span class="str">'isPublic'</span>, ctx.<span class="fn">getHandler</span>());
+    <span class="kw">if</span> (isPublic) <span class="kw">return true</span>; <span class="cm">// ← rota pública, passa direto</span>
+
+    <span class="kw">return</span> this.<span class="fn">validateJwt</span>(ctx); <span class="cm">// ← valida o token JWT</span>
+  }
+}
+
+<span class="cm">// 3. Guard registrado globalmente no AppModule</span>
+{ provide: <span class="ty">APP_GUARD</span>, useClass: <span class="ty">AuthGuard</span> }
+
+<span class="cm">// 4. Uso no controller — sem guard, sem boilerplate</span>
+<span class="dc">@Public</span>()
+<span class="dc">@Get</span>(<span class="str">'health'</span>)
+healthCheck() { <span class="kw">return</span> { status: <span class="str">'ok'</span> }; }
+
+<span class="dc">@Public</span>()
+<span class="dc">@Post</span>(<span class="str">'auth/login'</span>)
+login(<span class="dc">@Body</span>() dto: <span class="ty">LoginDto</span>) { <span class="kw">return</span> this.auth.<span class="fn">login</span>(dto); }
+
+<span class="dc">@Get</span>(<span class="str">'cats'</span>)                     <span class="cm">// ← sem @Public() → protegida pelo guard global</span>
+findAll() { ... }</code></pre>
+  </div>
+</section>
+
+<!-- S10 -->
+<section id="s10">
+  <div class="section-head">
+    <div class="section-num">10</div>
+    <h2>Casos Reais — Outros decorators de produção</h2>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">decorators comuns em projetos reais</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ── @Tenant() — Multi-tenancy ──────────────────────────────────</span>
+<span class="kw">export const</span> Tenant = <span class="fn">createParamDecorator</span>(
+  (data: <span class="kw">unknown</span>, ctx: <span class="ty">ExecutionContext</span>) =&gt; {
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="cm">// Extrai tenant do header ou do claim do JWT</span>
+    <span class="kw">return</span> request.headers[<span class="str">'x-tenant-id'</span>] ?? request.user?.tenantId;
+  },
+);
+<span class="cm">// Uso: findAll(@Tenant() tenantId: string)</span>
+
+<span class="cm">// ── @Language() — Internacionalização (i18n) ───────────────────</span>
+<span class="kw">export const</span> Language = <span class="fn">createParamDecorator</span>(
+  (data: <span class="kw">unknown</span>, ctx: <span class="ty">ExecutionContext</span>) =&gt; {
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">return</span> request.headers[<span class="str">'accept-language'</span>]?.<span class="fn">split</span>(<span class="str">','</span>)[<span class="num">0</span>] ?? <span class="str">'pt-BR'</span>;
+  },
+);
+<span class="cm">// Uso: getMessage(@Language() lang: string)</span>
+
+<span class="cm">// ── @RequestId() — Rastreabilidade e observabilidade ──────────</span>
+<span class="kw">export const</span> RequestId = <span class="fn">createParamDecorator</span>(
+  (data: <span class="kw">unknown</span>, ctx: <span class="ty">ExecutionContext</span>) =&gt; {
+    <span class="kw">const</span> request = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">return</span> request.headers[<span class="str">'x-request-id'</span>] ?? request.id;
+  },
+);
+<span class="cm">// Uso: process(@RequestId() requestId: string)</span>
+
+<span class="cm">// ── @ApiRoute() — Composição decorator+Swagger ─────────────────</span>
+<span class="kw">export function</span> <span class="fn">ApiRoute</span>(summary: <span class="ty">string</span>, ...roles: <span class="ty">Role</span>[]) {
+  <span class="kw">return</span> <span class="fn">applyDecorators</span>(
+    <span class="fn">ApiOperation</span>({ summary }),
+    <span class="fn">Auth</span>(...roles),    <span class="cm">// ← o @Auth() que criamos antes, composição de composição!</span>
+    <span class="fn">ApiOkResponse</span>(),
+  );
+}
+<span class="cm">// Uso: @ApiRoute('Lista todos os usuários', 'admin') → summary + guard + swagger</span></code></pre>
+  </div>
+</section>
+
+<!-- S11 -->
+<section id="s11">
+  <div class="section-head">
+    <div class="section-num">11</div>
+    <h2>Posição no Ciclo de Vida</h2>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:16px 0;">
+    <div class="flow-row">
+      <span class="flow-badge fb-mw">MIDDLEWARE</span>
+      <span class="flow-desc"><strong>1º.</strong> CORS, logging global. Não sabe qual handler vai executar.</span>
+    </div>
+    <div class="flow-row">
+      <span class="flow-badge fb-guard">GUARDS</span>
+      <span class="flow-desc"><strong>2º.</strong> Autenticação e autorização. <strong>Lê metadados</strong> de <code>@Roles()</code>, <code>@Public()</code> via Reflector.</span>
+    </div>
+    <div class="flow-row">
+      <span class="flow-badge fb-int">INTERCEPTORS</span>
+      <span class="flow-desc"><strong>3º.</strong> Pré-processamento: logging de tempo, cache, transformação.</span>
+    </div>
+    <div class="flow-row">
+      <span class="flow-badge fb-pipe">PIPES</span>
+      <span class="flow-desc"><strong>4º.</strong> Validação e transformação — funciona em parâmetros de custom decorators.</span>
+    </div>
+    <div class="flow-row">
+      <span class="flow-badge fb-dec">PARAM DECORATORS</span>
+      <span class="flow-desc"><strong>5º.</strong> <strong>Aqui os custom decorators resolvem seus valores</strong> — <code>@CurrentUser()</code> extrai <code>req.user</code> e injeta no parâmetro.</span>
+    </div>
+    <div class="flow-row">
+      <span class="flow-badge fb-hand">ROUTE HANDLER</span>
+      <span class="flow-desc"><strong>6º.</strong> Método do controller. Recebe todos os argumentos já resolvidos, tipados e validados.</span>
+    </div>
+  </div>
+
+  <div class="callout purple">
+    <div class="callout-label">📌 Mapa Mental — Custom Decorators em uma tela</div>
+    <p>
+      <strong>createParamDecorator(fn)</strong> → cria decorator de parâmetro; <code>fn(data, ctx)</code> define o valor a injetar<br>
+      <strong>data</strong> → argumento que você passa ao usar: <code>@User('email')</code> → data = 'email'<br>
+      <strong>ctx</strong> → ExecutionContext — mesmo de Guards e Interceptors<br>
+      <strong>Retorno da fn</strong> → o valor que o parâmetro do handler vai receber<br>
+      <strong>Pipes</strong> → funcionam normalmente — Nest trata igual a <code>@Body()</code><br>
+      <strong>validateCustomDecorators: true</strong> → obrigatório para ValidationPipe funcionar<br>
+      <strong>schema option</strong> → valida com Zod inline: <code>@User('email', { schema: z.email() })</code><br>
+      <strong>applyDecorators(...)</strong> → compõe N decorators em um único<br>
+      <strong>@Auth('admin')</strong> → SetMetadata + UseGuards + Swagger em uma linha<br>
+      <strong>@Public()</strong> → padrão global: marca rota como aberta para guard global ignorar<br>
+      <strong>@ApiHideProperty()</strong> → NÃO funciona dentro de applyDecorators (exceção na doc!)
+    </p>
+  </div>
+</section>
+
+<hr>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-head">
+    <div class="section-num">★</div>
+    <h2>Quiz — Custom Decorators</h2>
+  </div>
+
+  <div class="quiz-wrap">
+    <h2>Fecha o Overview do NestJS</h2>
+    <p>7 questões. Esta é a última aula do bloco Overview — Controllers → Providers → Modules → Middleware → Pipes → Guards → Interceptors → Custom Decorators.</p>
+
+    <div class="quiz-q" id="q1">
+      <p>1. O que o argumento <code>data</code> de <code>createParamDecorator(fn)</code> representa?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(1,'a')"><span class="opt-letter">A</span> O objeto request da requisição atual</button>
+        <button class="opt" onclick="ans(1,'b')"><span class="opt-letter">B</span> O argumento passado ao usar o decorator — em @User('email'), data = 'email'</button>
+        <button class="opt" onclick="ans(1,'c')"><span class="opt-letter">C</span> O ExecutionContext da requisição</button>
+        <button class="opt" onclick="ans(1,'d')"><span class="opt-letter">D</span> O tipo TypeScript declarado no parâmetro do handler</button>
+      </div>
+      <div class="fb" id="fb1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <p>2. Você aplicou <code>ValidationPipe</code> em um parâmetro com decorator customizado, mas a validação não roda. Por quê?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(2,'a')"><span class="opt-letter">A</span> ValidationPipe não suporta decorators customizados — use um pipe manual</button>
+        <button class="opt" onclick="ans(2,'b')"><span class="opt-letter">B</span> Por padrão ValidationPipe ignora decorators customizados. Corrija com validateCustomDecorators: true</button>
+        <button class="opt" onclick="ans(2,'c')"><span class="opt-letter">C</span> O pipe precisa ser registrado via APP_PIPE para funcionar em custom decorators</button>
+        <button class="opt" onclick="ans(2,'d')"><span class="opt-letter">D</span> Precisa implementar PipeTransform manualmente dentro do createParamDecorator</button>
+      </div>
+      <div class="fb" id="fb2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <p>3. Qual é a diferença entre <code>createParamDecorator()</code> e <code>Reflector.createDecorator()</code>?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(3,'a')"><span class="opt-letter">A</span> Não há diferença — ambos criam param decorators tipados</button>
+        <button class="opt" onclick="ans(3,'b')"><span class="opt-letter">B</span> createParamDecorator extrai valores para injetar no handler; Reflector.createDecorator grava metadados para Guards/Interceptors lerem via Reflector</button>
+        <button class="opt" onclick="ans(3,'c')"><span class="opt-letter">C</span> Reflector.createDecorator é mais moderno e substitui createParamDecorator</button>
+        <button class="opt" onclick="ans(3,'d')"><span class="opt-letter">D</span> createParamDecorator só funciona com Guards</button>
+      </div>
+      <div class="fb" id="fb3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <p>4. O que <code>applyDecorators(A, B, C)</code> faz exatamente?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(4,'a')"><span class="opt-letter">A</span> Cria um decorator de parâmetro combinando A, B e C em sequência</button>
+        <button class="opt" onclick="ans(4,'b')"><span class="opt-letter">B</span> Executa A, B e C em paralelo quando a rota é chamada</button>
+        <button class="opt" onclick="ans(4,'c')"><span class="opt-letter">C</span> Retorna um decorator composto que aplica A, B e C quando usado — permite empacotar N decorators em um único</button>
+        <button class="opt" onclick="ans(4,'d')"><span class="opt-letter">D</span> Registra A, B e C como providers globais no módulo</button>
+      </div>
+      <div class="fb" id="fb4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <p>5. Você quer criar <code>@Auth('admin')</code> que aplica <code>SetMetadata</code>, <code>UseGuards</code> e <code>@ApiBearerAuth()</code>. Qual ferramenta usar?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(5,'a')"><span class="opt-letter">A</span> createParamDecorator()</button>
+        <button class="opt" onclick="ans(5,'b')"><span class="opt-letter">B</span> Reflector.createDecorator()</button>
+        <button class="opt" onclick="ans(5,'c')"><span class="opt-letter">C</span> applyDecorators()</button>
+        <button class="opt" onclick="ans(5,'d')"><span class="opt-letter">D</span> SetMetadata() diretamente</button>
+      </div>
+      <div class="fb" id="fb5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <p>6. Toda rota do sistema deve exigir JWT, exceto o endpoint de login. Qual é o padrão mais elegante?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(6,'a')"><span class="opt-letter">A</span> @UseGuards(AuthGuard) em cada rota individualmente, exceto no login</button>
+        <button class="opt" onclick="ans(6,'b')"><span class="opt-letter">B</span> AuthGuard global via APP_GUARD + decorator @Public() com SetMetadata('isPublic', true); o guard lê o metadado e libera rotas marcadas</button>
+        <button class="opt" onclick="ans(6,'c')"><span class="opt-letter">C</span> Middleware global para autenticação, excluindo a rota de login via exclude()</button>
+        <button class="opt" onclick="ans(6,'d')"><span class="opt-letter">D</span> Dois controllers: um com guard e outro sem</button>
+      </div>
+      <div class="fb" id="fb6"></div>
+    </div>
+
+    <div class="quiz-q" id="q7">
+      <p>7. Onde no ciclo de vida os param decorators customizados resolvem seus valores?</p>
+      <div class="opts">
+        <button class="opt" onclick="ans(7,'a')"><span class="opt-letter">A</span> Antes dos Guards — junto com os Middlewares</button>
+        <button class="opt" onclick="ans(7,'b')"><span class="opt-letter">B</span> Junto com os Guards, ao mesmo tempo</button>
+        <button class="opt" onclick="ans(7,'c')"><span class="opt-letter">C</span> Depois dos Pipes e antes do Route Handler — último passo antes de o método do controller ser chamado</button>
+        <button class="opt" onclick="ans(7,'d')"><span class="opt-letter">D</span> Depois do Route Handler, na volta da resposta</button>
+      </div>
+      <div class="fb" id="fb7"></div>
+    </div>
+
+    <div class="score-card" id="score">
+      <h3 id="score-h"></h3>
+      <p id="score-p"></p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const correct = { 1:'b', 2:'b', 3:'b', 4:'c', 5:'c', 6:'b', 7:'c' };
+const fbs = {
+  1: {
+    ok: '✅ Exato. O parâmetro data é o argumento que você passa ao usar o decorator. @User("email") → data = "email". @User() → data = undefined. Você decide o que fazer com data dentro da função.',
+    err: 'O parâmetro data é o argumento que você passa AO USAR o decorator — @User("email") → data = "email". O segundo parâmetro da função é o ctx (ExecutionContext). O que retornar da função é o valor injetado no parâmetro do handler.'
+  },
+  2: {
+    ok: '✅ Correto. O ValidationPipe tem comportamento especial: por padrão ignora custom decorators, validando apenas os built-in. A solução é passar validateCustomDecorators: true nas opções.',
+    err: 'O problema é específico: ValidationPipe ignora custom decorators por padrão. Solução: @User(new ValidationPipe({ validateCustomDecorators: true })). Pipes normais como ParseIntPipe funcionam sem essa opção — é especificidade do ValidationPipe.'
+  },
+  3: {
+    ok: '✅ Perfeito. Propósitos completamente diferentes: createParamDecorator → extrai e injeta valores no handler (@CurrentUser). Reflector.createDecorator → grava metadados nos handlers que Guards/Interceptors leem via Reflector (@Roles, @Public).',
+    err: 'A diferença é fundamental: createParamDecorator() cria decorator de PARÂMETRO que extrai e injeta um valor no handler. Reflector.createDecorator() cria decorator de METADADO, armazenando dados que Guards/Interceptors leem via reflector.get(). São ferramentas para casos completamente diferentes.'
+  },
+  4: {
+    ok: '✅ Certo. applyDecorators() retorna um novo decorator que, quando aplicado, aplica todos os decorators passados na ordem. É o mecanismo por trás do @Auth() que combina SetMetadata + UseGuards + Swagger.',
+    err: 'applyDecorators(A, B, C) retorna um novo decorator que aplica A, B e C na ordem quando usado em um método ou classe. Não é para parâmetros (esse é createParamDecorator) nem executa código diretamente — apenas combina decorators.'
+  },
+  5: {
+    ok: '✅ Correto. applyDecorators() é a ferramenta de composição para decorators de método e classe. Você cria uma função Auth() que retorna applyDecorators(SetMetadata(...), UseGuards(...), ApiBearerAuth()). Resultado: @Auth("admin") aplica os três de uma vez.',
+    err: 'Para compor SetMetadata + UseGuards + Swagger em um único decorator, use applyDecorators(). createParamDecorator é para extrair valores de parâmetros. Reflector.createDecorator é para metadados tipados. SetMetadata sozinho define apenas um metadado.'
+  },
+  6: {
+    ok: '✅ Perfeito. O padrão mais elegante: APP_GUARD protege tudo; @Public() = () => SetMetadata("isPublic", true) marca as exceções; o guard: const isPublic = reflector.get("isPublic", ctx.getHandler()); if (isPublic) return true. Sem repetição.',
+    err: 'O padrão mais elegante e escalável: 1) AuthGuard global via APP_GUARD. 2) @Public() = () => SetMetadata("isPublic", true). 3) No guard: verificar o metadado e retornar true para rotas marcadas. Assim todo o sistema é protegido por padrão e você só marca as exceções com uma linha.'
+  },
+  7: {
+    ok: '✅ Exato. Param decorators resolvem seus valores após os Pipes e imediatamente antes do Route Handler. É o último passo de preparação antes de o método do controller ser chamado com todos os argumentos prontos.',
+    err: 'Ordem correta: Middleware → Guards → Interceptors (pré) → Pipes → Param Decorators → Route Handler → Interceptors (pós). Custom decorators resolvem seus valores (executam a função definida em createParamDecorator) logo antes do handler receber os argumentos — depois dos pipes, que já validaram e transformaram os valores.'
+  }
+};
+
+const answered = {};
+let score = 0;
+
+function ans(q, opt) {
+  if (answered[q]) return;
+  answered[q] = true;
+  const isRight = opt === correct[q];
+  if (isRight) score++;
+
+  document.querySelectorAll(`#q${q} .opt`).forEach(btn => {
+    btn.classList.add('locked');
+    const l = btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if (l === correct[q]) btn.classList.add('correct');
+    else if (l === opt) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById(`fb${q}`);
+  fb.textContent = fbs[q][isRight ? 'ok' : 'err'];
+  fb.className = `fb show ${isRight ? 'ok' : 'err'}`;
+
+  if (Object.keys(answered).length === 7) showScore();
+}
+
+function showScore() {
+  const el = document.getElementById('score');
+  el.style.display = 'block';
+  document.getElementById('score-h').textContent = `${score} de 7 corretas`;
+  const msgs = [
+    'Releia createParamDecorator e applyDecorators — os dois pilares.',
+    'Ainda tem campo a cobrir! Foque em data, validateCustomDecorators e applyDecorators.',
+    'Na metade! Revise Reflector.createDecorator vs createParamDecorator e o padrão @Public().',
+    'Bom! Mais um olhar em composição e o padrão global com APP_GUARD fecha o ciclo.',
+    'Muito bom! Um conceito técnico escapou — releia a seção correspondente.',
+    'Quase perfeito. Um detalhe fino apenas.',
+    'Perfeito! 🎉 Overview do NestJS concluído: Controllers → Providers → Modules → Middleware → Pipes → Guards → Interceptors → Custom Decorators. Próxima etapa: banco de dados.',
+  ];
+  document.getElementById('score-p').textContent = msgs[score];
+}
+
+// sticky nav highlight
+const sections = document.querySelectorAll('section[id]');
+const links = document.querySelectorAll('.toc-inner a');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const a = document.querySelector(`.toc-inner a[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { rootMargin: '-40% 0px -55% 0px' });
+sections.forEach(s => obs.observe(s));
+</script>
+
+</body></html>

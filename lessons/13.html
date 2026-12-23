@@ -1,0 +1,1131 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Injection Scopes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens ── */
+:root {
+  --bg:     #0f0f16;
+  --bg2:    #16161f;
+  --bg3:    #1d1d2a;
+  --border: #27273a;
+  --muted:  #555570;
+  --fg:     #e2e0f0;
+  --fg2:    #8b89a8;
+  --accent: #a78bfa;   /* violet — scope / lifecycle */
+  --accent2:#7c3aed;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --blue:   #60a5fa;
+  --rose:   #fb7185;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f5f4ff;
+    --bg2:    #ffffff;
+    --bg3:    #ede9ff;
+    --border: #d0c9f5;
+    --muted:  #7c71b8;
+    --fg:     #12102a;
+    --fg2:    #3d3a6b;
+    --accent: #7c3aed;
+    --accent2:#5b21b6;
+    --green:  #16a34a;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --blue:   #2563eb;
+    --rose:   #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f5f4ff;
+  --bg2:    #ffffff;
+  --bg3:    #ede9ff;
+  --border: #d0c9f5;
+  --muted:  #7c71b8;
+  --fg:     #12102a;
+  --fg2:    #3d3a6b;
+  --accent: #7c3aed;
+  --accent2:#5b21b6;
+  --green:  #16a34a;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --blue:   #2563eb;
+  --rose:   #e11d48;
+  color-scheme: light;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── nav ── */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw  { color: #c084fc; }
+.fn  { color: #60a5fa; }
+.str { color: #86efac; }
+.cm  { color: #4b5563; font-style: italic; }
+.dec { color: var(--amber); }
+.tp  { color: var(--accent); }
+.prop{ color: #f9a8d4; }
+.en  { color: #fca5a5; }
+
+/* ── callouts ── */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--blue)   10%, transparent); border: 1px solid color-mix(in srgb, var(--blue)   22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info  .callout-icon { color: var(--accent); }
+.callout.tip   .callout-icon { color: var(--blue); }
+.callout.warn  .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── scope cards ── */
+.scope-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 640px) { .scope-grid { grid-template-columns: 1fr; } }
+.scope-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; position: relative; overflow: hidden;
+}
+.scope-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.scope-card.default::before { background: var(--green); }
+.scope-card.request::before { background: var(--accent); }
+.scope-card.transient::before { background: var(--amber); }
+.scope-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .8rem; font-weight: 700; margin-bottom: 8px; display: block;
+}
+.scope-card.default  .scope-name { color: var(--green); }
+.scope-card.request  .scope-name { color: var(--accent); }
+.scope-card.transient .scope-name { color: var(--amber); }
+.scope-desc { font-size: .82rem; color: var(--fg2); line-height: 1.5; }
+.scope-badge {
+  display: inline-block; font-size: .62rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; border-radius: 4px; padding: 2px 8px; margin-top: 10px;
+}
+.scope-card.default  .scope-badge { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+.scope-card.request  .scope-badge { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.scope-card.transient .scope-badge { background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
+
+/* ── scope table ── */
+.scope-table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+.scope-table th {
+  text-align: left; font-size: .62rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); padding: 8px 14px;
+  border-bottom: 2px solid var(--border); background: var(--bg3); white-space: nowrap;
+}
+.scope-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+.scope-table tr:last-child td { border-bottom: none; }
+.scope-table td:first-child { font-family: 'JetBrains Mono', monospace; font-size: .78rem; white-space: nowrap; }
+.scope-table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; overflow-x: auto; margin: 1.2rem 0; }
+
+/* ── bubble diagram ── */
+.bubble-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px; margin: 1.4rem 0;
+}
+.bubble-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.bubble-row:last-child { margin-bottom: 0; }
+.bubble-node {
+  border-radius: 8px; padding: 8px 14px; font-family: 'JetBrains Mono', monospace;
+  font-size: .8rem; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+}
+.node-singleton { background: color-mix(in srgb, var(--green) 15%, transparent); border: 1px solid var(--green); color: var(--green); }
+.node-request   { background: color-mix(in srgb, var(--accent) 15%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.node-trans     { background: color-mix(in srgb, var(--amber) 15%, transparent); border: 1px solid var(--amber); color: var(--amber); }
+.bubble-arrow { color: var(--muted); font-size: 1.1rem; flex-shrink: 0; }
+.bubble-note { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+.bubble-divider { border: none; border-top: 1px dashed var(--border); margin: 14px 0; }
+
+/* ── performance viz ── */
+.perf-bar-wrap { margin: 1.2rem 0; }
+.perf-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.perf-label { font-family: 'JetBrains Mono', monospace; font-size: .75rem; color: var(--fg2); width: 130px; flex-shrink: 0; }
+.perf-bar-bg { flex: 1; height: 22px; background: var(--bg3); border-radius: 6px; overflow: hidden; position: relative; }
+.perf-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; }
+.perf-bar-val { font-size: .7rem; font-weight: 700; color: var(--bg); white-space: nowrap; }
+.bar-green  { background: var(--green); width: 40%; }
+.bar-violet { background: var(--accent); width: 58%; }
+.bar-amber  { background: var(--amber); width: 52%; }
+
+/* ── steps ── */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 1.4rem 0; }
+.step { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.step:last-child { border-bottom: none; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.step-body { min-width: 0; }
+.step-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.step-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #0f0f16;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+
+hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 12</div>
+  <h1>Injection Scopes</h1>
+  <p class="header-sub">
+    Como o ciclo de vida de um provider é controlado no NestJS — singleton, request e transient —
+    e quando cada escopo faz sentido para performance, multitenancy e isolamento de estado.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#" class="active">Injection Scopes</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#escopos">Os 3 Escopos</a>
+    <a href="#sintaxe">Sintaxe</a>
+    <a href="#hierarquia">Hierarquia</a>
+    <a href="#request-obj">REQUEST</a>
+    <a href="#controller">Controller</a>
+    <a href="#inquirer">INQUIRER</a>
+    <a href="#performance">Performance</a>
+    <a href="#durable">Durable</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. OS 3 ESCOPOS -->
+<section id="escopos">
+  <div class="section-num">01 — Os Três Escopos</div>
+  <h2>Ciclos de vida disponíveis</h2>
+  <p>
+    Por padrão, todo provider no NestJS é um <strong>singleton</strong> — uma única instância
+    compartilhada durante toda a vida da aplicação. Mas há dois escopos alternativos quando
+    o isolamento por request ou por consumidor é necessário.
+  </p>
+
+  <div class="scope-grid">
+    <div class="scope-card default">
+      <span class="scope-name">Scope.DEFAULT</span>
+      <div class="scope-desc">
+        Uma única instância é criada e compartilhada em toda a aplicação.
+        O ciclo de vida termina quando a aplicação é desligada.
+      </div>
+      <span class="scope-badge">Recomendado</span>
+    </div>
+    <div class="scope-card request">
+      <span class="scope-name">Scope.REQUEST</span>
+      <div class="scope-desc">
+        Uma nova instância é criada a cada request recebido e coletada pelo GC
+        assim que o request termina.
+      </div>
+      <span class="scope-badge">Por request</span>
+    </div>
+    <div class="scope-card transient">
+      <span class="scope-name">Scope.TRANSIENT</span>
+      <div class="scope-desc">
+        Cada consumidor que injeta o provider recebe sua própria instância dedicada.
+        Não é compartilhado entre consumidores.
+      </div>
+      <span class="scope-badge">Por consumidor</span>
+    </div>
+  </div>
+
+  <div class="scope-table-wrap">
+    <table class="scope-table">
+      <thead>
+        <tr>
+          <th>Escopo</th>
+          <th>Instâncias</th>
+          <th>Lifetime</th>
+          <th>Quando usar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>DEFAULT</code></td>
+          <td>1 por aplicação</td>
+          <td>Toda a vida da app</td>
+          <td>Serviços stateless, repositories, clientes de banco — a grande maioria dos casos</td>
+        </tr>
+        <tr>
+          <td><code>REQUEST</code></td>
+          <td>1 por request HTTP</td>
+          <td>Do request ao response</td>
+          <td>Acesso ao objeto <code>Request</code>, contexto de usuário/tenant por request</td>
+        </tr>
+        <tr>
+          <td><code>TRANSIENT</code></td>
+          <td>1 por injeção</td>
+          <td>Mesma do consumidor</td>
+          <td>Loggers com contexto único por consumidor, resources que não podem ser compartilhados</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>O Node.js não usa o modelo de uma thread por request, então instâncias singleton são <strong>seguras por padrão</strong> no NestJS — não há risco de condição de corrida entre requests ao usar uma mesma instância de provider.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SINTAXE -->
+<section id="sintaxe">
+  <div class="section-num">02 — Sintaxe</div>
+  <h2>Como declarar o escopo</h2>
+  <p>
+    O escopo é declarado no decorador <code>@Injectable()</code> ou diretamente no objeto do provider customizado.
+    Importe <code>Scope</code> de <code>@nestjs/common</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Via @Injectable()</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Scope</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// DEFAULT — singleton (pode omitir, é o padrão)</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">DEFAULT</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {}
+
+<span class="cm">// REQUEST — nova instância por request</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {}
+
+<span class="cm">// TRANSIENT — instância exclusiva por consumidor</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">TRANSIENT</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Via custom provider</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Scope</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// Qualquer tipo de custom provider aceita a propriedade scope</span>
+{
+  <span class="prop">provide</span>: <span class="str">'CACHE_MANAGER'</span>,
+  <span class="prop">useClass</span>: <span class="tp">CacheManager</span>,
+  <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">TRANSIENT</span>,
+}
+
+{
+  <span class="prop">provide</span>: <span class="str">'REQUEST_LOGGER'</span>,
+  <span class="prop">useFactory</span>: (<span class="prop">req</span>: <span class="tp">Request</span>) =&gt; <span class="kw">new</span> <span class="fn">Logger</span>(<span class="prop">req</span>.<span class="prop">id</span>),
+  <span class="prop">inject</span>: [<span class="tp">REQUEST</span>],
+  <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span>,
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">📌</span>
+    <div class="callout-body">
+      <p>Omitir o <code>scope</code> equivale a <code>Scope.DEFAULT</code>. Na dúvida, use o padrão — ele tem o melhor custo de performance e é suficiente para a maioria dos providers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. HIERARQUIA / BUBBLING -->
+<section id="hierarquia">
+  <div class="section-num">03 — Hierarquia e Bubbling</div>
+  <h2>Como o escopo se propaga</h2>
+  <p>
+    O escopo <strong>REQUEST sobe na cadeia de injeção</strong> (bubbling up).
+    Se um controller depende de um provider REQUEST-scoped, o controller também vira REQUEST-scoped automaticamente.
+    Já o TRANSIENT <em>não</em> faz bubbling.
+  </p>
+
+  <div class="bubble-diagram">
+    <h3 style="margin-bottom: 16px; font-size: .9rem; color: var(--fg2); text-transform: uppercase; letter-spacing: .08em;">REQUEST — faz bubbling</h3>
+    <div class="bubble-row">
+      <div class="bubble-node node-request">CatsController</div>
+      <div class="bubble-arrow">←</div>
+      <div class="bubble-note" style="color: var(--accent); font-size: .8rem; font-weight: 600;">Vira REQUEST-scoped automaticamente porque depende do CatsService</div>
+    </div>
+    <div class="bubble-row">
+      <div class="bubble-node node-request">CatsService <span style="font-size:.65rem; opacity:.7;">(REQUEST)</span></div>
+      <div class="bubble-arrow">←</div>
+      <div class="bubble-note">Declarado como Scope.REQUEST</div>
+    </div>
+
+    <hr class="bubble-divider">
+
+    <h3 style="margin-bottom: 16px; font-size: .9rem; color: var(--fg2); text-transform: uppercase; letter-spacing: .08em;">TRANSIENT — NÃO faz bubbling</h3>
+    <div class="bubble-row">
+      <div class="bubble-node node-singleton">DogsService <span style="font-size:.65rem; opacity:.7;">(singleton)</span></div>
+      <div class="bubble-arrow">←</div>
+      <div class="bubble-note">Continua singleton mesmo injetando o LoggerService transient</div>
+    </div>
+    <div class="bubble-row">
+      <div class="bubble-node node-trans">LoggerService <span style="font-size:.65rem; opacity:.7;">(TRANSIENT)</span></div>
+      <div class="bubble-arrow">←</div>
+      <div class="bubble-note">DogsService recebe sua própria instância exclusiva do logger — mas não muda de escopo</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Exemplo de bubbling com REQUEST</span>
+    </div>
+    <pre><code><span class="cm">// cats.service.ts</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {}
+
+<span class="cm">// cats.controller.ts — NENHUMA configuração de escopo aqui</span>
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="tp">CatsController</span> {
+  <span class="cm">// ↓ CatsController se torna REQUEST-scoped automaticamente</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">catsService</span>: <span class="tp">CatsService</span>) {}
+}
+<span class="cm">// Resultado: CatsController é recriado a cada request</span>
+<span class="cm">// e destruído quando o request termina</span></code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>Alguns providers <strong>devem permanecer singleton</strong>, como <strong>Passport strategies</strong> e <strong>Cron controllers</strong>. Colocá-los em REQUEST ou TRANSIENT quebrará seu funcionamento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. REQUEST OBJECT -->
+<section id="request-obj">
+  <div class="section-num">04 — Injetando o REQUEST</div>
+  <h2>Acessando o objeto de request</h2>
+  <p>
+    Para acessar o objeto de request HTTP dentro de um provider REQUEST-scoped,
+    injete o token <code>REQUEST</code> do <code>@nestjs/core</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Injetando REQUEST em HTTP</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Scope</span>, <span class="tp">Inject</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">REQUEST</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">Request</span> } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">REQUEST</span>) <span class="kw">private</span> <span class="prop">request</span>: <span class="tp">Request</span>
+  ) {}
+
+  <span class="fn">findAll</span>() {
+    <span class="cm">// Acesso ao header, user, params, etc.</span>
+    <span class="kw">const</span> <span class="prop">tenantId</span> = <span class="kw">this</span>.<span class="prop">request</span>.<span class="prop">headers</span>[<span class="str">'x-tenant-id'</span>];
+    <span class="kw">const</span> <span class="prop">userId</span> = (<span class="kw">this</span>.<span class="prop">request</span> <span class="kw">as</span> <span class="kw">any</span>).<span class="prop">user</span>?.<span class="prop">id</span>;
+    <span class="cm">// ...</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">GraphQL — injetar CONTEXT em vez de REQUEST</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">CONTEXT</span> } <span class="kw">from</span> <span class="str">'@nestjs/graphql'</span>;
+
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span> })
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">CONTEXT</span>) <span class="kw">private</span> <span class="prop">context</span>: <span class="kw">any</span>
+  ) {}
+
+  <span class="fn">findAll</span>() {
+    <span class="cm">// O context precisa ser configurado para incluir request</span>
+    <span class="kw">const</span> <span class="prop">request</span> = <span class="kw">this</span>.<span class="prop">context</span>.<span class="prop">req</span>;
+  }
+}
+
+<span class="cm">// No módulo GraphQL, configure o context:</span>
+<span class="tp">GraphQLModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">context</span>: ({ <span class="prop">req</span> }) =&gt; ({ <span class="prop">req</span> }),
+})</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">🔒</span>
+    <div class="callout-body">
+      <p>O token <code>REQUEST</code> é intrinsecamente REQUEST-scoped. Qualquer provider que o injeta <strong>automaticamente vira REQUEST-scoped</strong> — não há como mudar isso. Essa propagação é intencional e garante consistência.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. CONTROLLER SCOPE -->
+<section id="controller">
+  <div class="section-num">05 — Controller Scope</div>
+  <h2>Escopo em controllers</h2>
+  <p>
+    Controllers também podem ter seu escopo declarado explicitamente. Um controller
+    REQUEST-scoped é recriado a cada request e descartado após o response —
+    o mesmo comportamento de qualquer provider REQUEST-scoped.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Controller com scope explícito</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Controller</span>, <span class="tp">Scope</span>, <span class="tp">Get</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Controller</span>({
+  <span class="prop">path</span>: <span class="str">'cats'</span>,
+  <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span>,  <span class="cm">// ← todos os handlers ficam REQUEST-scoped</span>
+})
+<span class="kw">export class</span> <span class="tp">CatsController</span> {
+  <span class="dec">@Get</span>()
+  <span class="fn">findAll</span>() {
+    <span class="cm">// Esse handler roda em uma nova instância por request</span>
+    <span class="kw">return</span> <span class="str">'This action returns all cats'</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>O escopo aplicado ao controller afeta <strong>todos os seus route handlers</strong>. Não é possível ter granularidade de escopo por handler individual dentro de um mesmo controller.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. INQUIRER -->
+<section id="inquirer">
+  <div class="section-num">06 — INQUIRER Provider</div>
+  <h2>Identificando quem instanciou o provider</h2>
+  <p>
+    O token <code>INQUIRER</code> do <code>@nestjs/core</code> fornece a <strong>classe que instanciou</strong>
+    o provider atual — útil para loggers e métricas que precisam saber em qual contexto foram instanciados.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Logger com INQUIRER</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Scope</span>, <span class="tp">Inject</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">INQUIRER</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">TRANSIENT</span> })
+<span class="kw">export class</span> <span class="tp">HelloService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">INQUIRER</span>) <span class="kw">private</span> <span class="prop">parentClass</span>: <span class="kw">object</span>,
+  ) {}
+
+  <span class="fn">sayHello</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="cm">// Loga qual classe criou esse serviço</span>
+    <span class="kw">const</span> <span class="prop">context</span> = <span class="kw">this</span>.<span class="prop">parentClass</span>?.<span class="prop">constructor</span>?.<span class="prop">name</span>;
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`<span class="prop">${context}</span>: Hello, <span class="prop">${name}</span>!`</span>);
+    <span class="cm">// Ex: "AppService: Hello, World!"</span>
+  }
+}
+
+<span class="cm">// app.service.ts — consumidor</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">helloService</span>: <span class="tp">HelloService</span>) {}
+
+  <span class="fn">getRoot</span>(): <span class="kw">string</span> {
+    <span class="kw">this</span>.<span class="prop">helloService</span>.<span class="fn">sayHello</span>(<span class="str">'World'</span>);
+    <span class="cm">// → console: "AppService: Hello, World!"</span>
+    <span class="kw">return</span> <span class="str">'Hello World!'</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">🔍</span>
+    <div class="callout-body">
+      <p><code>INQUIRER</code> é mais útil combinado com <code>Scope.TRANSIENT</code>: cada consumidor que injeta o provider recebe sua própria instância, e via INQUIRER essa instância sabe exatamente qual classe a criou.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. PERFORMANCE -->
+<section id="performance">
+  <div class="section-num">07 — Performance</div>
+  <h2>Custo de cada escopo</h2>
+  <p>
+    Providers REQUEST e TRANSIENT adicionam custo de instanciação em cada request.
+    Esse custo é pequeno, mas acumula em aplicações de alta concorrência.
+  </p>
+
+  <div class="perf-bar-wrap">
+    <div class="perf-row">
+      <div class="perf-label">DEFAULT</div>
+      <div class="perf-bar-bg">
+        <div class="perf-bar bar-green"><span class="perf-bar-val">Mínimo — 1×</span></div>
+      </div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-label">TRANSIENT</div>
+      <div class="perf-bar-bg">
+        <div class="perf-bar bar-amber"><span class="perf-bar-val">+N instâncias por req</span></div>
+      </div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-label">REQUEST</div>
+      <div class="perf-bar-bg">
+        <div class="perf-bar bar-violet"><span class="perf-bar-val">+subtree por request</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📊</span>
+    <div class="callout-body">
+      <p>Segundo a documentação oficial, uma aplicação bem projetada usando providers REQUEST-scoped deve ter no máximo <strong>~5% de aumento de latência</strong>. O impacto maior vem do bubbling: quando muitos providers na cadeia viram REQUEST-scoped, o custo se multiplica.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.4rem; margin-bottom: .6rem;">Alternativa: AsyncLocalStorage</h3>
+  <p>
+    Quando você precisa ler valores específicos do request (usuário, tenant, locale) mas
+    <em>não quer</em> o custo de REQUEST scope, use um store baseado em <code>AsyncLocalStorage</code>.
+    Ele funciona em HTTP, microservices e queue handlers sem precisar mudar o escopo dos providers.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">AsyncLocalStorage — alternativa ao REQUEST scope</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">AsyncLocalStorage</span> } <span class="kw">from</span> <span class="str">'node:async_hooks'</span>;
+
+<span class="cm">// Crie um store global para o contexto do request</span>
+<span class="kw">export const</span> <span class="prop">requestContext</span> = <span class="kw">new</span> <span class="tp">AsyncLocalStorage</span>&lt;{
+  <span class="prop">userId</span>: <span class="kw">string</span>;
+  <span class="prop">tenantId</span>: <span class="kw">string</span>;
+}&gt;();
+
+<span class="cm">// Em um middleware, popule o store:</span>
+<span class="kw">export function</span> <span class="fn">contextMiddleware</span>(<span class="prop">req</span>, <span class="prop">res</span>, <span class="prop">next</span>) {
+  <span class="prop">requestContext</span>.<span class="fn">run</span>({
+    <span class="prop">userId</span>: <span class="prop">req</span>.<span class="prop">user</span>.<span class="prop">id</span>,
+    <span class="prop">tenantId</span>: <span class="prop">req</span>.<span class="prop">headers</span>[<span class="str">'x-tenant-id'</span>],
+  }, <span class="prop">next</span>);
+}
+
+<span class="cm">// Em qualquer singleton provider, leia sem precisar de REQUEST scope:</span>
+<span class="dec">@Injectable</span>()  <span class="cm">// ← singleton! sem REQUEST scope</span>
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="fn">findAll</span>() {
+    <span class="kw">const</span> { <span class="prop">tenantId</span> } = <span class="prop">requestContext</span>.<span class="fn">getStore</span>()!;
+    <span class="cm">// Acesso ao contexto do request sem custo de instanciação</span>
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 8. DURABLE PROVIDERS -->
+<section id="durable">
+  <div class="section-num">08 — Durable Providers</div>
+  <h2>Multitenancy sem recriar toda a árvore DI</h2>
+  <p>
+    Em aplicações multitenant, é comum ter muitos providers dependentes de um provider
+    REQUEST-scoped que fornece o contexto do tenant (datasource, schema, etc.).
+    O <strong>problema</strong>: toda a sub-árvore de DI é recriada a cada request, mesmo quando
+    o tenant é o mesmo.
+  </p>
+  <p>
+    <strong>Durable providers</strong> resolvem isso: providers marcados como <code>durable: true</code>
+    são reutilizados entre requests do mesmo tenant (ou qualquer contexto que você defina),
+    mas isolados de outros tenants.
+  </p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Implementar um ContextIdStrategy</div>
+        <div class="step-desc">Mapeie requests para sub-árvores de DI. Cada tenant recebe seu próprio <code>ContextId</code> que persiste entre requests daquele tenant.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Registrar a estratégia no main.ts</div>
+        <div class="step-desc">Chame <code>ContextIdFactory.apply(strategy)</code> antes de qualquer request chegar.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Marcar os providers como durable</div>
+        <div class="step-desc">Use <code>scope: Scope.REQUEST, durable: true</code> nos providers que devem ser reutilizados entre requests do mesmo contexto.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ContextIdStrategy para multitenancy</span>
+    </div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">HostComponentInfo</span>, <span class="tp">ContextId</span>,
+  <span class="tp">ContextIdFactory</span>, <span class="tp">ContextIdStrategy</span>,
+} <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">Request</span> } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="kw">const</span> <span class="prop">tenants</span> = <span class="kw">new</span> <span class="tp">Map</span>&lt;<span class="kw">string</span>, <span class="tp">ContextId</span>&gt;();
+
+<span class="kw">export class</span> <span class="tp">AggregateByTenantContextIdStrategy</span>
+  <span class="kw">implements</span> <span class="tp">ContextIdStrategy</span> {
+
+  <span class="fn">attach</span>(<span class="prop">contextId</span>: <span class="tp">ContextId</span>, <span class="prop">request</span>: <span class="tp">Request</span>) {
+    <span class="kw">const</span> <span class="prop">tenantId</span> = <span class="prop">request</span>.<span class="prop">headers</span>[<span class="str">'x-tenant-id'</span>] <span class="kw">as</span> <span class="kw">string</span>;
+    <span class="kw">let</span> <span class="prop">tenantSubTreeId</span>: <span class="tp">ContextId</span>;
+
+    <span class="kw">if</span> (<span class="prop">tenants</span>.<span class="fn">has</span>(<span class="prop">tenantId</span>)) {
+      <span class="prop">tenantSubTreeId</span> = <span class="prop">tenants</span>.<span class="fn">get</span>(<span class="prop">tenantId</span>);
+    } <span class="kw">else</span> {
+      <span class="prop">tenantSubTreeId</span> = <span class="tp">ContextIdFactory</span>.<span class="fn">create</span>();
+      <span class="prop">tenants</span>.<span class="fn">set</span>(<span class="prop">tenantId</span>, <span class="prop">tenantSubTreeId</span>);
+    }
+
+    <span class="cm">// resolve: contexto para providers durable (por tenant)</span>
+    <span class="cm">// payload: exposto via @Inject(REQUEST) nos providers durable</span>
+    <span class="kw">return</span> {
+      <span class="fn">resolve</span>: (<span class="prop">info</span>: <span class="tp">HostComponentInfo</span>) =&gt;
+        <span class="prop">info</span>.<span class="prop">isTreeDurable</span>
+          ? <span class="prop">tenantSubTreeId</span>   <span class="cm">// durable → contexto por tenant</span>
+          : <span class="prop">contextId</span>,        <span class="cm">// não-durable → contextId do request</span>
+      <span class="prop">payload</span>: { <span class="prop">tenantId</span> },
+    };
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Registrar no main.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ContextIdFactory</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">AggregateByTenantContextIdStrategy</span> }
+  <span class="kw">from</span> <span class="str">'./tenant-context.strategy'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Registrar ANTES de qualquer request</span>
+  <span class="tp">ContextIdFactory</span>.<span class="fn">apply</span>(<span class="kw">new</span> <span class="tp">AggregateByTenantContextIdStrategy</span>());
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Provider marcado como durable</span>
+    </div>
+    <pre><code><span class="cm">// Via decorador</span>
+<span class="dec">@Injectable</span>({ <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span>, <span class="prop">durable</span>: <span class="kw">true</span> })
+<span class="kw">export class</span> <span class="tp">TenantDataSource</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="tp">REQUEST</span>) <span class="prop">ctx</span>: { <span class="prop">tenantId</span>: <span class="kw">string</span> },
+  ) {
+    <span class="cm">// ctx.tenantId vem do payload definido na estratégia</span>
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`DataSource para tenant: <span class="prop">${ctx.tenantId}</span>`</span>);
+  }
+}
+
+<span class="cm">// Via custom provider</span>
+{
+  <span class="prop">provide</span>: <span class="str">'TENANT_REPO'</span>,
+  <span class="prop">useClass</span>: <span class="tp">TenantRepository</span>,
+  <span class="prop">scope</span>: <span class="tp">Scope</span>.<span class="en">REQUEST</span>,
+  <span class="prop">durable</span>: <span class="kw">true</span>,
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>A estratégia de durable providers <strong>não é ideal</strong> para aplicações com um número muito grande de tenants distintos, pois cada tenant mantém sua própria sub-árvore de DI em memória. Para esse caso, considere AsyncLocalStorage ou uma abordagem diferente de isolamento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Injection Scopes no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Injection Scopes Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual é o comportamento do escopo <code>Scope.TRANSIENT</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Uma nova instância é criada a cada request HTTP recebido</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Cada consumidor que injeta o provider recebe sua própria instância dedicada</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Uma única instância é compartilhada durante toda a aplicação</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Instâncias são criadas sob demanda e cacheadas por 60 segundos</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. O que acontece com um controller que depende de um provider <code>Scope.REQUEST</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O controller precisa ser explicitamente declarado como REQUEST-scoped</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">O Nest lança um erro pedindo que os escopos sejam compatíveis</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>O controller automaticamente vira REQUEST-scoped por causa do bubbling</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O controller continua singleton mas recebe um proxy para o provider</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. De qual pacote deve ser importado o token <code>REQUEST</code> para injetar o objeto de request HTTP?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0"><code>@nestjs/common</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="1"><code>express</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="2" data-correct><code>@nestjs/core</code></button>
+        <button class="quiz-opt" data-q="q3" data-i="3"><code>@nestjs/platform-express</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Um <code>DogsService</code> singleton injeta um <code>LoggerService</code> <code>TRANSIENT</code>. Qual é o resultado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">DogsService também vira TRANSIENT por causa do bubbling</button>
+        <button class="quiz-opt" data-q="q4" data-i="1">O Nest lança um erro porque escopos incompatíveis não podem ser combinados</button>
+        <button class="quiz-opt" data-q="q4" data-i="2" data-correct>DogsService continua singleton e recebe sua própria instância exclusiva do LoggerService</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">LoggerService é forçado a ser singleton por estar sendo injetado em um singleton</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Para que serve o token <code>INQUIRER</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Para obter o objeto de request atual dentro de um provider</button>
+        <button class="quiz-opt" data-q="q5" data-i="1">Para perguntar ao Nest qual é o escopo atual do provider</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>Para obter a classe que instanciou o provider — útil para logging com contexto</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Para injetar o módulo que contém o provider</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Qual é o principal objetivo dos <strong>Durable Providers</strong>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Garantir que providers REQUEST-scoped sobrevivam entre múltiplos requests da mesma sessão</button>
+        <button class="quiz-opt" data-q="q6" data-i="1">Tornar providers mais rápidos ao evitar coleta de lixo</button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct>Em cenários multitenant, reutilizar a sub-árvore de DI entre requests do mesmo tenant sem recriar toda a cadeia</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Persistir o estado de providers REQUEST-scoped no banco de dados</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Qual é a alternativa recomendada para ler valores específicos do request (userId, tenantId) <em>sem</em> o custo do Scope.REQUEST?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Usar um serviço global com um Map de valores por request ID</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>Usar um store baseado em <code>AsyncLocalStorage</code> populado em um middleware</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Injetar o <code>HttpContextHost</code> nos providers singleton</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Usar <code>Scope.TRANSIENT</code> em vez de <code>Scope.REQUEST</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+// Nav scroll
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// Quiz
+const feedbacks = {
+  q1: [
+    'Não — isso é o comportamento do Scope.REQUEST, não do TRANSIENT.',
+    'Correto! TRANSIENT cria uma instância exclusiva para cada consumidor que injeta o provider. Se dois serviços diferentes injetam o mesmo provider TRANSIENT, cada um recebe sua própria cópia independente.',
+    'Não — isso é o Scope.DEFAULT (singleton).',
+    'Não — não existe cache por tempo no sistema de escopos do NestJS.',
+  ],
+  q2: [
+    'Não — o bubbling é automático. O controller não precisa de configuração explícita, embora possa ter.',
+    'Não — o NestJS não lança erro nessa situação. O bubbling acontece automaticamente e silenciosamente.',
+    'Correto! O escopo REQUEST "sobe" na cadeia de injeção (bubbling up). Qualquer consumidor de um provider REQUEST-scoped — incluindo controllers — torna-se automaticamente REQUEST-scoped. O controller será recriado e descartado a cada request.',
+    'Não — não existe mecanismo de proxy para escopos no NestJS dessa forma.',
+  ],
+  q3: [
+    'Não — @nestjs/common exporta Scope, Injectable e outros decoradores, mas não o token REQUEST.',
+    'Não — express exporta os tipos como Request, Response, etc., mas não o token de injeção REQUEST do NestJS.',
+    'Correto! O token REQUEST (e também INQUIRER e ContextIdFactory) é exportado do pacote @nestjs/core. O CONTEXT para GraphQL vem de @nestjs/graphql.',
+    'Não — @nestjs/platform-express fornece a integração com Express, não os tokens de injeção.',
+  ],
+  q4: [
+    'Não — TRANSIENT não faz bubbling. Apenas REQUEST propaga seu escopo para cima na cadeia de injeção.',
+    'Não — o NestJS não lança erro ao combinar escopos diferentes dessa forma. A combinação singleton + transient é válida e comum.',
+    'Correto! TRANSIENT não faz bubbling. DogsService continua singleton, mas como é o único consumidor de LoggerService nesse módulo, recebe sua própria instância exclusiva do logger. Para cada consumidor adicional de DogsService, a mesma instância singleton de DogsService (com sua instância exclusiva de LoggerService) é retornada.',
+    'Não — o escopo de um provider não é afetado pelo escopo de quem o injeta; apenas REQUEST propaga escopo para cima, nunca para baixo.',
+  ],
+  q5: [
+    'Não — para o objeto de request, injete o token REQUEST de @nestjs/core.',
+    'Não — não existe essa função no NestJS. O escopo é definido no decorador @Injectable, não consultado em runtime assim.',
+    'Correto! INQUIRER fornece a classe que instanciou o provider. É especialmente útil em loggers TRANSIENT, onde cada consumidor recebe sua própria instância e o logger pode se identificar automaticamente com o nome da classe que o criou.',
+    'Não — para o módulo, você usaria ModuleRef, não INQUIRER.',
+  ],
+  q6: [
+    'Não — Durable providers não são sobre sessões de usuário. São sobre agregação por contexto (como tenant) dentro da árvore de DI.',
+    'Não — a coleta de lixo não é o mecanismo principal aqui. O ponto é evitar recriar a sub-árvore de DI.',
+    'Correto! Em multitenancy, muitos providers dependem de um provider REQUEST-scoped que fornece o contexto do tenant. Sem Durable providers, toda a sub-árvore é recriada a cada request, mesmo quando o tenant é o mesmo. Durable providers mapeiam requests do mesmo tenant para o mesmo ContextId, reutilizando a sub-árvore.',
+    'Não — Durable providers não persistem estado em banco de dados. São instâncias em memória reutilizadas entre requests do mesmo contexto.',
+  ],
+  q7: [
+    'Não — um Map global com um ID de request seria propenso a vazamentos de memória e race conditions.',
+    'Correto! AsyncLocalStorage do Node.js permite passar dados através de chamadas assíncronas sem precisar injetá-los explicitamente. Populate o store em um middleware e leia-o em qualquer singleton provider sem overhead de REQUEST scope. Funciona em HTTP, microservices e queue handlers.',
+    'Não — HttpContextHost existe no NestJS mas serve para acessar o ExecutionContext, não como substituto para REQUEST scope dessa forma.',
+    'Não — TRANSIENT cria instâncias por consumidor, não por request. Não resolve o problema de acessar dados do request em singletons.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

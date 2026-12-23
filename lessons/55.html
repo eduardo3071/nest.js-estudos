@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS gRPC Microservices</title>
+<meta name="claude:search" content="Guia interativo em português sobre o transporte gRPC em microservices do NestJS: arquivos .proto, @GrpcMethod, cliente com ClientGrpc, streaming, metadados, tratamento de erros, reflection e health checks. Tem abas de código, tabelas de opções e um quiz de 7 questões. Visual escuro com acento orquídea, semelhante a uma página de documentação técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* TOKENS — dark-first (orquídea / fúcsia) */
+:root{
+  --bg:#0d0412;--bg2:#170820;--bg3:#230d30;--border:#43175a;--muted:#a35bc2;
+  --fg:#fdf4ff;--fg2:#f0abfc;--accent:#e879f9;--accent2:#d946ef;
+  --info-bg:#0a1522;--info-bd:#3b82f6;--tip-bg:#0d1f17;--tip-bd:#22c55e;
+  --warn-bg:#1f1300;--warn-bd:#f59e0b;--danger-bg:#200a0a;--danger-bd:#ef4444;--success-bg:#0d1f17;--success-bd:#22c55e;
+  --c-kw:#c4b5fd;--c-st:#86efac;--c-cm:#9b86a8;--c-ty:#67e8f9;--c-nm:#fbbf24;--c-dc:#f9a8d4;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#fdf4ff;--bg2:#ffffff;--bg3:#fae8ff;--border:#f0c9fb;--muted:#a21caf;
+    --fg:#1a0524;--fg2:#4a044e;--accent:#a21caf;--accent2:#86198f;
+    --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+    --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+    --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#fdf4ff;--bg2:#ffffff;--bg3:#fae8ff;--border:#f0c9fb;--muted:#a21caf;
+  --fg:#1a0524;--fg2:#4a044e;--accent:#a21caf;--accent2:#86198f;
+  --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+  --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+  --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre,textarea{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#theme-toggle{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.hero{padding:56px 16px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:640px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+main{max-width:900px;margin:0 auto;padding:0 16px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+.s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;margin:32px 0 14px}
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px}
+code.i,.section-lead code,.card-desc code,.pl-desc code,.callout code,.tab-content p code,.tab-content li code,.op-body code,td code,.flow-cell code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.85em;color:var(--fg)}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:0;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+
+.pipeline{display:flex;flex-direction:column;margin:24px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-step{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.pl-step:last-child{border-bottom:none}
+.pl-step.pl-focus{background:color-mix(in srgb,var(--accent) 9%,var(--bg2));border-left:3px solid var(--accent)}
+.pl-num{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+.pl-step.pl-focus .pl-num{border-color:var(--accent);color:var(--accent)}
+.pl-info{flex:1;min-width:0}
+.pl-title{font-size:14px;font-weight:600}
+.pl-step.pl-focus .pl-title{color:var(--accent)}
+.pl-desc{font-size:13px;color:var(--fg2);margin-top:2px;line-height:1.5}
+.pl-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.pl-badge.focus{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl-badge.other{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout>div:last-child{min-width:0}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+:root:not([data-theme="light"]) .callout{color:#f1e7f5}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .callout{color:#1a0524}}
+:root[data-theme="light"] .callout{color:#1a0524}
+
+.code-wrap{margin:16px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.kw{color:var(--c-kw)}.st{color:var(--c-st)}.cm{color:var(--c-cm);font-style:italic}.ty{color:var(--c-ty)}.nm{color:var(--c-nm)}.dc{color:var(--c-dc)}
+
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 14px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px;min-width:0}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px}
+.tab-content .code-header{border-radius:6px 6px 0 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px}
+.tab-content ul{margin:8px 0 12px 20px;font-size:13.5px;color:var(--fg2);line-height:1.7}
+.tab-content .callout{margin:14px 0 4px}
+
+.tbl-wrap{overflow-x:auto;margin:20px 0;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--bg3);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:none}
+td{color:var(--fg2)}
+td:first-child{color:var(--fg)}
+td.o-name code{color:var(--accent);font-weight:700}
+
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700}
+.scope-body{padding:14px 18px;font-size:13px;color:var(--fg2);line-height:1.55}
+.scope-body p{margin-bottom:8px}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+
+.wire{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch;margin:24px 0}
+.wire-node{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:12.5px;color:var(--fg2);min-width:0}
+.wire-node strong{display:block;color:var(--fg);font-size:13.5px;margin-bottom:4px}
+.wire-node.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg2))}
+.wire-arrow{display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:12px;text-align:center;line-height:1.2}
+@media (max-width:640px){.wire{grid-template-columns:1fr}.wire-arrow{transform:rotate(90deg);padding:2px 0}}
+
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.q-text{font-size:15px;font-weight:600;margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 12%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 12%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 14%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 14%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+textarea.code{display:block;width:100%;min-height:6em;background:var(--bg2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px}
+</style>
+</head>
+<body>
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav><div class="nav-inner">
+  <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+  <span class="nav-link" data-target="s-setup">Setup &amp; Opções</span>
+  <span class="nav-link" data-target="s-servidor">Servidor</span>
+  <span class="nav-link" data-target="s-cliente">Cliente</span>
+  <span class="nav-link" data-target="s-streaming">Streaming</span>
+  <span class="nav-link" data-target="s-extras">Erros &amp; Extras</span>
+  <span class="nav-link" data-target="s-quiz">Quiz</span>
+</div></nav>
+
+<div class="hero">
+  <div class="hero-badge">⚡ Microservices · gRPC</div>
+  <h1>NestJS <span>gRPC</span> em Microservices</h1>
+  <p>Contratos tipados em <code class="i">.proto</code>, chamadas sobre HTTP/2 e streaming nativo: como o Nest expõe e consome serviços gRPC com <code class="i">@GrpcMethod</code> e <code class="i">ClientGrpc</code>.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Transport.GRPC</span><span class="hero-tag">.proto</span><span class="hero-tag">@GrpcMethod</span>
+    <span class="hero-tag">@GrpcStreamMethod</span><span class="hero-tag">ClientGrpc</span><span class="hero-tag">Metadata</span><span class="hero-tag">Reflection</span>
+  </div>
+</div>
+
+<main>
+
+<!-- 1 CONCEITOS -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">⚡</span> O que é gRPC no Nest?</h2>
+  <p class="section-lead">gRPC é um framework de RPC de alto desempenho. Em vez de mensagens soltas com padrões (<code class="i">@MessagePattern</code>), você descreve <strong>serviços e métodos</strong> em um arquivo <code class="i">.proto</code> (Protocol Buffers) e o Nest roteia cada chamada para o handler cujo serviço + método correspondem ao contrato.</p>
+
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">📜</div><div class="card-title">Contrato em .proto</div><div class="card-desc">Serviços, métodos e mensagens ficam num arquivo único, compartilhado entre cliente e servidor. É a fonte da verdade da API.</div></div>
+    <div class="card"><div class="card-icon">🚄</div><div class="card-title">HTTP/2 + binário</div><div class="card-desc">Mensagens serializadas em Protocol Buffers trafegam sobre HTTP/2, com multiplexação e streaming nos dois sentidos.</div></div>
+    <div class="card"><div class="card-icon">🔀</div><div class="card-title">4 tipos de chamada</div><div class="card-desc">Unária, streaming do servidor, streaming do cliente e bidirecional, todos declarados com a palavra <code>stream</code> no .proto.</div></div>
+    <div class="card"><div class="card-icon">🧭</div><div class="card-title">Roteamento por serviço</div><div class="card-desc">O Nest casa <code>Serviço.Método</code> do .proto com <code>@GrpcMethod</code>. <code>@MessagePattern()</code> não é usado em gRPC.</div></div>
+  </div>
+
+  <h3>Anatomia de uma chamada</h3>
+  <div class="wire">
+    <div class="wire-node"><strong>Cliente Nest</strong><code>heroesService.findOne({ id: 1 })</code> via <code>ClientGrpc.getService()</code> retorna um <code>Observable</code>.</div>
+    <div class="wire-arrow">HTTP/2<br>protobuf</div>
+    <div class="wire-node hot"><strong>Servidor gRPC</strong>Carrega o <code>.proto</code> com <code>@grpc/proto-loader</code> e procura o handler de <code>HeroesService.FindOne</code>.</div>
+    <div class="wire-arrow">resposta<br>Observable</div>
+    <div class="wire-node"><strong>Handler</strong><code>@GrpcMethod('HeroesService', 'FindOne')</code> devolve o objeto <code>Hero</code>.</div>
+  </div>
+
+  <h3>Os quatro tipos de chamada e o decorator certo</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Tipo</th><th>No .proto</th><th>Decorator no handler</th></tr></thead>
+    <tbody>
+      <tr><td>Unária</td><td><code>rpc FindOne (HeroById) returns (Hero)</code></td><td><code>@GrpcMethod()</code></td></tr>
+      <tr><td>Stream do servidor</td><td><code>returns (stream Hero)</code></td><td><code>@GrpcMethod()</code> retornando um <code>Observable</code> que emite vários valores até completar</td></tr>
+      <tr><td>Stream do cliente</td><td><code>(stream HelloRequest) returns (HelloResponse)</code></td><td><code>@GrpcStreamMethod()</code> ou <code>@GrpcStreamCall()</code>. <code>@GrpcMethod()</code> não serve.</td></tr>
+      <tr><td>Bidirecional</td><td><code>(stream HelloRequest) returns (stream HelloResponse)</code></td><td><code>@GrpcStreamMethod()</code> (retornando <code>Observable</code>) ou <code>@GrpcStreamCall()</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout info"><div class="callout-icon">ℹ️</div><div><strong>Diferença-chave para os outros transportes:</strong> em Kafka, Redis ou RabbitMQ você identifica a mensagem por um <em>pattern</em>. Em gRPC a identidade é <code>pacote.Serviço/Método</code>, definida no .proto, e por isso <code>@MessagePattern()</code> fica de fora.</div></div>
+</section>
+
+<!-- 2 SETUP -->
+<section id="s-setup">
+  <h2><span class="s-icon">🛠️</span> Setup e opções do transporter</h2>
+  <p class="section-lead">Instale os dois pacotes de runtime, avise o Nest CLI para copiar os <code class="i">.proto</code> para o <code class="i">dist</code> e configure o microservice com <code class="i">Transport.GRPC</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="st-install">Instalação</button>
+      <button class="tab-btn" data-tab="st-proto">hero.proto</button>
+      <button class="tab-btn" data-tab="st-main">main.ts</button>
+    </div>
+    <div id="st-install" class="tab-content active">
+      <textarea class="code" data-lang="bash" data-title="terminal" readonly>npm i --save @grpc/grpc-js @grpc/proto-loader</textarea>
+      <p>Depois, no <code>nest-cli.json</code>, inclua os arquivos .proto nos assets e ative <code>watchAssets</code>, senão eles não chegam ao <code>dist</code>:</p>
+      <textarea class="code" data-lang="json" data-title="nest-cli.json" readonly>{
+  "compilerOptions": {
+    "assets": ["**/*.proto"],
+    "watchAssets": true
+  }
+}</textarea>
+    </div>
+    <div id="st-proto" class="tab-content">
+      <p>O contrato: um serviço com um método unário e as mensagens de entrada e saída.</p>
+      <textarea class="code" data-lang="protobuf" data-title="hero/hero.proto" readonly>syntax = "proto3";
+
+package hero;
+
+service HeroesService {
+  rpc FindOne (HeroById) returns (Hero) {}
+}
+
+message HeroById {
+  int32 id = 1;
+}
+
+message Hero {
+  int32 id = 1;
+  string name = 2;
+}</textarea>
+      <div class="callout tip"><div class="callout-icon">💡</div><div>Os números (<code>= 1</code>, <code>= 2</code>) são os <em>field numbers</em> usados na serialização binária, e não valores padrão. Para gerar interfaces TypeScript a partir dos .proto, a documentação cita o <code>ts-proto</code>.</div></div>
+    </div>
+    <div id="st-main" class="tab-content">
+      <textarea class="code" data-lang="typescript" data-title="main.ts" readonly>import { NestFactory } from '@nestjs/core';
+import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { join } from 'path';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
+    transport: Transport.GRPC,
+    options: {
+      package: 'hero',                                  // nome do pacote no .proto
+      protoPath: join(__dirname, 'hero/hero.proto'),    // caminho do contrato
+    },
+  });
+  await app.listen();
+}
+bootstrap();</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div>Sem <code>url</code>, o servidor escuta em <code>localhost:5000</code>. <code>package</code> e <code>protoPath</code> também aceitam <strong>arrays</strong>, para carregar vários pacotes ou arquivos.</div></div>
+    </div>
+  </div>
+
+  <h3>Todas as opções</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Opção</th><th>O que faz</th><th>Padrão</th></tr></thead>
+    <tbody>
+      <tr><td class="o-name"><code>package</code></td><td>Nome do pacote protobuf (aceita array).</td><td>obrigatória</td></tr>
+      <tr><td class="o-name"><code>protoPath</code></td><td>Caminho do .proto, absoluto ou relativo ao diretório de trabalho (aceita array). Dispensável se você passar um <code>packageDefinition</code> já carregado.</td><td>obrigatória</td></tr>
+      <tr><td class="o-name"><code>url</code></td><td>Endereço <code>host:porta</code>.</td><td><code>localhost:5000</code></td></tr>
+      <tr><td class="o-name"><code>protoLoader</code></td><td>Pacote que carrega os .proto.</td><td><code>@grpc/proto-loader</code></td></tr>
+      <tr><td class="o-name"><code>loader</code></td><td>Opções do proto-loader, como <code>keepCase</code>.</td><td>-</td></tr>
+      <tr><td class="o-name"><code>credentials</code></td><td>Credenciais do servidor (ou do canal, no cliente).</td><td>insecure</td></tr>
+      <tr><td class="o-name"><code>maxPendingResponses</code></td><td>Limite de respostas de stream aguardando o cliente. Ao exceder, a chamada falha com <code>RESOURCE_EXHAUSTED</code>. Só no servidor.</td><td><code>1000</code> (<code>0</code> desativa)</td></tr>
+      <tr><td class="o-name"><code>gracefulShutdown</code></td><td>O servidor para de aceitar chamadas e espera as em andamento terminarem. Só no servidor.</td><td><code>false</code></td></tr>
+      <tr><td class="o-name"><code>gracePeriod</code></td><td>Tempo máximo (ms) do shutdown gracioso; <code>0</code> cancela na hora.</td><td><code>10000</code></td></tr>
+      <tr><td class="o-name"><code>onLoadPackageDefinition</code></td><td>Hook <code>(pkg, server)</code> chamado após carregar o pacote. Usado para reflection e health checks.</td><td>-</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 3 SERVIDOR -->
+<section id="s-servidor">
+  <h2><span class="s-icon">🖥️</span> Handlers no servidor: @GrpcMethod</h2>
+  <p class="section-lead"><code class="i">@GrpcMethod()</code> liga um método do controller a um método do serviço declarado no .proto. O handler recebe o payload, os metadados e o objeto da chamada.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="sv-full">Forma completa</button>
+      <button class="tab-btn" data-tab="sv-names">Inferência de nomes</button>
+      <button class="tab-btn" data-tab="sv-obs">Retornando Observable</button>
+    </div>
+    <div id="sv-full" class="tab-content active">
+      <textarea class="code" data-lang="typescript" data-title="heroes.controller.ts" readonly>import { Controller } from '@nestjs/common';
+import { GrpcMethod } from '@nestjs/microservices';
+import { Metadata, ServerUnaryCall } from '@grpc/grpc-js';
+
+@Controller()
+export class HeroesController {
+  @GrpcMethod('HeroesService', 'FindOne')
+  findOne(data: HeroById, metadata: Metadata, call: ServerUnaryCall<any, any>): Hero {
+    const items = [
+      { id: 1, name: 'John' },
+      { id: 2, name: 'Doe' },
+    ];
+    return items.find(({ id }) => id === data.id);
+  }
+}</textarea>
+      <ul>
+        <li><code>data</code>: o payload já decodificado (<code>HeroById</code>).</li>
+        <li><code>metadata</code>: cabeçalhos da chamada (instância de <code>Metadata</code>).</li>
+        <li><code>call</code>: a chamada gRPC; expõe, entre outros, <code>sendMetadata()</code>.</li>
+      </ul>
+    </div>
+    <div id="sv-names" class="tab-content">
+      <p>Os dois argumentos do decorator são opcionais. O Nest preenche o que faltar:</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Você escreve</th><th>Nest assume</th></tr></thead>
+        <tbody>
+          <tr><td><code>@GrpcMethod('HeroesService', 'FindOne')</code></td><td>Serviço e método exatamente como informados</td></tr>
+          <tr><td><code>@GrpcMethod('HeroesService')</code> em <code>findOne()</code></td><td>Método = nome do handler com a primeira letra maiúscula (<code>findOne</code> → <code>FindOne</code>)</td></tr>
+          <tr><td><code>@GrpcMethod()</code> na classe <code>HeroesService</code></td><td>Serviço = <strong>nome da classe</strong>; método pelo nome do handler</td></tr>
+        </tbody>
+      </table></div>
+      <textarea class="code" data-lang="typescript" data-title="inferência" readonly>@Controller()
+export class HeroesService {          // nome da classe vira o nome do serviço
+  @GrpcMethod()
+  findOne(data: HeroById): Hero {     // findOne vira FindOne
+    return { id: data.id, name: 'John' };
+  }
+}</textarea>
+    </div>
+    <div id="sv-obs" class="tab-content">
+      <p>Handlers podem retornar um <code>Observable</code>, que emite valores até completar. Em uma chamada com <code>returns (stream Hero)</code>, cada emissão vira uma mensagem enviada ao cliente.</p>
+      <textarea class="code" data-lang="typescript" data-title="server streaming" readonly>import { Observable, from } from 'rxjs';
+
+@GrpcMethod('HeroesService', 'FindMany')
+findMany(data: HeroFilter): Observable<Hero> {
+  return from([
+    { id: 1, name: 'John' },
+    { id: 2, name: 'Doe' },
+  ]);   // emite 2 mensagens e completa a chamada
+}</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div>Se o handler nunca completar o <code>Observable</code>, a chamada de stream fica aberta. Com <code>gracefulShutdown</code> ligado, isso faz o servidor esperar o <code>gracePeriod</code> inteiro ao encerrar.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 CLIENTE -->
+<section id="s-cliente">
+  <h2><span class="s-icon">📡</span> Consumindo: ClientGrpc</h2>
+  <p class="section-lead">Registre o pacote em um módulo, injete o <code class="i">ClientGrpc</code>, obtenha o proxy do serviço com <code class="i">getService()</code> e chame os métodos. Cada chamada devolve um <code class="i">Observable</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cl-module">ClientsModule</button>
+      <button class="tab-btn" data-tab="cl-inject">Injeção + getService</button>
+      <button class="tab-btn" data-tab="cl-meta">Enviando Metadata</button>
+      <button class="tab-btn" data-tab="cl-alt">@Client e Factory</button>
+    </div>
+    <div id="cl-module" class="tab-content active">
+      <textarea class="code" data-lang="typescript" data-title="app.module.ts" readonly>import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { join } from 'path';
+
+@Module({
+  imports: [
+    ClientsModule.register([
+      {
+        name: 'HERO_PACKAGE',                 // token de injeção
+        transport: Transport.GRPC,
+        options: {
+          package: 'hero',
+          protoPath: join(__dirname, 'hero/hero.proto'),
+        },
+      },
+    ]),
+  ],
+})
+export class AppModule {}</textarea>
+      <div class="callout tip"><div class="callout-icon">💡</div><div><code>register()</code> aceita vários objetos, então dá para registrar vários pacotes (cada um com seu <code>name</code>) no mesmo módulo.</div></div>
+    </div>
+    <div id="cl-inject" class="tab-content">
+      <textarea class="code" data-lang="typescript" data-title="app.service.ts" readonly>import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { ClientGrpc } from '@nestjs/microservices';
+import { Observable } from 'rxjs';
+
+interface HeroesService {
+  findOne(data: { id: number }): Observable<any>;   // lowerCamelCase!
+}
+
+@Injectable()
+export class AppService implements OnModuleInit {
+  private heroesService: HeroesService;
+
+  constructor(@Inject('HERO_PACKAGE') private client: ClientGrpc) {}
+
+  onModuleInit() {
+    this.heroesService = this.client.getService<HeroesService>('HeroesService');
+  }
+
+  getHero(): Observable<any> {
+    return this.heroesService.findOne({ id: 1 });
+  }
+}</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div>No .proto o método é <code>FindOne</code>; no proxy do cliente ele aparece em <strong>lowerCamelCase</strong> (<code>findOne</code>). Para obter o valor, faça <code>subscribe()</code> ou converta com <code>lastValueFrom()</code>.</div></div>
+    </div>
+    <div id="cl-meta" class="tab-content">
+      <p>Metadados vão como segundo argumento da chamada. Para isso, o método precisa estar declarado com o parâmetro na interface do serviço.</p>
+      <textarea class="code" data-lang="typescript" data-title="enviando Metadata" readonly>import { Metadata } from '@grpc/grpc-js';
+
+interface HeroesService {
+  findOne(data: HeroById, metadata: Metadata): Observable<Hero>;
+}
+
+getHero(): Observable<Hero> {
+  const metadata = new Metadata();
+  metadata.add('Set-Cookie', 'yummy_cookie=choco');
+
+  return this.heroesService.findOne({ id: 1 }, metadata);
+}</textarea>
+      <div class="callout danger"><div class="callout-icon">🚫</div><div><strong>Campos com <code>_</code> no nome não são enviados</strong> a menos que <code>keepCase</code> esteja ativo em <code>loader</code>. Ex.: <code>options: { loader: { keepCase: true } }</code>.</div></div>
+    </div>
+    <div id="cl-alt" class="tab-content">
+      <p>Alternativas ao <code>ClientsModule</code>: o decorator <code>@Client()</code> cria o <code>ClientGrpc</code> direto numa propriedade, e o <code>ClientProxyFactory</code> atende casos mais dinâmicos.</p>
+      <textarea class="code" data-lang="typescript" data-title="@Client()" readonly>import { Client, ClientGrpc, Transport } from '@nestjs/microservices';
+
+@Injectable()
+export class AppService implements OnModuleInit {
+  @Client({
+    transport: Transport.GRPC,
+    options: {
+      package: 'hero',
+      protoPath: join(__dirname, 'hero/hero.proto'),
+    },
+  })
+  client: ClientGrpc;
+
+  private heroesService: HeroesService;
+
+  onModuleInit() {
+    this.heroesService = this.client.getService<HeroesService>('HeroesService');
+  }
+}</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div>A propriedade criada por <code>@Client()</code> é mais difícil de testar e de compartilhar. Para a maioria dos casos, prefira <code>ClientsModule</code> com injeção.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 STREAMING -->
+<section id="s-streaming">
+  <h2><span class="s-icon">🌊</span> Streaming</h2>
+  <p class="section-lead">Para chamadas em que o <strong>cliente</strong> envia um stream, <code class="i">@GrpcMethod()</code> não basta. O Nest oferece duas abordagens: baseada em <strong>Subject</strong> (RxJS) ou em <strong>stream nativo</strong> do gRPC.</p>
+
+  <h3>Contrato de exemplo</h3>
+  <textarea class="code" data-lang="protobuf" data-title="hello/hello.proto" readonly>syntax = "proto3";
+
+package hello;
+
+service HelloService {
+  rpc BidiHello (stream HelloRequest) returns (stream HelloResponse);
+  rpc LotsOfGreetings (stream HelloRequest) returns (HelloResponse);
+}
+
+message HelloRequest  { string greeting = 1; }
+message HelloResponse { string reply = 1; }</textarea>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="sm-subject">@GrpcStreamMethod</button>
+      <button class="tab-btn" data-tab="sm-call">@GrpcStreamCall (bidi)</button>
+      <button class="tab-btn" data-tab="sm-client">@GrpcStreamCall (cliente → 1 resposta)</button>
+      <button class="tab-btn" data-tab="sm-consumer">Cliente envia stream</button>
+    </div>
+    <div id="sm-subject" class="tab-content active">
+      <p>Abordagem Subject: as mensagens chegam como um <code>Observable</code> e você devolve outro <code>Observable</code> com as respostas.</p>
+      <textarea class="code" data-lang="typescript" data-title="@GrpcStreamMethod" readonly>import { Observable, Subject } from 'rxjs';
+import { GrpcStreamMethod } from '@nestjs/microservices';
+
+@GrpcStreamMethod('HelloService', 'BidiHello')
+bidiHello(messages: Observable<any>, metadata: Metadata, call: ServerDuplexStream<any, any>): Observable<any> {
+  const subject = new Subject();
+
+  messages.subscribe({
+    next: (message) => {
+      console.log(message);
+      subject.next({ reply: 'Hello, world!' });
+    },
+    complete: () => subject.complete(),
+  });
+
+  return subject.asObservable();
+}</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div>Em fluxo <strong>full-duplex</strong>, o método <code>@GrpcStreamMethod()</code> precisa retornar um <code>Observable</code>.</div></div>
+    </div>
+    <div id="sm-call" class="tab-content">
+      <p>Abordagem nativa: como a resposta também é stream, o handler recebe um <code>ServerDuplexStream</code>, com <code>.on('data')</code>, <code>.write()</code> e <code>.end()</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="@GrpcStreamCall bidirecional" readonly>@GrpcStreamCall('HelloService', 'BidiHello')
+bidiHello(requestStream: any) {
+  requestStream.on('data', (message: any) => {
+    console.log(message);
+    requestStream.write({ reply: 'Hello, world!' });   // responde a cada mensagem
+  });
+}</textarea>
+    </div>
+    <div id="sm-client" class="tab-content">
+      <p>Quando a resposta <strong>não</strong> é stream (<code>LotsOfGreetings</code>), o handler recebe <code>(requestStream, callback)</code>. Você chama o <code>callback</code> ao fim do stream de entrada.</p>
+      <textarea class="code" data-lang="typescript" data-title="@GrpcStreamCall, resposta única" readonly>@GrpcStreamCall('HelloService', 'LotsOfGreetings')
+lotsOfGreetings(
+  requestStream: any,
+  callback: (err: unknown, value: HelloResponse) => void,
+) {
+  requestStream.on('data', (message: any) => console.log(message));
+  requestStream.on('end', () => callback(null, { reply: 'Hello, world!' }));
+}</textarea>
+    </div>
+    <div id="sm-consumer" class="tab-content">
+      <p>No cliente, um <code>ReplaySubject</code> serve para enviar várias mensagens: chame <code>next()</code> para cada uma e <code>complete()</code> no fim.</p>
+      <textarea class="code" data-lang="typescript" data-title="cliente enviando stream" readonly>import { ReplaySubject } from 'rxjs';
+
+interface HelloService {
+  bidiHello(upstream: Observable<HelloRequest>): Observable<HelloResponse>;
+}
+
+greet(): Observable<HelloResponse> {
+  const helloService = this.client.getService<HelloService>('HelloService');
+
+  const request$ = new ReplaySubject<HelloRequest>();
+  request$.next({ greeting: 'Hello (1)!' });
+  request$.next({ greeting: 'Hello (2)!' });
+  request$.complete();
+
+  return helloService.bidiHello(request$);
+}</textarea>
+    </div>
+  </div>
+
+  <h3>Qual abordagem escolher?</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th></th><th>@GrpcStreamMethod()</th><th>@GrpcStreamCall()</th></tr></thead>
+    <tbody>
+      <tr><td>Estilo</td><td>RxJS (Observable / Subject)</td><td>Stream nativo do gRPC (eventos)</td></tr>
+      <tr><td>Entrada</td><td>Recebe as mensagens como <code>Observable</code></td><td>Recebe o <code>requestStream</code>; usa <code>.on('data')</code></td></tr>
+      <tr><td>Resposta em stream</td><td>Retorna um <code>Observable</code></td><td>Escreve com <code>.write()</code> / <code>.end()</code></td></tr>
+      <tr><td>Resposta única</td><td>Retorna um <code>Observable</code> com 1 valor</td><td>Chama o <code>callback</code> no evento <code>end</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 6 EXTRAS -->
+<section id="s-extras">
+  <h2><span class="s-icon">🧰</span> Erros, Metadata, Reflection e Health</h2>
+  <p class="section-lead">Quatro tópicos que separam um demo de um serviço de produção: devolver status gRPC corretos, trocar metadados, permitir inspeção da API e expor um health check.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ex-err">Exceções</button>
+      <button class="tab-btn" data-tab="ex-meta">Metadata</button>
+      <button class="tab-btn" data-tab="ex-refl">Reflection</button>
+      <button class="tab-btn" data-tab="ex-health">Health check</button>
+    </div>
+    <div id="ex-err" class="tab-content active">
+      <p>Um <code>RpcException</code> simples chega ao cliente com o status <code>UNKNOWN</code>. Segundo a documentação, a partir do NestJS v12 o <code>@nestjs/microservices</code> traz exceções específicas, uma para cada código do enum <code>GrpcStatus</code>, mais o <code>GrpcExceptionFilter</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="exceções gRPC" readonly>import {
+  GrpcException,
+  GrpcNotFoundException,
+  GrpcExceptionFilter,
+  GrpcStatus,
+} from '@nestjs/microservices';
+
+@GrpcMethod('HeroesService', 'FindOne')
+findOne(data: HeroById): Hero {
+  const hero = this.repo.find(data.id);
+  if (!hero) {
+    throw new GrpcNotFoundException('Herói não encontrado');       // status NOT_FOUND
+  }
+  return hero;
+}
+
+// status explícito
+throw new GrpcException('Limite excedido', GrpcStatus.RESOURCE_EXHAUSTED);
+
+// main.ts: registre o filtro para as exceções virarem erros gRPC corretos
+app.useGlobalFilters(new GrpcExceptionFilter());</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div>O filtro também trata <code>RpcException</code>: usa a propriedade numérica <code>code</code> ou <code>status</code>, se existir, ou <code>UNKNOWN</code>.</div></div>
+    </div>
+    <div id="ex-meta" class="tab-content">
+      <p>Leitura: nos handlers <code>@GrpcMethod()</code> e <code>@GrpcStreamMethod()</code>, os metadados chegam no segundo argumento. Envio pelo servidor: <code>call.sendMetadata()</code> (ou o <code>sendMetadata()</code> do <code>ServerDuplexStream</code>).</p>
+      <textarea class="code" data-lang="typescript" data-title="metadata no servidor" readonly>@GrpcMethod('HeroesService', 'FindOne')
+findOne(data: HeroById, metadata: Metadata, call: ServerUnaryCall<any, any>): Hero {
+  const token = metadata.get('authorization');      // lê o que o cliente enviou
+
+  const serverMetadata = new Metadata();
+  serverMetadata.add('Set-Cookie', 'yummy_cookie=choco');
+  call.sendMetadata(serverMetadata);                // envia ao cliente
+
+  return { id: data.id, name: 'John' };
+}</textarea>
+      <div class="callout tip"><div class="callout-icon">💡</div><div>Em <code>@GrpcStreamCall()</code> os metadados chegam pelo evento <code>'metadata'</code> do <code>requestStream</code>: <code>requestStream.on('metadata', (md) =&gt; md.get('X-Meta'))</code>.</div></div>
+    </div>
+    <div id="ex-refl" class="tab-content">
+      <p>Reflection deixa ferramentas como grpc-ui e Postman descobrirem os serviços sem o arquivo .proto. Instale <code>@grpc/reflection</code> e plugue no hook <code>onLoadPackageDefinition</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="reflection" readonly>import { ReflectionService } from '@grpc/reflection';
+
+options: {
+  package: 'hero',
+  protoPath: join(__dirname, 'hero/hero.proto'),
+  onLoadPackageDefinition: (pkg, server) => {
+    new ReflectionService(pkg).addToServer(server);
+  },
+},</textarea>
+    </div>
+    <div id="ex-health" class="tab-content">
+      <p>Instale <code>grpc-health-check</code>. O <code>protoPath</code> deve incluir o proto de health check exportado pelo pacote, além do seu. No hook, crie o <code>HealthImplementation</code> e marque o status <code>''</code> como <code>SERVING</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="health check" readonly>import { HealthImplementation, protoPath as healthProtoPath } from 'grpc-health-check';
+
+const healthImpl = new HealthImplementation({ '': 'UNKNOWN' });
+
+options: {
+  package: ['hero', 'grpc.health.v1'],
+  protoPath: [join(__dirname, 'hero/hero.proto'), healthProtoPath],
+  onLoadPackageDefinition: (pkg, server) => {
+    healthImpl.addToServer(server);
+    healthImpl.setStatus('', 'SERVING');
+  },
+},</textarea>
+      <div class="callout tip"><div class="callout-icon">💡</div><div>Em contêineres, a CLI <code>grpc-health-probe</code> consegue testar esse health check (útil em probes de orquestradores).</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 QUIZ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz: gRPC em Microservices</h2>
+  <p class="section-lead">Sete questões para fixar o essencial.</p>
+  <div id="quiz"></div>
+  <div class="quiz-score" id="quiz-score">
+    <div class="score-num" id="score-num"></div>
+    <div class="score-label">de 7 questões corretas</div>
+    <div class="score-msg" id="score-msg"></div>
+    <button class="btn-restart" id="btn-restart">Refazer quiz</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* THEME */
+(function(){
+  var root=document.documentElement,btn=document.getElementById('theme-toggle');
+  var theme=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+  try{var s=localStorage.getItem('grpc-theme');if(s==='dark'||s==='light')theme=s}catch(e){}
+  function apply(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('grpc-theme',t)}catch(e){}}
+  apply(theme);
+  btn.addEventListener('click',function(){apply(theme==='dark'?'light':'dark')});
+})();
+
+/* SYNTAX HIGHLIGHT + CODE BLOCKS */
+var KW='import|from|export|class|const|let|var|return|new|async|await|implements|interface|extends|if|else|function|throw|private|public|readonly|syntax|package|service|rpc|message|returns|stream|string|int32|options|true|false|null|this|void|any|number|boolean';
+var RX=new RegExp('(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)|(\'[^\'\\n]*\'|"[^"\\n]*"|`[^`]*`)|(@[A-Za-z]+)|\\b('+KW+')\\b|\\b([A-Z][A-Za-z0-9_]*)\\b|\\b(\\d+)\\b','g');
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hl(code,lang){
+  if(lang==='bash')return esc(code);
+  var out='',last=0,m;RX.lastIndex=0;
+  while((m=RX.exec(code))){
+    out+=esc(code.slice(last,m.index));
+    var cls=m[1]?'cm':m[2]?'st':m[3]?'dc':m[4]?'kw':m[5]?'ty':'nm';
+    out+='<span class="'+cls+'">'+esc(m[0])+'</span>';
+    last=m.index+m[0].length;
+  }
+  return out+esc(code.slice(last));
+}
+document.querySelectorAll('textarea.code').forEach(function(ta){
+  var code=ta.value,lang=ta.dataset.lang||'',title=ta.dataset.title||lang;
+  var wrap=document.createElement('div');wrap.className='code-wrap';
+  wrap.innerHTML='<div class="code-header"><span class="code-lang"></span><button class="code-copy" type="button">Copiar</button></div><pre><code></code></pre>';
+  wrap.querySelector('.code-lang').textContent=lang+' · '+title;
+  wrap.querySelector('code').innerHTML=hl(code,lang);
+  wrap.querySelector('.code-copy').addEventListener('click',function(e){
+    var b=e.currentTarget;
+    function ok(){b.textContent='✓ Copiado';setTimeout(function(){b.textContent='Copiar'},2000)}
+    try{navigator.clipboard.writeText(code).then(ok).catch(function(){sel()})}catch(x){sel()}
+    function sel(){var r=document.createRange();r.selectNodeContents(wrap.querySelector('code'));var s=window.getSelection();s.removeAllRanges();s.addRange(r)}
+  });
+  ta.replaceWith(wrap);
+});
+
+/* SCROLL SPY */
+var navLinks=document.querySelectorAll('.nav-link');
+var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)navLinks.forEach(function(l){l.classList.toggle('active',l.dataset.target===e.target.id)})})},{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section[id]').forEach(function(s){spy.observe(s)});
+navLinks.forEach(function(l){l.addEventListener('click',function(){var t=document.getElementById(l.dataset.target);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
+
+/* TABS */
+document.querySelectorAll('.tab-buttons').forEach(function(g){
+  var w=g.closest('.tabs-wrap');
+  g.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){
+    g.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active')});
+    w.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');var c=document.getElementById(b.dataset.tab);if(c)c.classList.add('active');
+  })});
+});
+
+/* QUIZ */
+var QUIZ=[
+ {q:'Qual decorator <b>não</b> é usado para rotear mensagens em um microservice gRPC?',o:['@GrpcMethod()','@GrpcStreamMethod()','@MessagePattern()','@GrpcStreamCall()'],c:2,
+  f:['Esse é o decorator principal do gRPC, ligado a Serviço + Método do .proto.','Esse é usado em chamadas com stream (abordagem Subject/RxJS).','Correto! O roteamento em gRPC é por serviço e método declarados no .proto, então @MessagePattern() não é usado.','Esse é usado em chamadas com stream (abordagem de stream nativo).']},
+ {q:'Se você usar <code>@GrpcMethod()</code> sem argumentos, de onde o Nest tira o nome do serviço?',o:['Do nome do pacote em package','Do nome da classe do controller','Do nome do arquivo .proto','Do primeiro serviço encontrado no .proto'],c:1,
+  f:['O package identifica o namespace protobuf, não o serviço.','Correto! Sem argumentos, o nome da classe vira o nome do serviço (e o método usa o nome do handler com a primeira letra maiúscula).','O nome do arquivo não participa do roteamento.','O Nest não adivinha: usa o nome da classe.']},
+ {q:'No .proto o método se chama <code>FindOne</code>. Como você o chama no proxy obtido por <code>getService()</code>?',o:['<code>FindOne()</code>, idêntico ao .proto','<code>find_one()</code>','<code>send("FindOne")</code>','<code>findOne()</code>, em lowerCamelCase, retornando Observable'],c:3,
+  f:['O proxy converte o nome para lowerCamelCase.','Snake case não é usado pelo proxy.','send() é do ClientProxy de outros transportes; em gRPC você chama o método do serviço direto.','Correto! O método vira lowerCamelCase e devolve um Observable.']},
+ {q:'<code>LotsOfGreetings</code> recebe um stream do cliente e devolve uma única resposta. Qual decorator é válido?',o:['@GrpcStreamMethod() ou @GrpcStreamCall()','Somente @GrpcMethod()','@MessagePattern()','Qualquer um, todos funcionam'],c:0,
+  f:['Correto! Com stream de entrada, @GrpcMethod() não serve. Use @GrpcStreamMethod() ou @GrpcStreamCall() (neste, com callback no evento end).','@GrpcMethod() não suporta stream de entrada.','@MessagePattern() não é usado em gRPC.','Nem todos: @GrpcMethod() e @MessagePattern() não servem aqui.']},
+ {q:'Um handler gRPC lança um <code>RpcException</code> simples, sem código. Que status o cliente recebe?',o:['NOT_FOUND','INTERNAL','UNKNOWN','OK, com corpo vazio'],c:2,
+  f:['NOT_FOUND exige uma exceção específica, como GrpcNotFoundException.','O Nest não converte para INTERNAL por conta própria.','Correto! Um RpcException simples vira UNKNOWN. Para outros status, use as exceções Grpc* ou informe code/status no erro e registre o GrpcExceptionFilter.','Uma exceção sempre falha a chamada.']},
+ {q:'Como permitir que o grpc-ui ou o Postman descubram seus serviços sem o arquivo .proto?',o:['Ativando gracefulShutdown','Usando @grpc/reflection no onLoadPackageDefinition','Trocando o protoLoader','Expondo o .proto por uma rota HTTP'],c:1,
+  f:['gracefulShutdown trata do encerramento do servidor.','Correto! Com new ReflectionService(pkg).addToServer(server) dentro de onLoadPackageDefinition, as ferramentas inspecionam a API via reflection.','protoLoader só define quem carrega os .proto.','Não é o mecanismo previsto: a solução é reflection.']},
+ {q:'Com <code>gracefulShutdown</code> ativo, o que acontece se um stream nunca terminar?',o:['O servidor cancela o stream imediatamente','O Nest completa o stream sozinho','A chamada falha com RESOURCE_EXHAUSTED','O servidor espera o gracePeriod inteiro'],c:3,
+  f:['O cancelamento imediato só ocorre com gracePeriod igual a 0.','O Nest não completa streams por você.','RESOURCE_EXHAUSTED está ligado a maxPendingResponses, não ao shutdown.','Correto! Um stream que nunca termina mantém o shutdown esperando o gracePeriod completo (padrão: 10000 ms).']}
+];
+(function(){
+  var box=document.getElementById('quiz'),answered=[],score=0;
+  QUIZ.forEach(function(d,qi){
+    answered.push(false);
+    var el=document.createElement('div');el.className='quiz-q';
+    el.innerHTML='<div class="q-num">Questão '+(qi+1)+' de '+QUIZ.length+'</div><div class="q-text">'+d.q+'</div><div class="quiz-opts"></div><div class="q-feedback"></div>';
+    var opts=el.querySelector('.quiz-opts');
+    d.o.forEach(function(t,i){
+      var b=document.createElement('button');b.type='button';b.className='quiz-opt';
+      b.innerHTML='<span class="opt-mark"></span><span>'+(t.indexOf('<code>')<0&&t.charAt(0)==='@'&&t.indexOf(' ')<0?'<code class="i">'+esc(t)+'</code>':t)+'</span>';
+      b.addEventListener('click',function(){
+        if(answered[qi])return;answered[qi]=true;
+        var fb=el.querySelector('.q-feedback');
+        opts.querySelectorAll('.quiz-opt').forEach(function(o,k){o.disabled=true;if(k===d.c){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+        if(i===d.c){score++;fb.className='q-feedback ok show'}
+        else{b.classList.add('wrong');b.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+        fb.textContent=d.f[i];
+        if(answered.every(Boolean))finish();
+      });
+      opts.appendChild(b);
+    });
+    box.appendChild(el);
+  });
+  function finish(){
+    var s=document.getElementById('quiz-score');s.classList.add('show');
+    document.getElementById('score-num').textContent=score;
+    var p=score/QUIZ.length;
+    document.getElementById('score-msg').textContent=p===1?'Perfeito! Você domina o gRPC no Nest.':p>=0.7?'Muito bem! Falta pouco para dominar o tema.':p>=0.5?'Bom caminho. Revise os decorators de stream e os nomes inferidos.':'Vale rever o roteamento por serviço/método e os decorators de cada tipo de chamada.';
+    s.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  document.getElementById('btn-restart').addEventListener('click',function(){
+    score=0;answered=answered.map(function(){return false});
+    box.querySelectorAll('.quiz-q').forEach(function(q){
+      q.querySelectorAll('.quiz-opt').forEach(function(o){o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+      var f=q.querySelector('.q-feedback');f.className='q-feedback';f.textContent='';
+    });
+    document.getElementById('quiz-score').classList.remove('show');
+    document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

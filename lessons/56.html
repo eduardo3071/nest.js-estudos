@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS NATS Microservices</title>
+<meta name="claude:search" content="Guia interativo em português sobre o transporter NATS em microservices do NestJS: subjects, requisição-resposta com send, eventos com emit, queue groups, wildcards, NatsContext, headers com NatsRecordBuilder, status e unwrap. Tem abas de código, tabelas de opções e um quiz de 7 questões. Visual escuro com acento verde-azulado, semelhante a uma página de documentação técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* TOKENS — dark-first (verde-azulado / teal) */
+:root{
+  --bg:#02100e;--bg2:#07201d;--bg3:#0c2e2a;--border:#135048;--muted:#4bb5a8;
+  --fg:#f0fdfa;--fg2:#99f6e4;--accent:#2dd4bf;--accent2:#14b8a6;
+  --info-bg:#0a1522;--info-bd:#3b82f6;--tip-bg:#0d1f17;--tip-bd:#22c55e;
+  --warn-bg:#1f1300;--warn-bd:#f59e0b;--danger-bg:#200a0a;--danger-bd:#ef4444;--success-bg:#0d1f17;--success-bd:#22c55e;
+  --c-kw:#c4b5fd;--c-st:#86efac;--c-cm:#9b86a8;--c-ty:#67e8f9;--c-nm:#fbbf24;--c-dc:#f9a8d4;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#f0fdfa;--bg2:#ffffff;--bg3:#ccfbf1;--border:#a7ebe0;--muted:#0f766e;
+    --fg:#022c27;--fg2:#134e4a;--accent:#0f766e;--accent2:#115e59;
+    --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+    --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+    --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f0fdfa;--bg2:#ffffff;--bg3:#ccfbf1;--border:#a7ebe0;--muted:#0f766e;
+  --fg:#022c27;--fg2:#134e4a;--accent:#0f766e;--accent2:#115e59;
+  --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+  --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+  --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre,textarea{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#theme-toggle{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.hero{padding:56px 16px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:640px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+main{max-width:900px;margin:0 auto;padding:0 16px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+.s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;margin:32px 0 14px}
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px}
+code.i,.section-lead code,.card-desc code,.pl-desc code,.callout code,.tab-content p code,.tab-content li code,.op-body code,td code,.flow-cell code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.85em;color:var(--fg)}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:0;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+
+.pipeline{display:flex;flex-direction:column;margin:24px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-step{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.pl-step:last-child{border-bottom:none}
+.pl-step.pl-focus{background:color-mix(in srgb,var(--accent) 9%,var(--bg2));border-left:3px solid var(--accent)}
+.pl-num{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+.pl-step.pl-focus .pl-num{border-color:var(--accent);color:var(--accent)}
+.pl-info{flex:1;min-width:0}
+.pl-title{font-size:14px;font-weight:600}
+.pl-step.pl-focus .pl-title{color:var(--accent)}
+.pl-desc{font-size:13px;color:var(--fg2);margin-top:2px;line-height:1.5}
+.pl-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.pl-badge.focus{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl-badge.other{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout>div:last-child{min-width:0}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+:root:not([data-theme="light"]) .callout{color:#e6f7f4}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .callout{color:#022c27}}
+:root[data-theme="light"] .callout{color:#022c27}
+
+.code-wrap{margin:16px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.kw{color:var(--c-kw)}.st{color:var(--c-st)}.cm{color:var(--c-cm);font-style:italic}.ty{color:var(--c-ty)}.nm{color:var(--c-nm)}.dc{color:var(--c-dc)}
+
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 14px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px;min-width:0}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px}
+.tab-content .code-header{border-radius:6px 6px 0 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px}
+.tab-content ul{margin:8px 0 12px 20px;font-size:13.5px;color:var(--fg2);line-height:1.7}
+.tab-content .callout{margin:14px 0 4px}
+
+.tbl-wrap{overflow-x:auto;margin:20px 0;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--bg3);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:none}
+td{color:var(--fg2)}
+td:first-child{color:var(--fg)}
+td.o-name code{color:var(--accent);font-weight:700}
+
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700}
+.scope-body{padding:14px 18px;font-size:13px;color:var(--fg2);line-height:1.55}
+.scope-body p{margin-bottom:8px}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+
+.wire{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch;margin:24px 0}
+.wire-node{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:12.5px;color:var(--fg2);min-width:0}
+.wire-node strong{display:block;color:var(--fg);font-size:13.5px;margin-bottom:4px}
+.wire-node.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg2))}
+.wire-arrow{display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:12px;text-align:center;line-height:1.2}
+@media (max-width:640px){.wire{grid-template-columns:1fr}.wire-arrow{transform:rotate(90deg);padding:2px 0}}
+
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.q-text{font-size:15px;font-weight:600;margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 12%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 12%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 14%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 14%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+textarea.code{display:block;width:100%;min-height:6em;background:var(--bg2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px}
+</style>
+</head>
+<body>
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav><div class="nav-inner">
+  <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+  <span class="nav-link" data-target="s-setup">Setup &amp; Opções</span>
+  <span class="nav-link" data-target="s-mensagens">Requisição &amp; Eventos</span>
+  <span class="nav-link" data-target="s-subjects">Subjects &amp; Filas</span>
+  <span class="nav-link" data-target="s-contexto">Contexto &amp; Headers</span>
+  <span class="nav-link" data-target="s-status">Status &amp; Driver</span>
+  <span class="nav-link" data-target="s-quiz">Quiz</span>
+</div></nav>
+
+<div class="hero">
+  <div class="hero-badge">📡 Microservices · NATS</div>
+  <h1>NestJS <span>NATS</span> em Microservices</h1>
+  <p>Mensageria leve baseada em <em>subjects</em>: requisição-resposta com <code class="i">send</code>, eventos com <code class="i">emit</code>, filas de balanceamento, wildcards e headers.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Transport.NATS</span><span class="hero-tag">@MessagePattern</span><span class="hero-tag">queue groups</span>
+    <span class="hero-tag">wildcards</span><span class="hero-tag">NatsContext</span><span class="hero-tag">NatsRecordBuilder</span><span class="hero-tag">status / unwrap</span>
+  </div>
+</div>
+
+<main>
+
+<!-- 1 CONCEITOS -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">📡</span> O que é o NATS no Nest?</h2>
+  <p class="section-lead">NATS é um sistema de mensageria de código aberto, leve e rápido. As mensagens trafegam por <strong>subjects</strong> (nomes como <code class="i">time.us.east</code>): quem publica escreve em um subject e quem assina recebe. No Nest, o transporter <code class="i">Transport.NATS</code> mapeia os dois estilos de comunicação (requisição-resposta e eventos) sobre esse mecanismo.</p>
+
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">🏷️</div><div class="card-title">Subjects</div><div class="card-desc">Endereços das mensagens, em tokens separados por ponto. O pattern do handler no Nest vira o subject assinado.</div></div>
+    <div class="card"><div class="card-icon">📣</div><div class="card-title">Pub/Sub nativo</div><div class="card-desc">Eventos usam o publish-subscribe do NATS: todos os assinantes ativos do subject recebem a mensagem (fan-out).</div></div>
+    <div class="card"><div class="card-icon">⚖️</div><div class="card-title">Queue groups</div><div class="card-desc">Instâncias no mesmo grupo dividem a carga: cada mensagem vai para só uma delas. Configura-se com <code>queue</code>.</div></div>
+    <div class="card"><div class="card-icon">🃏</div><div class="card-title">Wildcards</div><div class="card-desc">Um handler pode assinar vários subjects de uma vez com <code>*</code> (um token) ou <code>&gt;</code> (vários tokens).</div></div>
+  </div>
+
+  <h3>Como o Nest usa o NATS</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>No Nest</th><th>Servidor</th><th>Cliente</th><th>No NATS</th></tr></thead>
+    <tbody>
+      <tr><td>Requisição-resposta</td><td><code>@MessagePattern()</code></td><td><code>client.send()</code></td><td>Publica em um subject com um <em>reply subject</em> único; o responder publica a resposta nele</td></tr>
+      <tr><td>Evento</td><td><code>@EventPattern()</code></td><td><code>client.emit()</code></td><td>Publish-Subscribe nativo: todos os assinantes recebem</td></tr>
+      <tr><td>Balanceamento</td><td>opção <code>queue</code></td><td>-</td><td>Queue groups nativos (filas distribuídas)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Anatomia de uma requisição</h3>
+  <div class="wire">
+    <div class="wire-node"><strong>Cliente Nest</strong><code>client.send('sum', [1, 2, 3])</code> publica no subject <code>sum</code> com um reply subject único.</div>
+    <div class="wire-arrow">subject<br>+ reply</div>
+    <div class="wire-node hot"><strong>Servidor NATS</strong>Entrega a mensagem a quem assina <code>sum</code> (ou a um membro do queue group).</div>
+    <div class="wire-arrow">resposta no<br>reply subject</div>
+    <div class="wire-node"><strong>Handler</strong><code>@MessagePattern('sum')</code> processa e retorna; o Nest publica o retorno no reply subject.</div>
+  </div>
+
+  <div class="callout warn"><div class="callout-icon">⚠️</div><div><strong>Não é o Request-Reply nativo do NATS.</strong> O transporter implementa o padrão requisição-resposta do próprio Nest sobre pub/sub, usando um reply subject único por requisição. O comportamento do lado do cliente é o de qualquer outro transporter, mas ferramentas que esperam a API Request-Reply do NATS enxergam outra coisa.</div></div>
+</section>
+
+<!-- 2 SETUP -->
+<section id="s-setup">
+  <h2><span class="s-icon">🛠️</span> Setup e opções do transporter</h2>
+  <p class="section-lead">Instale o driver, conecte o microservice com <code class="i">Transport.NATS</code> e informe a lista de <code class="i">servers</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="st-install">Instalação</button>
+      <button class="tab-btn" data-tab="st-main">main.ts (servidor)</button>
+      <button class="tab-btn" data-tab="st-client">Cliente</button>
+    </div>
+    <div id="st-install" class="tab-content active">
+      <textarea class="code" data-lang="bash" data-title="terminal" readonly>npm i --save @nats-io/transport-node</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div><strong>Migração (NestJS v12):</strong> o transporter usa o NATS v3 e o driver <code>@nats-io/transport-node</code>. Em projetos antigos, desinstale o pacote legado e instale o novo:</div></div>
+      <textarea class="code" data-lang="bash" data-title="migração do driver" readonly>npm uninstall nats
+npm i --save @nats-io/transport-node</textarea>
+    </div>
+    <div id="st-main" class="tab-content">
+      <textarea class="code" data-lang="typescript" data-title="main.ts" readonly>import { NestFactory } from '@nestjs/core';
+import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
+    transport: Transport.NATS,
+    options: {
+      servers: ['nats://localhost:4222'],   // 4222 é a porta padrão do NATS
+    },
+  });
+  await app.listen();
+}
+bootstrap();</textarea>
+    </div>
+    <div id="st-client" class="tab-content">
+      <p>O cliente é um <code>ClientProxy</code>. Há três formas de criá-lo (<code>ClientsModule</code>, <code>ClientProxyFactory</code> e <code>@Client()</code>); a mais usada é o <code>ClientsModule</code>:</p>
+      <textarea class="code" data-lang="typescript" data-title="app.module.ts" readonly>import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+
+@Module({
+  imports: [
+    ClientsModule.register([
+      {
+        name: 'MATH_SERVICE',                // token de injeção
+        transport: Transport.NATS,
+        options: {
+          servers: ['nats://localhost:4222'],
+        },
+      },
+    ]),
+  ],
+})
+export class AppModule {}</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div><code>name</code> é o token usado em <code>@Inject('MATH_SERVICE')</code>. As <code>options</code> são as mesmas do <code>createMicroservice()</code>.</div></div>
+    </div>
+  </div>
+
+  <h3>Opções do transporter</h3>
+  <p class="section-lead">Além das opções de conexão do próprio NATS, o Nest acrescenta:</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Opção</th><th>O que faz</th><th>Padrão</th></tr></thead>
+    <tbody>
+      <tr><td class="o-name"><code>servers</code></td><td>Lista de URLs dos servidores NATS (<code>nats://host:porta</code>).</td><td>-</td></tr>
+      <tr><td class="o-name"><code>queue</code></td><td>Queue group em que o servidor se inscreve. Se não definido, é ignorado.</td><td>-</td></tr>
+      <tr><td class="o-name"><code>gracefulShutdown</code></td><td>Ao encerrar, cancela as inscrições primeiro e espera requisições e eventos em andamento antes de fechar a conexão.</td><td><code>false</code></td></tr>
+      <tr><td class="o-name"><code>gracePeriod</code></td><td>Tempo máximo (ms) de espera no shutdown gracioso.</td><td><code>10000</code></td></tr>
+      <tr><td class="o-name"><code>headers</code></td><td>Cabeçalhos adicionados a todas as mensagens enviadas pelo cliente.</td><td>-</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout tip"><div class="callout-icon">💡</div><div>Um handler que retorna um stream que nunca termina continua "em execução", então o shutdown gracioso espera o <code>gracePeriod</code> inteiro.</div></div>
+</section>
+
+<!-- 3 MENSAGENS -->
+<section id="s-mensagens">
+  <h2><span class="s-icon">🔁</span> Requisição-resposta e eventos</h2>
+  <p class="section-lead">Os dois estilos usam os mesmos decorators dos outros transportes. A diferença está na intenção: <strong>pedir e esperar</strong> uma resposta, ou <strong>avisar</strong> sem esperar nada.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ms-req">send / @MessagePattern</button>
+      <button class="tab-btn" data-tab="ms-evt">emit / @EventPattern</button>
+    </div>
+    <div id="ms-req" class="tab-content active">
+      <textarea class="code" data-lang="typescript" data-title="servidor: math.controller.ts" readonly>import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+
+@Controller()
+export class MathController {
+  @MessagePattern('math.sum')
+  accumulate(@Payload() data: number[]): number {
+    return (data || []).reduce((a, b) => a + b, 0);
+  }
+}</textarea>
+      <textarea class="code" data-lang="typescript" data-title="cliente: app.service.ts" readonly>import { Inject, Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { Observable } from 'rxjs';
+
+@Injectable()
+export class AppService {
+  constructor(@Inject('MATH_SERVICE') private client: ClientProxy) {}
+
+  accumulate(): Observable<number> {
+    return this.client.send<number>('math.sum', [1, 2, 3]);   // cold: só envia ao dar subscribe
+  }
+}</textarea>
+      <div class="callout tip"><div class="callout-icon">💡</div><div>No NATS os patterns viram subjects, então a convenção é usar <strong>strings com pontos</strong> (<code>math.sum</code>, <code>time.us.east</code>). É isso que permite usar wildcards depois.</div></div>
+    </div>
+    <div id="ms-evt" class="tab-content">
+      <p>Eventos usam o publish-subscribe nativo: <strong>todos</strong> os assinantes ativos do subject recebem a mensagem, e ninguém devolve resposta. (A página do NATS apenas cita este estilo e remete à documentação geral de microservices; o exemplo abaixo segue esse padrão geral.)</p>
+      <textarea class="code" data-lang="typescript" data-title="evento" readonly>// servidor
+@EventPattern('user.created')
+handleUserCreated(@Payload() data: { id: number }) {
+  console.log('Novo usuário:', data.id);
+}
+
+// cliente
+this.client.emit('user.created', { id: 1 });   // dispara e segue, sem esperar resposta</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div>Com <code>emit</code>, se três serviços assinam <code>user.created</code>, os três recebem. Para dividir o trabalho entre instâncias, use <em>queue groups</em> (próxima seção).</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 SUBJECTS -->
+<section id="s-subjects">
+  <h2><span class="s-icon">⚖️</span> Queue groups e wildcards</h2>
+  <p class="section-lead">Dois recursos nativos do NATS que o Nest expõe com quase nenhuma configuração.</p>
+
+  <h3>Queue groups: balanceamento de carga</h3>
+  <p class="section-lead">Defina <code class="i">queue</code> nas opções do servidor. Todas as instâncias com o mesmo nome de fila formam um grupo, e cada mensagem é entregue a <strong>apenas uma</strong> delas.</p>
+  <textarea class="code" data-lang="typescript" data-title="main.ts com queue" readonly>const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
+  transport: Transport.NATS,
+  options: {
+    servers: ['nats://localhost:4222'],
+    queue: 'cats_queue',     // todas as réplicas usam o mesmo nome
+  },
+});</textarea>
+  <div class="callout success"><div class="callout-icon">✅</div><div>Suba 3 réplicas com <code>queue: 'cats_queue'</code>: cada requisição ou evento vai para uma só. Sem <code>queue</code>, todas as réplicas receberiam o evento.</div></div>
+
+  <h3>Wildcards: um handler, vários subjects</h3>
+  <textarea class="code" data-lang="typescript" data-title="wildcard + NatsContext" readonly>import { MessagePattern, Payload, Ctx, NatsContext } from '@nestjs/microservices';
+
+@MessagePattern('time.us.*')
+getDate(@Payload() data: number[], @Ctx() context: NatsContext) {
+  console.log(`Subject: ${context.getSubject()}`);   // ex.: "time.us.east"
+  return new Date().toLocaleTimeString();
+}</textarea>
+  <p class="section-lead" style="margin-top:14px">O <code class="i">getSubject()</code> devolve o subject <strong>real</strong> que chegou, e não o padrão com wildcard. Como funciona o casamento (regras do NATS):</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Assinatura</th><th><code>time.us.east</code></th><th><code>time.us.east.atlanta</code></th><th><code>time.eu.west</code></th></tr></thead>
+    <tbody>
+      <tr><td><code>time.us.*</code></td><td>casa</td><td>não casa</td><td>não casa</td></tr>
+      <tr><td><code>time.us.&gt;</code></td><td>casa</td><td>casa</td><td>não casa</td></tr>
+      <tr><td><code>time.*.west</code></td><td>não casa</td><td>não casa</td><td>casa</td></tr>
+      <tr><td><code>time.&gt;</code></td><td>casa</td><td>casa</td><td>casa</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info"><div class="callout-icon">ℹ️</div><div><code>*</code> casa exatamente <strong>um</strong> token; <code>&gt;</code> casa <strong>um ou mais</strong> tokens e só pode ficar no fim. A página do Nest mostra apenas o <code>*</code>, mas o <code>&gt;</code> é suportado pelo NATS.</div></div>
+</section>
+
+<!-- 5 CONTEXTO -->
+<section id="s-contexto">
+  <h2><span class="s-icon">🧾</span> Contexto, headers e records</h2>
+  <p class="section-lead">Para ler o subject e os cabeçalhos de uma mensagem use o <code class="i">NatsContext</code>; para enviar cabeçalhos, o <code class="i">NatsRecordBuilder</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cx-ctx">NatsContext</button>
+      <button class="tab-btn" data-tab="cx-rec">NatsRecordBuilder</button>
+      <button class="tab-btn" data-tab="cx-cli">Headers no cliente</button>
+      <button class="tab-btn" data-tab="cx-ret">Handler retorna record</button>
+      <button class="tab-btn" data-tab="cx-ser">Deserializer (v12)</button>
+    </div>
+    <div id="cx-ctx" class="tab-content active">
+      <p>Injete o contexto com <code>@Ctx()</code>. Os métodos citados na documentação são <code>getSubject()</code> e <code>getHeaders()</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="NatsContext" readonly>@MessagePattern('notifications')
+getNotifications(@Payload() data: number[], @Ctx() context: NatsContext) {
+  console.log(`Subject: ${context.getSubject()}`);
+}</textarea>
+    </div>
+    <div id="cx-rec" class="tab-content">
+      <p>Monte a mensagem com <code>NatsRecordBuilder</code> e anexe headers com <code>setHeaders()</code>. Serve para requisições e eventos.</p>
+      <textarea class="code" data-lang="typescript" data-title="cliente: enviando headers" readonly>import { NatsRecordBuilder } from '@nestjs/microservices';
+import * as nats from '@nats-io/nats-core';
+
+const headers = nats.headers();
+headers.set('x-version', '1.0.0');
+
+const record = new NatsRecordBuilder(':cat:').setHeaders(headers).build();
+this.client.send('replace-emoji', record).subscribe(/* ... */);</textarea>
+      <textarea class="code" data-lang="typescript" data-title="servidor: lendo headers" readonly>@MessagePattern('replace-emoji')
+replaceEmoji(@Payload() data: string, @Ctx() context: NatsContext): string {
+  const headers = context.getHeaders();
+  return headers?.get('x-version') === '1.0.0' ? '🐱' : '🐈';
+}</textarea>
+    </div>
+    <div id="cx-cli" class="tab-content">
+      <p>Para anexar os mesmos headers a <strong>todas</strong> as mensagens de um cliente, passe <code>headers</code> nas opções:</p>
+      <textarea class="code" data-lang="typescript" data-title="headers em nível de cliente" readonly>import { Module } from '@nestjs/common';
+import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+
+@Module({
+  providers: [
+    {
+      provide: 'API_v1',
+      useFactory: () =>
+        ClientProxyFactory.create({
+          transport: Transport.NATS,
+          options: {
+            servers: ['nats://localhost:4222'],
+            headers: { 'x-version': '1.0.0' },
+          },
+        }),
+    },
+  ],
+})
+export class ApiModule {}</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div><strong>Precedência:</strong> headers definidos no <em>record</em> vencem os definidos no nível do cliente.</div></div>
+    </div>
+    <div id="cx-ret" class="tab-content">
+      <p>Desde o NestJS v12.1.3, um handler pode <strong>retornar um record</strong>: o Nest envia os dados como resposta e os headers do record como headers da mensagem de resposta.</p>
+      <textarea class="code" data-lang="typescript" data-title="resposta com headers" readonly>import * as nats from '@nats-io/nats-core';
+
+@MessagePattern('replace-emoji')
+replaceEmoji() {
+  const headers = nats.headers();
+  headers.set('x-version', '1.0.0');
+
+  return new NatsRecordBuilder(':cat:').setHeaders(headers).build();
+}</textarea>
+    </div>
+    <div id="cx-ser" class="tab-content">
+      <p>Desde o v12, os pacotes são serializados como strings JSON. Um deserializer customizado recebe o <strong>objeto completo da mensagem NATS</strong>, e não mais um <code>Uint8Array</code>: leia o payload com <code>msg.json()</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="custom deserializer" readonly>import { Deserializer, IncomingRequest } from '@nestjs/microservices';
+
+export class CustomNatsDeserializer implements Deserializer {
+  deserialize(msg: any): IncomingRequest {
+    // Antes (v11): JSON.parse(new TextDecoder().decode(msg));
+    return msg.json();
+  }
+}</textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 6 STATUS -->
+<section id="s-status">
+  <h2><span class="s-icon">🩺</span> Status, eventos internos e driver</h2>
+  <p class="section-lead">Monitore a conexão com o servidor NATS e, em último caso, acesse o driver por baixo.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="sx-status">status</button>
+      <button class="tab-btn" data-tab="sx-on">on()</button>
+      <button class="tab-btn" data-tab="sx-unwrap">unwrap()</button>
+    </div>
+    <div id="sx-status" class="tab-content active">
+      <p>Assine o stream <code>status</code>. Com o driver NATS ele emite <code>connected</code>, <code>disconnected</code> e <code>reconnecting</code>. Funciona igual no cliente e no servidor.</p>
+      <textarea class="code" data-lang="typescript" data-title="status" readonly>import { NatsStatus } from '@nestjs/microservices';
+
+// cliente
+this.client.status.subscribe((status: NatsStatus) => {
+  console.log(status);
+});
+
+// servidor
+const server = app.connectMicroservice<MicroserviceOptions>(/* ... */);
+server.status.subscribe((status: NatsStatus) => {
+  console.log(status);
+});</textarea>
+    </div>
+    <div id="sx-on" class="tab-content">
+      <p>O transporter emite os eventos <code>disconnect</code>, <code>reconnect</code> e <code>update</code> (servidores do cluster adicionados ou removidos). Use <code>on()</code> no cliente ou no servidor; no servidor, tipifique com <code>NatsEvents</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="eventos internos" readonly>import { NatsEvents } from '@nestjs/microservices';
+
+this.client.on('disconnect', (serverUrl) => {
+  console.error(`Disconnected from ${serverUrl}`);
+});
+
+server.on<NatsEvents>('disconnect', (serverUrl) => {
+  console.error(`Disconnected from ${serverUrl}`);
+});</textarea>
+    </div>
+    <div id="sx-unwrap" class="tab-content">
+      <p><code>unwrap()</code> devolve a instância do driver, por exemplo para fechar a conexão manualmente.</p>
+      <textarea class="code" data-lang="typescript" data-title="unwrap" readonly>const natsConnection =
+  this.client.unwrap<import('@nats-io/transport-node').NatsConnection>();
+
+const serverConnection =
+  server.unwrap<import('@nats-io/transport-node').NatsConnection>();</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div>A documentação recomenda <strong>não</strong> usar isso na maioria dos casos: mexer direto no driver contorna o ciclo de vida que o Nest gerencia.</div></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Mecanismo</th><th>Valores</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><td><code>status</code> (Observable)</td><td><code>connected</code>, <code>disconnected</code>, <code>reconnecting</code></td><td>Reagir ao estado da conexão (health check, métricas)</td></tr>
+      <tr><td><code>on()</code></td><td><code>disconnect</code>, <code>reconnect</code>, <code>update</code></td><td>Logs com a URL do servidor e mudanças no cluster</td></tr>
+      <tr><td><code>unwrap()</code></td><td><code>NatsConnection</code></td><td>Casos avançados que o Nest não cobre</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 7 QUIZ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz: NATS em Microservices</h2>
+  <p class="section-lead">Sete questões para fixar o essencial.</p>
+  <div id="quiz"></div>
+  <div class="quiz-score" id="quiz-score">
+    <div class="score-num" id="score-num"></div>
+    <div class="score-label">de 7 questões corretas</div>
+    <div class="score-msg" id="score-msg"></div>
+    <button class="btn-restart" id="btn-restart">Refazer quiz</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* THEME */
+(function(){
+  var root=document.documentElement,btn=document.getElementById('theme-toggle');
+  var theme=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+  try{var s=localStorage.getItem('nats-theme');if(s==='dark'||s==='light')theme=s}catch(e){}
+  function apply(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('nats-theme',t)}catch(e){}}
+  apply(theme);
+  btn.addEventListener('click',function(){apply(theme==='dark'?'light':'dark')});
+})();
+
+/* SYNTAX HIGHLIGHT + CODE BLOCKS */
+var KW='import|from|export|class|const|let|var|return|new|async|await|implements|interface|extends|if|else|function|throw|private|public|readonly|syntax|package|service|rpc|message|returns|stream|string|int32|options|true|false|null|this|void|any|number|boolean';
+var RX=new RegExp('(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)|(\'[^\'\\n]*\'|"[^"\\n]*"|`[^`]*`)|(@[A-Za-z]+)|\\b('+KW+')\\b|\\b([A-Z][A-Za-z0-9_]*)\\b|\\b(\\d+)\\b','g');
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hl(code,lang){
+  if(lang==='bash')return esc(code);
+  var out='',last=0,m;RX.lastIndex=0;
+  while((m=RX.exec(code))){
+    out+=esc(code.slice(last,m.index));
+    var cls=m[1]?'cm':m[2]?'st':m[3]?'dc':m[4]?'kw':m[5]?'ty':'nm';
+    out+='<span class="'+cls+'">'+esc(m[0])+'</span>';
+    last=m.index+m[0].length;
+  }
+  return out+esc(code.slice(last));
+}
+document.querySelectorAll('textarea.code').forEach(function(ta){
+  var code=ta.value,lang=ta.dataset.lang||'',title=ta.dataset.title||lang;
+  var wrap=document.createElement('div');wrap.className='code-wrap';
+  wrap.innerHTML='<div class="code-header"><span class="code-lang"></span><button class="code-copy" type="button">Copiar</button></div><pre><code></code></pre>';
+  wrap.querySelector('.code-lang').textContent=lang+' · '+title;
+  wrap.querySelector('code').innerHTML=hl(code,lang);
+  wrap.querySelector('.code-copy').addEventListener('click',function(e){
+    var b=e.currentTarget;
+    function ok(){b.textContent='✓ Copiado';setTimeout(function(){b.textContent='Copiar'},2000)}
+    try{navigator.clipboard.writeText(code).then(ok).catch(function(){sel()})}catch(x){sel()}
+    function sel(){var r=document.createRange();r.selectNodeContents(wrap.querySelector('code'));var s=window.getSelection();s.removeAllRanges();s.addRange(r)}
+  });
+  ta.replaceWith(wrap);
+});
+
+/* SCROLL SPY */
+var navLinks=document.querySelectorAll('.nav-link');
+var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)navLinks.forEach(function(l){l.classList.toggle('active',l.dataset.target===e.target.id)})})},{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section[id]').forEach(function(s){spy.observe(s)});
+navLinks.forEach(function(l){l.addEventListener('click',function(){var t=document.getElementById(l.dataset.target);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
+
+/* TABS */
+document.querySelectorAll('.tab-buttons').forEach(function(g){
+  var w=g.closest('.tabs-wrap');
+  g.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){
+    g.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active')});
+    w.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');var c=document.getElementById(b.dataset.tab);if(c)c.classList.add('active');
+  })});
+});
+
+/* QUIZ */
+var QUIZ=[
+ {q:'Como o transporter NATS do Nest implementa o <code>send()</code> (requisição-resposta)?',o:['Com a API nativa Request-Reply do NATS','Publicando em um subject com um reply subject único, onde o responder devolve a resposta','Abrindo uma conexão HTTP direta entre os serviços','Gravando a resposta em um banco compartilhado'],c:1,
+  f:['O transporter não usa a API nativa Request-Reply do NATS.','Correto! O cliente publica a requisição com um reply subject único e o responder publica a resposta nele.','O NATS é um broker de mensagens; não há HTTP entre os serviços.','Não há banco envolvido: a resposta volta pelo próprio NATS.']},
+ {q:'Três réplicas de um serviço usam <code>queue: "cats_queue"</code>. Quantas recebem cada mensagem?',o:['As três, como em um broadcast','Nenhuma, até alguém confirmar a leitura','Apenas uma, escolhida pelo NATS','Depende da ordem de inicialização das réplicas'],c:2,
+  f:['O broadcast acontece sem queue group. Com a fila, a carga é dividida.','Não há etapa de confirmação para o queue group.','Correto! Em um queue group cada mensagem é entregue a um único membro, o que dá o balanceamento de carga.','O NATS distribui a carga entre os membros; a ordem de inicialização não define o destinatário.']},
+ {q:'Um evento enviado com <code>emit()</code> tem três serviços assinando o mesmo subject, sem queue group. O que acontece?',o:['Os três recebem a mensagem (fan-out)','Só o primeiro serviço a assinar recebe','O NATS rejeita eventos sem queue group','O cliente recebe uma resposta de cada um'],c:0,
+  f:['Correto! Eventos usam o pub/sub nativo do NATS: todos os assinantes ativos recebem a mensagem.','Sem queue group, não há eleição de um único assinante.','Eventos funcionam sem queue group.','Eventos não devolvem resposta ao cliente.']},
+ {q:'Um handler com <code>@MessagePattern("time.us.*")</code> recebe uma mensagem. O que <code>context.getSubject()</code> retorna?',o:['Sempre "time.us.*"','Sempre "time"','Um array com todos os subjects assinados','O subject real recebido, como "time.us.east"'],c:3,
+  f:['O wildcard é só a assinatura; o contexto traz o subject real.','O subject inteiro é devolvido, e não só o primeiro token.','O método devolve o subject da mensagem atual, não uma lista.','Correto! getSubject() devolve o subject concreto que chegou, por exemplo "time.us.east".']},
+ {q:'Um header é definido no <code>NatsRecordBuilder</code> e outro com o mesmo nome está em <code>headers</code> do cliente. Qual vale?',o:['O do cliente','O do record','Os dois são enviados e o servidor escolhe','O envio falha com erro de conflito'],c:1,
+  f:['O nível do cliente é o padrão e perde para o record.','Correto! Headers definidos no record têm prioridade sobre os do nível do cliente.','O header é único por nome; a precedência já está definida.','Não há erro: a precedência resolve o conflito.']},
+ {q:'No NestJS v12, qual driver o transporter NATS usa?',o:['O pacote legado <code>nats</code>','<code>amqplib</code>','<code>@nats-io/transport-node</code> (NATS v3)','<code>ioredis</code>'],c:2,
+  f:['O pacote legado deve ser desinstalado (npm uninstall nats) em projetos antigos.','amqplib é do RabbitMQ.','Correto! O v12 usa o NATS v3 com o driver @nats-io/transport-node.','ioredis é do Redis.']},
+ {q:'Quais valores o stream <code>status</code> emite com o driver NATS?',o:['connected, disconnected e reconnecting','open, closed e error','ready, busy e idle','up e down'],c:0,
+  f:['Correto! São os três estados emitidos pelo stream status, no cliente e no servidor.','Esses nomes não são os usados pelo driver NATS no Nest.','Esses nomes não fazem parte do NatsStatus.','O status tem três valores, e não dois.']}
+];
+(function(){
+  var box=document.getElementById('quiz'),answered=[],score=0;
+  QUIZ.forEach(function(d,qi){
+    answered.push(false);
+    var el=document.createElement('div');el.className='quiz-q';
+    el.innerHTML='<div class="q-num">Questão '+(qi+1)+' de '+QUIZ.length+'</div><div class="q-text">'+d.q+'</div><div class="quiz-opts"></div><div class="q-feedback"></div>';
+    var opts=el.querySelector('.quiz-opts');
+    d.o.forEach(function(t,i){
+      var b=document.createElement('button');b.type='button';b.className='quiz-opt';
+      b.innerHTML='<span class="opt-mark"></span><span>'+(t.indexOf('<code>')<0&&t.charAt(0)==='@'&&t.indexOf(' ')<0?'<code class="i">'+esc(t)+'</code>':t)+'</span>';
+      b.addEventListener('click',function(){
+        if(answered[qi])return;answered[qi]=true;
+        var fb=el.querySelector('.q-feedback');
+        opts.querySelectorAll('.quiz-opt').forEach(function(o,k){o.disabled=true;if(k===d.c){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+        if(i===d.c){score++;fb.className='q-feedback ok show'}
+        else{b.classList.add('wrong');b.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+        fb.textContent=d.f[i];
+        if(answered.every(Boolean))finish();
+      });
+      opts.appendChild(b);
+    });
+    box.appendChild(el);
+  });
+  function finish(){
+    var s=document.getElementById('quiz-score');s.classList.add('show');
+    document.getElementById('score-num').textContent=score;
+    var p=score/QUIZ.length;
+    document.getElementById('score-msg').textContent=p===1?'Perfeito! Você domina o gRPC no Nest.':p>=0.7?'Muito bem! Falta pouco para dominar o tema.':p>=0.5?'Bom caminho. Revise os decorators de stream e os nomes inferidos.':'Vale rever o roteamento por serviço/método e os decorators de cada tipo de chamada.';
+    s.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  document.getElementById('btn-restart').addEventListener('click',function(){
+    score=0;answered=answered.map(function(){return false});
+    box.querySelectorAll('.quiz-q').forEach(function(q){
+      q.querySelectorAll('.quiz-opt').forEach(function(o){o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+      var f=q.querySelector('.q-feedback');f.className='q-feedback';f.textContent='';
+    });
+    document.getElementById('quiz-score').classList.remove('show');
+    document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

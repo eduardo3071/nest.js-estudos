@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS MQTT Microservices</title>
+<meta name="claude:search" content="Guia interativo em português sobre o transporter MQTT em microservices do NestJS: broker, tópicos e wildcards + e #, níveis de QoS, requisição-resposta e eventos, MqttContext, user properties com MqttRecordBuilder, status e unwrap. Tem abas de código, tabelas de opções e um quiz de 7 questões. Visual escuro com acento azul-céu, semelhante a uma página de documentação técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* TOKENS — dark-first (azul-céu / sky) */
+:root{
+  --bg:#020d14;--bg2:#061c2a;--bg3:#0a2a3d;--border:#123f5a;--muted:#4ba3cc;
+  --fg:#f0f9ff;--fg2:#bae6fd;--accent:#38bdf8;--accent2:#0ea5e9;
+  --info-bg:#0a1522;--info-bd:#3b82f6;--tip-bg:#0d1f17;--tip-bd:#22c55e;
+  --warn-bg:#1f1300;--warn-bd:#f59e0b;--danger-bg:#200a0a;--danger-bd:#ef4444;--success-bg:#0d1f17;--success-bd:#22c55e;
+  --c-kw:#c4b5fd;--c-st:#86efac;--c-cm:#9b86a8;--c-ty:#67e8f9;--c-nm:#fbbf24;--c-dc:#f9a8d4;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#f0f9ff;--bg2:#ffffff;--bg3:#e0f2fe;--border:#bae6fd;--muted:#0369a1;
+    --fg:#04202f;--fg2:#0c4a6e;--accent:#0369a1;--accent2:#075985;
+    --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+    --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+    --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f0f9ff;--bg2:#ffffff;--bg3:#e0f2fe;--border:#bae6fd;--muted:#0369a1;
+  --fg:#04202f;--fg2:#0c4a6e;--accent:#0369a1;--accent2:#075985;
+  --info-bg:#eff6ff;--info-bd:#2563eb;--tip-bg:#dcfce7;--tip-bd:#16a34a;
+  --warn-bg:#fef3c7;--warn-bd:#d97706;--danger-bg:#fee2e2;--danger-bd:#dc2626;--success-bg:#dcfce7;--success-bd:#16a34a;
+  --c-kw:#6d28d9;--c-st:#15803d;--c-cm:#7a6586;--c-ty:#0e7490;--c-nm:#b45309;--c-dc:#be185d;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre,textarea{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#theme-toggle{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.hero{padding:56px 16px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:640px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+main{max-width:900px;margin:0 auto;padding:0 16px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+.s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;margin:32px 0 14px}
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px}
+code.i,.section-lead code,.card-desc code,.pl-desc code,.callout code,.tab-content p code,.tab-content li code,.op-body code,td code,.flow-cell code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.85em;color:var(--fg)}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:0;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+
+.pipeline{display:flex;flex-direction:column;margin:24px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-step{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.pl-step:last-child{border-bottom:none}
+.pl-step.pl-focus{background:color-mix(in srgb,var(--accent) 9%,var(--bg2));border-left:3px solid var(--accent)}
+.pl-num{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+.pl-step.pl-focus .pl-num{border-color:var(--accent);color:var(--accent)}
+.pl-info{flex:1;min-width:0}
+.pl-title{font-size:14px;font-weight:600}
+.pl-step.pl-focus .pl-title{color:var(--accent)}
+.pl-desc{font-size:13px;color:var(--fg2);margin-top:2px;line-height:1.5}
+.pl-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.pl-badge.focus{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl-badge.other{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout>div:last-child{min-width:0}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+:root:not([data-theme="light"]) .callout{color:#e4f3fb}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .callout{color:#04202f}}
+:root[data-theme="light"] .callout{color:#04202f}
+
+.code-wrap{margin:16px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.kw{color:var(--c-kw)}.st{color:var(--c-st)}.cm{color:var(--c-cm);font-style:italic}.ty{color:var(--c-ty)}.nm{color:var(--c-nm)}.dc{color:var(--c-dc)}
+
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 14px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px;min-width:0}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px}
+.tab-content .code-header{border-radius:6px 6px 0 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px}
+.tab-content ul{margin:8px 0 12px 20px;font-size:13.5px;color:var(--fg2);line-height:1.7}
+.tab-content .callout{margin:14px 0 4px}
+
+.tbl-wrap{overflow-x:auto;margin:20px 0;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--bg3);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+tr:last-child td{border-bottom:none}
+td{color:var(--fg2)}
+td:first-child{color:var(--fg)}
+td.o-name code{color:var(--accent);font-weight:700}
+
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700}
+.scope-body{padding:14px 18px;font-size:13px;color:var(--fg2);line-height:1.55}
+.scope-body p{margin-bottom:8px}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+
+.wire{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch;margin:24px 0}
+.wire-node{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:12.5px;color:var(--fg2);min-width:0}
+.wire-node strong{display:block;color:var(--fg);font-size:13.5px;margin-bottom:4px}
+.wire-node.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg2))}
+.wire-arrow{display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:12px;text-align:center;line-height:1.2}
+@media (max-width:640px){.wire{grid-template-columns:1fr}.wire-arrow{transform:rotate(90deg);padding:2px 0}}
+
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.q-text{font-size:15px;font-weight:600;margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 12%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 12%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 14%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 14%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+textarea.code{display:block;width:100%;min-height:6em;background:var(--bg2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px}
+</style>
+</head>
+<body>
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav><div class="nav-inner">
+  <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+  <span class="nav-link" data-target="s-setup">Setup &amp; Opções</span>
+  <span class="nav-link" data-target="s-mensagens">Requisição &amp; Eventos</span>
+  <span class="nav-link" data-target="s-topicos">Tópicos &amp; Wildcards</span>
+  <span class="nav-link" data-target="s-qos">QoS</span>
+  <span class="nav-link" data-target="s-contexto">Contexto &amp; Records</span>
+  <span class="nav-link" data-target="s-status">Status &amp; Driver</span>
+  <span class="nav-link" data-target="s-quiz">Quiz</span>
+</div></nav>
+
+<div class="hero">
+  <div class="hero-badge">🛰️ Microservices · MQTT</div>
+  <h1>NestJS <span>MQTT</span> em Microservices</h1>
+  <p>O protocolo leve da IoT: tópicos hierárquicos, wildcards <code class="i">+</code> e <code class="i">#</code>, níveis de QoS e <em>user properties</em>, usando o broker como ponto de encontro.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Transport.MQTT</span><span class="hero-tag">tópicos</span><span class="hero-tag">QoS 0 / 1 / 2</span>
+    <span class="hero-tag">MqttContext</span><span class="hero-tag">MqttRecordBuilder</span><span class="hero-tag">userProperties</span><span class="hero-tag">status / unwrap</span>
+  </div>
+</div>
+
+<main>
+
+<!-- 1 CONCEITOS -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🛰️</span> O que é o MQTT no Nest?</h2>
+  <p class="section-lead">MQTT é um protocolo de mensageria publish/subscribe, muito leve, criado para dispositivos e redes limitadas (sensores, IoT). Ninguém fala direto com ninguém: todos conversam com um <strong>broker</strong>, que entrega cada mensagem a quem assina o <strong>tópico</strong> (como <code class="i">sensors/sala/temperature</code>). O Nest usa o transporter <code class="i">Transport.MQTT</code> com o cliente MQTT.js (pacote <code class="i">mqtt</code>).</p>
+
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">🏢</div><div class="card-title">Broker</div><div class="card-desc">Servidor central (Mosquitto, EMQX, HiveMQ...) que recebe as publicações e as entrega aos assinantes. Seus microservices se conectam a ele pela <code>url</code>.</div></div>
+    <div class="card"><div class="card-icon">🗂️</div><div class="card-title">Tópicos hierárquicos</div><div class="card-desc">Níveis separados por <code>/</code>. O pattern do handler no Nest vira o tópico assinado.</div></div>
+    <div class="card"><div class="card-icon">🎚️</div><div class="card-title">QoS</div><div class="card-desc">Três níveis de garantia de entrega (0, 1 e 2). O padrão no Nest é o QoS 0.</div></div>
+    <div class="card"><div class="card-icon">🃏</div><div class="card-title">Wildcards</div><div class="card-desc"><code>+</code> casa um único nível do tópico e <code>#</code> casa vários níveis.</div></div>
+  </div>
+
+  <h3>Como o Nest usa o MQTT</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>No Nest</th><th>Servidor</th><th>Cliente</th><th>Comportamento</th></tr></thead>
+    <tbody>
+      <tr><td>Requisição-resposta</td><td><code>@MessagePattern('topico')</code></td><td><code>client.send()</code></td><td>O cliente recebe um <code>Observable</code>; o valor retornado pelo handler vira a resposta</td></tr>
+      <tr><td>Evento</td><td><code>@EventPattern('topico')</code></td><td><code>client.emit()</code></td><td>Publica no tópico, sem esperar resposta</td></tr>
+      <tr><td>Garantia de entrega</td><td><code>subscribeOptions.qos</code> ou <code>{ qos }</code> no pattern</td><td>-</td><td>QoS 0 por padrão</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>O broker no meio</h3>
+  <div class="wire">
+    <div class="wire-node"><strong>Cliente Nest</strong><code>client.send('notifications', data)</code> publica no tópico <code>notifications</code>.</div>
+    <div class="wire-arrow">publica<br>no tópico</div>
+    <div class="wire-node hot"><strong>Broker MQTT</strong>Recebe a mensagem e a entrega a quem assina <code>notifications</code>, respeitando o QoS.</div>
+    <div class="wire-arrow">entrega ao<br>assinante</div>
+    <div class="wire-node"><strong>Handler</strong><code>@MessagePattern('notifications')</code> processa e retorna o valor da resposta.</div>
+  </div>
+
+  <div class="callout info"><div class="callout-icon">ℹ️</div><div><strong>Dica de design:</strong> como em NATS, os patterns viram nomes de tópico. Em MQTT a convenção é separar os níveis com <code>/</code>, indo do geral ao específico (<code>sensors/sala/temperature</code>). Essa ordem é o que torna os wildcards úteis.</div></div>
+</section>
+
+<!-- 2 SETUP -->
+<section id="s-setup">
+  <h2><span class="s-icon">🛠️</span> Setup e opções do transporter</h2>
+  <p class="section-lead">Instale o cliente MQTT.js, aponte a <code class="i">url</code> do broker e use <code class="i">Transport.MQTT</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="st-install">Instalação</button>
+      <button class="tab-btn" data-tab="st-main">main.ts (servidor)</button>
+      <button class="tab-btn" data-tab="st-client">Cliente</button>
+    </div>
+    <div id="st-install" class="tab-content active">
+      <textarea class="code" data-lang="bash" data-title="terminal" readonly>npm i --save mqtt</textarea>
+      <div class="callout info"><div class="callout-icon">ℹ️</div><div>Você também precisa de um broker rodando. O endereço padrão do MQTT sem TLS é <code>mqtt://localhost:1883</code>.</div></div>
+    </div>
+    <div id="st-main" class="tab-content">
+      <textarea class="code" data-lang="typescript" data-title="main.ts" readonly>import { NestFactory } from '@nestjs/core';
+import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
+    transport: Transport.MQTT,
+    options: {
+      url: 'mqtt://localhost:1883',
+    },
+  });
+  await app.listen();
+}
+bootstrap();</textarea>
+    </div>
+    <div id="st-client" class="tab-content">
+      <p>O <code>ClientsModule.register()</code> aceita as mesmas opções do servidor, mais o <code>name</code>, que é o token de injeção. <code>ClientProxyFactory</code> e <code>@Client()</code> são alternativas.</p>
+      <textarea class="code" data-lang="typescript" data-title="app.module.ts" readonly>import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+
+@Module({
+  imports: [
+    ClientsModule.register([
+      {
+        name: 'MATH_SERVICE',
+        transport: Transport.MQTT,
+        options: {
+          url: 'mqtt://localhost:1883',
+        },
+      },
+    ]),
+  ],
+})
+export class AppModule {}</textarea>
+    </div>
+  </div>
+
+  <h3>Opções do transporter</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Opção</th><th>O que faz</th><th>Padrão</th></tr></thead>
+    <tbody>
+      <tr><td class="o-name"><code>url</code></td><td>Endereço do broker, como <code>mqtt://localhost:1883</code>.</td><td>-</td></tr>
+      <tr><td class="o-name"><code>subscribeOptions</code></td><td>Opções de assinatura, com <code>qos</code> global.</td><td>QoS 0</td></tr>
+      <tr><td class="o-name"><code>userProperties</code></td><td>Propriedades de usuário enviadas em todas as requisições do cliente.</td><td>-</td></tr>
+      <tr><td class="o-name"><code>(opções do MQTT.js)</code></td><td>Todas as opções do MQTT.js, documentadas no repositório do pacote (por exemplo <code>clean</code> e <code>reconnectPeriod</code>).</td><td>-</td></tr>
+      <tr><td class="o-name"><code>maxConnectionAttempts</code></td><td>Limita as tentativas de conexão <strong>inicial</strong>. Não vale para reconexões depois da primeira conexão. Só no servidor.</td><td><code>-1</code> (ilimitado)</td></tr>
+      <tr><td class="o-name"><code>gracefulShutdown</code></td><td>Ao encerrar, cancela as inscrições primeiro e depois espera requisições e eventos em andamento. Só no servidor.</td><td><code>false</code></td></tr>
+      <tr><td class="o-name"><code>gracePeriod</code></td><td>Tempo máximo (ms) de espera no shutdown gracioso. Só no servidor.</td><td><code>10000</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><div class="callout-icon">⚠️</div><div><strong>Sessão persistente:</strong> com <code>clean: false</code> (e <code>sessionExpiryInterval</code> no MQTT 5), cancelar a inscrição remove a assinatura da sessão. Mensagens QoS 1 e 2 publicadas enquanto a instância reinicia <strong>não ficam enfileiradas</strong> para ela (em assinaturas não compartilhadas). Um handler com stream que nunca termina também faz o shutdown gastar o <code>gracePeriod</code> inteiro.</div></div>
+</section>
+
+<!-- 3 MENSAGENS -->
+<section id="s-mensagens">
+  <h2><span class="s-icon">🔁</span> Requisição-resposta e eventos</h2>
+  <p class="section-lead">Os mesmos decorators dos outros transportes: <strong>pedir e esperar</strong> com <code class="i">@MessagePattern</code> + <code class="i">send</code>, ou <strong>avisar</strong> com <code class="i">@EventPattern</code> + <code class="i">emit</code>.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ms-req">send / @MessagePattern</button>
+      <button class="tab-btn" data-tab="ms-evt">emit / @EventPattern</button>
+    </div>
+    <div id="ms-req" class="tab-content active">
+      <textarea class="code" data-lang="typescript" data-title="servidor: math.controller.ts" readonly>import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+
+@Controller()
+export class MathController {
+  @MessagePattern('math/sum')
+  accumulate(@Payload() data: number[]): number {
+    return (data || []).reduce((a, b) => a + b, 0);   // o retorno vira a resposta
+  }
+}</textarea>
+      <textarea class="code" data-lang="typescript" data-title="cliente: app.service.ts" readonly>import { Inject, Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { Observable } from 'rxjs';
+
+@Injectable()
+export class AppService {
+  constructor(@Inject('MATH_SERVICE') private client: ClientProxy) {}
+
+  accumulate(): Observable<number> {
+    return this.client.send<number>('math/sum', [1, 2, 3]);   // só envia ao dar subscribe
+  }
+}</textarea>
+    </div>
+    <div id="ms-evt" class="tab-content">
+      <p>Eventos não têm resposta. (A página do MQTT cita o estilo orientado a eventos, mas não traz o fluxo completo; o exemplo abaixo segue o padrão geral de microservices.)</p>
+      <textarea class="code" data-lang="typescript" data-title="evento" readonly>// servidor
+@EventPattern('user/created')
+handleUserCreated(@Payload() data: { id: number }) {
+  console.log('Novo usuário:', data.id);
+}
+
+// cliente
+this.client.emit('user/created', { id: 1 });   // dispara e segue</textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 4 TOPICOS -->
+<section id="s-topicos">
+  <h2><span class="s-icon">🃏</span> Tópicos e wildcards</h2>
+  <p class="section-lead">Um handler pode assinar vários tópicos de uma vez. <code class="i">+</code> casa exatamente <strong>um nível</strong>; <code class="i">#</code> casa <strong>vários níveis</strong>.</p>
+
+  <textarea class="code" data-lang="typescript" data-title="wildcards + MqttContext" readonly>import { MessagePattern, Payload, Ctx, MqttContext } from '@nestjs/microservices';
+
+@MessagePattern('sensors/+/temperature/+')
+getTemperature(@Payload() data: number[], @Ctx() context: MqttContext) {
+  console.log(`Topic: ${context.getTopic()}`);   // ex.: "sensors/sala/temperature/atual"
+  return data;
+}</textarea>
+  <p class="section-lead" style="margin-top:14px">O <code class="i">getTopic()</code> devolve o tópico <strong>real</strong> que chegou, e não o padrão com wildcard. Como cada assinatura casa (regras do MQTT):</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Assinatura</th><th><code>sensors/sala/temperature</code></th><th><code>sensors/sala/temperature/atual</code></th><th><code>sensors/sala/humidity</code></th></tr></thead>
+    <tbody>
+      <tr><td><code>sensors/+/temperature</code></td><td>casa</td><td>não casa</td><td>não casa</td></tr>
+      <tr><td><code>sensors/+/temperature/+</code></td><td>não casa</td><td>casa</td><td>não casa</td></tr>
+      <tr><td><code>sensors/sala/#</code></td><td>casa</td><td>casa</td><td>casa</td></tr>
+      <tr><td><code>sensors/+/#</code></td><td>casa</td><td>casa</td><td>casa</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info"><div class="callout-icon">ℹ️</div><div>No MQTT, o <code>#</code> só pode aparecer como <strong>último</strong> nível do filtro. A documentação do Nest cita os dois wildcards e usa <code>sensors/+/temperature/+</code> como exemplo.</div></div>
+</section>
+
+<!-- 5 QOS -->
+<section id="s-qos">
+  <h2><span class="s-icon">🎚️</span> QoS: garantia de entrega</h2>
+  <p class="section-lead">O QoS (Quality of Service) define quanto esforço o broker faz para entregar. <strong>Por padrão</strong>, <code class="i">@MessagePattern()</code> e <code class="i">@EventPattern()</code> usam o <strong>QoS 0</strong>.</p>
+
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>QoS</th><th>Garantia (conceito MQTT)</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><td><code>0</code></td><td>No máximo uma vez: dispara e esquece, sem confirmação</td><td>Telemetria frequente em que perder uma leitura é aceitável</td></tr>
+      <tr><td><code>1</code></td><td>Pelo menos uma vez: com confirmação, pode haver duplicata</td><td>Comandos e eventos que não podem se perder (e o handler tolera repetição)</td></tr>
+      <tr><td><code>2</code></td><td>Exatamente uma vez: handshake em quatro passos, o mais caro</td><td>Quando duplicar é pior que o custo extra</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="qs-global">Global</button>
+      <button class="tab-btn" data-tab="qs-pattern">Por pattern</button>
+    </div>
+    <div id="qs-global" class="tab-content active">
+      <p>Em <code>subscribeOptions</code>, na configuração do transporter. Vale para todos os patterns que não definirem o próprio <code>qos</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="QoS global" readonly>const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
+  transport: Transport.MQTT,
+  options: {
+    url: 'mqtt://localhost:1883',
+    subscribeOptions: {
+      qos: 2,
+    },
+  },
+});</textarea>
+    </div>
+    <div id="qs-pattern" class="tab-content">
+      <p>Passe <code>{ qos }</code> como segundo argumento do decorator. Os patterns sem <code>qos</code> próprio usam o valor global.</p>
+      <textarea class="code" data-lang="typescript" data-title="QoS por pattern" readonly>@EventPattern('orders/created', { qos: 2 })
+handleOrderCreated(@Payload() data: { id: number }) {
+  // entrega exatamente uma vez
+}
+
+@EventPattern('sensors/+/temperature')      // sem qos: usa o global (ou 0)
+handleTemperature(@Payload() data: number) {}</textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 6 CONTEXTO -->
+<section id="s-contexto">
+  <h2><span class="s-icon">🧾</span> Contexto, user properties e records</h2>
+  <p class="section-lead">O <code class="i">MqttContext</code> mostra o tópico e o pacote original; o <code class="i">MqttRecordBuilder</code> monta mensagens com QoS e propriedades próprias.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cx-ctx">MqttContext</button>
+      <button class="tab-btn" data-tab="cx-rec">MqttRecordBuilder</button>
+      <button class="tab-btn" data-tab="cx-cli">Props. no cliente</button>
+      <button class="tab-btn" data-tab="cx-ret">Handler retorna record</button>
+    </div>
+    <div id="cx-ctx" class="tab-content active">
+      <p>Injete com <code>@Ctx()</code>. Dois métodos: <code>getTopic()</code> (o tópico da mensagem) e <code>getPacket()</code> (o pacote MQTT original, do <code>mqtt-packet</code>). As propriedades de usuário ficam em <code>packet.properties.userProperties</code>; <strong>não existe</strong> um <code>getUserProperties()</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="MqttContext" readonly>@MessagePattern('notifications')
+getNotifications(@Payload() data: number[], @Ctx() context: MqttContext) {
+  console.log(`Topic: ${context.getTopic()}`);
+
+  const packet = context.getPacket();
+  console.log(packet.properties?.userProperties);   // propriedades enviadas pelo cliente
+}</textarea>
+    </div>
+    <div id="cx-rec" class="tab-content">
+      <p>Encadeie <code>setQoS()</code> e <code>setProperties()</code> e termine com <code>build()</code>. O record vai em <code>send()</code> ou <code>emit()</code>. O builder também permite ajustar as flags Retain e DUP (a página só as menciona).</p>
+      <textarea class="code" data-lang="typescript" data-title="cliente: enviando record" readonly>import { MqttRecordBuilder } from '@nestjs/microservices';
+
+const userProperties = { 'x-version': '1.0.0' };
+const record = new MqttRecordBuilder(':cat:')
+  .setProperties({ userProperties })
+  .setQoS(1)
+  .build();
+
+this.client.send('replace-emoji', record).subscribe(/* ... */);</textarea>
+      <textarea class="code" data-lang="typescript" data-title="servidor: lendo as propriedades" readonly>@MessagePattern('replace-emoji')
+replaceEmoji(@Payload() data: string, @Ctx() context: MqttContext): string {
+  const { properties } = context.getPacket();
+  return properties?.userProperties['x-version'] === '1.0.0' ? '🐱' : '🐈';
+}</textarea>
+    </div>
+    <div id="cx-cli" class="tab-content">
+      <p>Para anexar as mesmas propriedades a <strong>todas</strong> as requisições de um cliente, use <code>userProperties</code> nas opções do <code>ClientProxyFactory</code>:</p>
+      <textarea class="code" data-lang="typescript" data-title="userProperties no cliente" readonly>import { Module } from '@nestjs/common';
+import { ClientProxyFactory, Transport } from '@nestjs/microservices';
+
+@Module({
+  providers: [
+    {
+      provide: 'API_v1',
+      useFactory: () =>
+        ClientProxyFactory.create({
+          transport: Transport.MQTT,
+          options: {
+            url: 'mqtt://localhost:1883',
+            userProperties: { 'x-version': '1.0.0' },
+          },
+        }),
+    },
+  ],
+})
+export class ApiModule {}</textarea>
+    </div>
+    <div id="cx-ret" class="tab-content">
+      <p>A partir do NestJS v12.1.3, um handler pode <strong>retornar um record</strong>: o Nest envia os dados como resposta e aplica o QoS e as propriedades do record a ela.</p>
+      <textarea class="code" data-lang="typescript" data-title="resposta com QoS e propriedades" readonly>@MessagePattern('replace-emoji')
+replaceEmoji() {
+  return new MqttRecordBuilder(':cat:')
+    .setQoS(1)
+    .setProperties({ userProperties: { 'x-version': '1.0.0' } })
+    .build();
+}</textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 7 STATUS -->
+<section id="s-status">
+  <h2><span class="s-icon">🩺</span> Status, eventos e driver</h2>
+  <p class="section-lead">Acompanhe a conexão com o broker e, em último caso, acesse o cliente MQTT.js por baixo.</p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="sx-status">status</button>
+      <button class="tab-btn" data-tab="sx-on">on()</button>
+      <button class="tab-btn" data-tab="sx-unwrap">unwrap()</button>
+    </div>
+    <div id="sx-status" class="tab-content active">
+      <p>Assine o stream <code>status</code>, no cliente e no servidor. Valores: <code>connected</code>, <code>disconnected</code>, <code>reconnecting</code> e <code>closed</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="status" readonly>import { MqttStatus } from '@nestjs/microservices';
+
+// cliente
+this.client.status.subscribe((status: MqttStatus) => {
+  console.log(status);
+});
+
+// servidor
+const server = app.connectMicroservice<MicroserviceOptions>(/* ... */);
+server.status.subscribe((status: MqttStatus) => {
+  console.log(status);
+});</textarea>
+    </div>
+    <div id="sx-on" class="tab-content">
+      <p>Escute eventos internos do transporter com <code>on()</code>; no servidor, tipifique com <code>MqttEvents</code>.</p>
+      <textarea class="code" data-lang="typescript" data-title="eventos internos" readonly>import { MqttEvents } from '@nestjs/microservices';
+
+this.client.on('error', (err) => {
+  console.error(err);
+});
+
+server.on<MqttEvents>('error', (err) => {
+  console.error(err);
+});</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div><strong>v12.1.2:</strong> os listeners do cliente permanecem registrados até o <code>close()</code>. Se o cliente foi fechado sem reconectar (por exemplo, com <code>reconnectPeriod: 0</code>), eles são aplicados ao novo cliente MQTT criado no próximo <code>send()</code> ou <code>emit()</code>. <strong>Não há deduplicação:</strong> registre cada listener uma única vez.</div></div>
+    </div>
+    <div id="sx-unwrap" class="tab-content">
+      <p><code>unwrap()</code> devolve a instância do driver.</p>
+      <textarea class="code" data-lang="typescript" data-title="unwrap" readonly>const mqttClient = this.client.unwrap<import('mqtt').MqttClient>();
+
+const serverClient = server.unwrap<import('mqtt').MqttClient>();</textarea>
+      <div class="callout warn"><div class="callout-icon">⚠️</div><div>A documentação recomenda <strong>não</strong> usar isso na maioria dos casos.</div></div>
+    </div>
+  </div>
+
+  <div class="callout tip"><div class="callout-icon">💡</div><div>O <code>maxConnectionAttempts</code> só limita a conexão <strong>inicial</strong> (padrão <code>-1</code>, ilimitado). Para reagir a quedas depois disso, use o stream <code>status</code>.</div></div>
+</section>
+
+<!-- 8 QUIZ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz: MQTT em Microservices</h2>
+  <p class="section-lead">Sete questões para fixar o essencial.</p>
+  <div id="quiz"></div>
+  <div class="quiz-score" id="quiz-score">
+    <div class="score-num" id="score-num"></div>
+    <div class="score-label">de 7 questões corretas</div>
+    <div class="score-msg" id="score-msg"></div>
+    <button class="btn-restart" id="btn-restart">Refazer quiz</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* THEME */
+(function(){
+  var root=document.documentElement,btn=document.getElementById('theme-toggle');
+  var theme=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+  try{var s=localStorage.getItem('mqtt-theme');if(s==='dark'||s==='light')theme=s}catch(e){}
+  function apply(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('mqtt-theme',t)}catch(e){}}
+  apply(theme);
+  btn.addEventListener('click',function(){apply(theme==='dark'?'light':'dark')});
+})();
+
+/* SYNTAX HIGHLIGHT + CODE BLOCKS */
+var KW='import|from|export|class|const|let|var|return|new|async|await|implements|interface|extends|if|else|function|throw|private|public|readonly|syntax|package|service|rpc|message|returns|stream|string|int32|options|true|false|null|this|void|any|number|boolean';
+var RX=new RegExp('(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)|(\'[^\'\\n]*\'|"[^"\\n]*"|`[^`]*`)|(@[A-Za-z]+)|\\b('+KW+')\\b|\\b([A-Z][A-Za-z0-9_]*)\\b|\\b(\\d+)\\b','g');
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hl(code,lang){
+  if(lang==='bash')return esc(code);
+  var out='',last=0,m;RX.lastIndex=0;
+  while((m=RX.exec(code))){
+    out+=esc(code.slice(last,m.index));
+    var cls=m[1]?'cm':m[2]?'st':m[3]?'dc':m[4]?'kw':m[5]?'ty':'nm';
+    out+='<span class="'+cls+'">'+esc(m[0])+'</span>';
+    last=m.index+m[0].length;
+  }
+  return out+esc(code.slice(last));
+}
+document.querySelectorAll('textarea.code').forEach(function(ta){
+  var code=ta.value,lang=ta.dataset.lang||'',title=ta.dataset.title||lang;
+  var wrap=document.createElement('div');wrap.className='code-wrap';
+  wrap.innerHTML='<div class="code-header"><span class="code-lang"></span><button class="code-copy" type="button">Copiar</button></div><pre><code></code></pre>';
+  wrap.querySelector('.code-lang').textContent=lang+' · '+title;
+  wrap.querySelector('code').innerHTML=hl(code,lang);
+  wrap.querySelector('.code-copy').addEventListener('click',function(e){
+    var b=e.currentTarget;
+    function ok(){b.textContent='✓ Copiado';setTimeout(function(){b.textContent='Copiar'},2000)}
+    try{navigator.clipboard.writeText(code).then(ok).catch(function(){sel()})}catch(x){sel()}
+    function sel(){var r=document.createRange();r.selectNodeContents(wrap.querySelector('code'));var s=window.getSelection();s.removeAllRanges();s.addRange(r)}
+  });
+  ta.replaceWith(wrap);
+});
+
+/* SCROLL SPY */
+var navLinks=document.querySelectorAll('.nav-link');
+var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)navLinks.forEach(function(l){l.classList.toggle('active',l.dataset.target===e.target.id)})})},{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section[id]').forEach(function(s){spy.observe(s)});
+navLinks.forEach(function(l){l.addEventListener('click',function(){var t=document.getElementById(l.dataset.target);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})})});
+
+/* TABS */
+document.querySelectorAll('.tab-buttons').forEach(function(g){
+  var w=g.closest('.tabs-wrap');
+  g.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){
+    g.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active')});
+    w.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');var c=document.getElementById(b.dataset.tab);if(c)c.classList.add('active');
+  })});
+});
+
+/* QUIZ */
+var QUIZ=[
+ {q:'Qual é o QoS padrão de <code>@MessagePattern()</code> e <code>@EventPattern()</code> no transporter MQTT do Nest?',o:['QoS 2','QoS 1','QoS 0','Não há padrão: é obrigatório informar'],c:2,
+  f:['QoS 2 precisa ser configurado explicitamente.','QoS 1 precisa ser configurado explicitamente.','Correto! Sem configuração, o padrão é o QoS 0 (no máximo uma vez).','Existe um padrão: QoS 0.']},
+ {q:'O que o wildcard <code>+</code> casa em um tópico MQTT?',o:['Exatamente um nível do tópico','Vários níveis, até o fim do tópico','Qualquer quantidade de caracteres dentro de um nível','O nível raiz, somente'],c:0,
+  f:['Correto! O + casa um único nível. Por isso sensors/+/temperature casa sensors/sala/temperature, mas não sensors/sala/temperature/atual.','Isso descreve o #, que casa vários níveis.','O casamento é por nível inteiro, e não por caracteres.','O + pode aparecer em qualquer posição, não só na raiz.']},
+ {q:'Como um handler lê as <code>userProperties</code> enviadas pelo cliente?',o:['Com <code>context.getUserProperties()</code>','Com <code>context.getTopic()</code>','Com <code>@Payload()</code>, sempre','Por <code>context.getPacket().properties.userProperties</code>'],c:3,
+  f:['A documentação não define esse método.','getTopic() devolve o tópico da mensagem.','As propriedades não vêm no payload: ficam no pacote MQTT.','Correto! getPacket() devolve o pacote original e as propriedades ficam em properties.userProperties.']},
+ {q:'Com sessão persistente (<code>clean: false</code>), o que acontece com mensagens QoS 1 e 2 publicadas enquanto a instância reinicia (assinatura não compartilhada)?',o:['Ficam guardadas e chegam quando a instância volta','Não são enfileiradas para essa instância','O broker as reenvia com QoS 0','O Nest as reprocessa automaticamente'],c:1,
+  f:['Ao cancelar a inscrição, a assinatura sai da sessão e nada é guardado para a instância.','Correto! Cancelar a inscrição remove a assinatura da sessão, então essas mensagens não são enfileiradas para ela.','Não há rebaixamento automático de QoS descrito.','O Nest não reprocessa mensagens que nem chegaram à instância.']},
+ {q:'Qual é o padrão do <code>maxConnectionAttempts</code> e a que conexões ele se aplica?',o:['-1 (ilimitado); só à conexão inicial','3; a todas as reconexões','0; a todas as conexões','-1; a todas as reconexões'],c:0,
+  f:['Correto! O padrão é -1 (tentativas ilimitadas) e a opção só limita a conexão inicial, não as reconexões após a primeira conexão.','O padrão não é 3, e a opção não se aplica a reconexões.','O padrão não é 0.','O padrão é -1, mas a opção não vale para reconexões.']},
+ {q:'Quais valores o stream <code>status</code> emite no transporter MQTT?',o:['connected e disconnected','connected, disconnected e error','connected, disconnected, reconnecting e closed','open, closed e retrying'],c:2,
+  f:['Faltam reconnecting e closed.','Não há o valor error no MqttStatus; erros chegam por on("error").','Correto! São os quatro estados do MqttStatus.','Esses nomes não fazem parte do MqttStatus.']},
+ {q:'Como definir QoS 2 só para um pattern de evento específico?',o:['Com <code>new MqttRecordBuilder().setQoS(2)</code> no servidor','Mudando o <code>url</code> do broker','Passando <code>{ qos: 2 }</code> como segundo argumento de <code>@EventPattern()</code>','Não é possível: o QoS é sempre global'],c:2,
+  f:['O record builder é usado ao enviar mensagens; a assinatura por pattern usa o segundo argumento do decorator.','A url não influencia o QoS.','Correto! @EventPattern("topico", { qos: 2 }). Os patterns sem qos próprio usam o valor global de subscribeOptions.','É possível definir por pattern.']}
+];
+(function(){
+  var box=document.getElementById('quiz'),answered=[],score=0;
+  QUIZ.forEach(function(d,qi){
+    answered.push(false);
+    var el=document.createElement('div');el.className='quiz-q';
+    el.innerHTML='<div class="q-num">Questão '+(qi+1)+' de '+QUIZ.length+'</div><div class="q-text">'+d.q+'</div><div class="quiz-opts"></div><div class="q-feedback"></div>';
+    var opts=el.querySelector('.quiz-opts');
+    d.o.forEach(function(t,i){
+      var b=document.createElement('button');b.type='button';b.className='quiz-opt';
+      b.innerHTML='<span class="opt-mark"></span><span>'+(t.indexOf('<code>')<0&&t.charAt(0)==='@'&&t.indexOf(' ')<0?'<code class="i">'+esc(t)+'</code>':t)+'</span>';
+      b.addEventListener('click',function(){
+        if(answered[qi])return;answered[qi]=true;
+        var fb=el.querySelector('.q-feedback');
+        opts.querySelectorAll('.quiz-opt').forEach(function(o,k){o.disabled=true;if(k===d.c){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+        if(i===d.c){score++;fb.className='q-feedback ok show'}
+        else{b.classList.add('wrong');b.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+        fb.textContent=d.f[i];
+        if(answered.every(Boolean))finish();
+      });
+      opts.appendChild(b);
+    });
+    box.appendChild(el);
+  });
+  function finish(){
+    var s=document.getElementById('quiz-score');s.classList.add('show');
+    document.getElementById('score-num').textContent=score;
+    var p=score/QUIZ.length;
+    document.getElementById('score-msg').textContent=p===1?'Perfeito! Você domina o gRPC no Nest.':p>=0.7?'Muito bem! Falta pouco para dominar o tema.':p>=0.5?'Bom caminho. Revise os decorators de stream e os nomes inferidos.':'Vale rever o roteamento por serviço/método e os decorators de cada tipo de chamada.';
+    s.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  document.getElementById('btn-restart').addEventListener('click',function(){
+    score=0;answered=answered.map(function(){return false});
+    box.querySelectorAll('.quiz-q').forEach(function(q){
+      q.querySelectorAll('.quiz-opt').forEach(function(o){o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+      var f=q.querySelector('.q-feedback');f.className='q-feedback';f.textContent='';
+    });
+    document.getElementById('quiz-score').classList.remove('show');
+    document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+  });
+})();
+</script>
+</body>
+</html>

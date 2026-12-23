@@ -1,0 +1,1228 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Authorization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens — lime: autorização, permissão, verde ── */
+:root {
+  --bg:     #0d1a00;
+  --bg2:    #121f00;
+  --bg3:    #1a2d00;
+  --border: #2d4a00;
+  --muted:  #4a7a00;
+  --fg:     #f7fee7;
+  --fg2:    #d9f99d;
+  --accent: #a3e635;
+  --accent2:#84cc16;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --sky:    #38bdf8;
+  --teal:   #2dd4bf;
+  --rose:   #f472b6;
+  --orange: #fb923c;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f7fee7;
+    --bg2:    #ffffff;
+    --bg3:    #ecfccb;
+    --border: #d9f99d;
+    --muted:  #4d7c0f;
+    --fg:     #1a2e05;
+    --fg2:    #3f6212;
+    --accent: #65a30d;
+    --accent2:#4d7c0f;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --sky:    #0284c7;
+    --teal:   #0d9488;
+    --rose:   #db2777;
+    --orange: #ea580c;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f7fee7;
+  --bg2:    #ffffff;
+  --bg3:    #ecfccb;
+  --border: #d9f99d;
+  --muted:  #4d7c0f;
+  --fg:     #1a2e05;
+  --fg2:    #3f6212;
+  --accent: #65a30d;
+  --accent2:#4d7c0f;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --sky:    #0284c7;
+  --teal:   #0d9488;
+  --rose:   #db2777;
+  --orange: #ea580c;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem,4vw,2.2rem); font-weight:700; line-height:1.2; text-wrap:balance; }
+h2 { font-size: clamp(1.1rem,2.5vw,1.45rem); font-weight:700; line-height:1.25; text-wrap:balance; margin-bottom:.5rem; }
+h3 { font-size:1rem; font-weight:600; margin-bottom:.35rem; }
+p  { color:var(--fg2); margin-bottom:.9rem; }
+p:last-child { margin-bottom:0; }
+a  { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+strong { color:var(--fg); font-weight:600; }
+code {
+  font-family:'JetBrains Mono',monospace; font-size:.82em;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:4px; padding:.1em .36em; color:var(--accent);
+}
+
+.theme-toggle {
+  position:fixed; top:20px; right:20px;
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:99px; padding:6px 14px;
+  font-size:.75rem; font-weight:500; color:var(--fg2);
+  cursor:pointer; z-index:100; transition:color .15s, border-color .15s;
+}
+.theme-toggle:hover { color:var(--fg); border-color:var(--muted); }
+
+.header { padding:48px 0 40px; border-bottom:1px solid var(--border); margin-bottom:40px; }
+.series-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:99px; padding:4px 14px; margin-bottom:20px;
+}
+.header-sub { color:var(--fg2); font-size:1.05rem; margin-top:12px; max-width:58ch; }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:6px; margin-top:28px; align-items:center; }
+.breadcrumb a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:4px 10px; border-radius:99px; border:1px solid var(--border);
+  transition:color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color:var(--fg2); border-color:var(--muted); }
+.breadcrumb a.active { color:var(--accent); border-color:var(--accent); }
+.breadcrumb span { color:var(--border); font-size:.8rem; }
+
+nav {
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:50;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px 0; margin-inline:-16px; padding-inline:16px;
+  margin-bottom:40px; overflow-x:auto; scrollbar-width:none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-inner { display:flex; gap:4px; white-space:nowrap; }
+nav a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:5px 12px; border-radius:6px; transition:background .15s, color .15s;
+}
+nav a:hover { background:var(--bg3); color:var(--fg2); }
+nav a.active { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+
+section { margin-bottom:56px; scroll-margin-top:64px; }
+.section-num { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+
+.code-block { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.2rem 0; }
+.code-header { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg3); }
+.code-lang  { font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.code-label { font-size:.68rem; font-weight:600; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:4px; padding:2px 8px; }
+pre { padding:16px 18px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:.82rem; line-height:1.65; color:var(--fg); tab-size:2; }
+pre code { background:none; border:none; padding:0; color:inherit; font-size:inherit; }
+.kw   { color:#c084fc; }
+.fn   { color:#60a5fa; }
+.str  { color:#86efac; }
+.cm   { color:#4b5563; font-style:italic; }
+.dec  { color:var(--amber); }
+.tp   { color:var(--accent); }
+.prop { color:#bae6fd; }
+.bool { color:#c084fc; }
+.num  { color:#86efac; }
+.env  { color:#fca5a5; }
+.key  { color:var(--teal); }
+
+.callout { border-radius:10px; padding:14px 18px; margin:1.2rem 0; display:flex; gap:12px; align-items:flex-start; }
+.callout-icon { font-size:1.05rem; flex-shrink:0; margin-top:1px; }
+.callout-body { flex:1; min-width:0; }
+.callout-body p { margin-bottom:0; font-size:.9rem; }
+.callout.info   { background:color-mix(in srgb,var(--accent) 10%,transparent); border:1px solid color-mix(in srgb,var(--accent) 22%,transparent); }
+.callout.tip    { background:color-mix(in srgb,var(--green)  10%,transparent); border:1px solid color-mix(in srgb,var(--green)  22%,transparent); }
+.callout.warn   { background:color-mix(in srgb,var(--amber)  10%,transparent); border:1px solid color-mix(in srgb,var(--amber)  22%,transparent); }
+.callout.danger { background:color-mix(in srgb,var(--red)    10%,transparent); border:1px solid color-mix(in srgb,var(--red)    22%,transparent); }
+.callout.info   .callout-icon { color:var(--accent); }
+.callout.tip    .callout-icon { color:var(--green); }
+.callout.warn   .callout-icon { color:var(--amber); }
+.callout.danger .callout-icon { color:var(--red); }
+
+/* flow diagram */
+.flow { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:24px 20px; margin:1.4rem 0; }
+.flow-row { display:flex; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+.flow-row:last-child { margin-bottom:0; }
+.flow-box { border-radius:8px; padding:8px 16px; font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; white-space:nowrap; }
+.fb-a { background:color-mix(in srgb,var(--accent) 14%,transparent); border:1px solid var(--accent); color:var(--accent); }
+.fb-b { background:color-mix(in srgb,var(--violet) 14%,transparent); border:1px solid var(--violet); color:var(--violet); }
+.fb-c { background:color-mix(in srgb,var(--sky)    14%,transparent); border:1px solid var(--sky);    color:var(--sky); }
+.fb-d { background:color-mix(in srgb,var(--teal)   14%,transparent); border:1px solid var(--teal);   color:var(--teal); }
+.fb-e { background:color-mix(in srgb,var(--green)  14%,transparent); border:1px solid var(--green);  color:var(--green); }
+.fb-f { background:color-mix(in srgb,var(--rose)   14%,transparent); border:1px solid var(--rose);   color:var(--rose); }
+.fb-g { background:color-mix(in srgb,var(--orange) 14%,transparent); border:1px solid var(--orange); color:var(--orange); }
+.flow-arrow { color:var(--muted); font-size:1rem; flex-shrink:0; }
+.flow-desc  { font-size:.78rem; color:var(--fg2); flex:1; min-width:0; }
+
+/* card grid */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:1.4rem 0; }
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.card-title { font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; color:var(--accent); margin-bottom:4px; }
+.card-sub   { font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.card-desc  { font-size:.82rem; color:var(--fg2); }
+
+/* tabs */
+.tabs { margin:1.4rem 0; }
+.tab-buttons { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:0; flex-wrap:wrap; }
+.tab-btn {
+  font-size:.75rem; font-weight:600; letter-spacing:.05em;
+  color:var(--muted); background:none; border:none; border-bottom:2px solid transparent;
+  padding:8px 14px; cursor:pointer; margin-bottom:-1px; transition:color .15s, border-color .15s;
+}
+.tab-btn:hover { color:var(--fg2); }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* method table */
+.meth-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.mt-head { display:grid; grid-template-columns:230px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.mt-head span { padding:8px 14px; font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.mt-row { display:grid; grid-template-columns:230px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.mt-row:last-child { border-bottom:none; }
+.mt-row > * { padding:10px 14px; font-size:.82rem; }
+.mt-name { font-family:'JetBrains Mono',monospace; color:var(--sky); font-size:.77rem; font-weight:600; }
+.mt-desc { color:var(--fg2); }
+@media (max-width:640px) { .mt-head { display:none; } .mt-row { grid-template-columns:1fr; } }
+
+/* error table */
+.err-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.et-head { display:grid; grid-template-columns:80px 180px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.et-head span { padding:8px 14px; font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.et-row { display:grid; grid-template-columns:80px 180px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.et-row:last-child { border-bottom:none; }
+.et-row > * { padding:10px 14px; font-size:.82rem; }
+.et-code { font-family:'JetBrains Mono',monospace; color:var(--red); font-size:.77rem; }
+.et-err  { font-family:'JetBrains Mono',monospace; color:var(--amber); font-size:.75rem; }
+.et-desc { color:var(--fg2); }
+@media (max-width:640px) { .et-head { display:none; } .et-row { grid-template-columns:1fr; } }
+
+/* options table */
+.opt-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.ot-head { display:grid; grid-template-columns:160px 100px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.ot-head span { padding:8px 14px; font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.ot-row { display:grid; grid-template-columns:160px 100px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.ot-row:last-child { border-bottom:none; }
+.ot-row > * { padding:10px 14px; font-size:.82rem; }
+.ot-name  { font-family:'JetBrains Mono',monospace; color:var(--sky); font-size:.77rem; font-weight:600; }
+.ot-def   { font-family:'JetBrains Mono',monospace; color:var(--violet); font-size:.75rem; }
+.ot-desc  { color:var(--fg2); }
+@media (max-width:640px) { .ot-head { display:none; } .ot-row { grid-template-columns:1fr; } }
+
+/* quiz */
+.quiz-section { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 24px; margin-top:24px; }
+.quiz-title { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+.quiz-sub   { font-size:.85rem; color:var(--fg2); margin-bottom:24px; }
+.quiz-q     { margin-bottom:24px; }
+.quiz-q-text { font-size:.92rem; font-weight:600; color:var(--fg); margin-bottom:10px; line-height:1.45; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; font-size:.85rem; color:var(--fg2);
+  cursor:pointer; text-align:left; width:100%; line-height:1.4;
+  transition:border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color:var(--accent); color:var(--fg); }
+.quiz-opt.correct { border-color:var(--green); background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--fg); }
+.quiz-opt.wrong   { border-color:var(--red);   background:color-mix(in srgb,var(--red)   10%,transparent); }
+.quiz-feedback { font-size:.8rem; margin-top:8px; padding:8px 12px; border-radius:6px; display:none; }
+.quiz-feedback.show { display:block; }
+.quiz-feedback.ok   { background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--green); }
+.quiz-feedback.fail { background:color-mix(in srgb,var(--red)   10%,transparent); color:var(--red); }
+.quiz-score { display:none; text-align:center; padding:20px; border-top:1px solid var(--border); margin-top:16px; }
+.quiz-score.show { display:block; }
+.quiz-score-num { font-size:2.5rem; font-weight:700; color:var(--accent); }
+.quiz-score-label { color:var(--fg2); font-size:.9rem; margin-top:4px; }
+.quiz-restart { margin-top:16px; background:var(--accent); color:#0d1a00; border:none; border-radius:8px; padding:10px 24px; font-size:.85rem; font-weight:700; cursor:pointer; transition:opacity .15s; }
+.quiz-restart:hover { opacity:.85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>🛡️</span> NestJS Security · Aula 32</div>
+  <h1>Authorization</h1>
+  <p class="header-sub">
+    Autorização baseada em políticas para NestJS — guard global que nega por padrão,
+    <code>@Policy()</code> com abilities tipadas, <code>@Can()</code> em rotas,
+    <code>AuthorizationService</code> em serviços, <code>before()</code> para bypass de admin
+    e integração nativa com <code>@nestjs/authentication</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Queues</a><span>›</span>
+    <a href="#">Mail</a><span>›</span>
+    <a href="#">Prisma</a><span>›</span>
+    <a href="#">Authentication</a><span>›</span>
+    <a href="#" class="active">Authorization</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#policies">Policies</a>
+    <a href="#can-decorator">@Can()</a>
+    <a href="#service">AuthorizationService</a>
+    <a href="#before-hook">before()</a>
+    <a href="#erros">Erros</a>
+    <a href="#testes">Testes</a>
+    <a href="#producao">Produção</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Arquitetura do <code>@nestjs/authorization</code></h2>
+  <p>
+    O <code>@nestjs/authorization</code> implementa autorização baseada em <strong>políticas</strong>
+    (Policy-Based Access Control). Diferente do RBAC tradicional (checar roles no guard), aqui as regras
+    de acesso ficam em classes dedicadas (<code>@Policy()</code>) que podem injetar serviços, consultar
+    banco de dados e retornar decisões complexas. O guard nega por padrão — um handler só executa se
+    declarar <code>@Can()</code>, <code>@Can.Anyone()</code> ou <code>@Public()</code>.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-a">Request HTTP</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Chega ao guard de autenticação (<code>@nestjs/authentication</code>), que resolve o usuário e o armazena no contexto. <strong>Autenticação vem antes</strong> de autorização.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-b">AuthorizationGuard</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Guard global lê o decorator <code>@Can()</code> na rota. Sem decorator → nega com 401/403. Com <code>@Can.Anyone()</code> → deixa passar sem checar policy.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">before() hook</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Se a Policy implementar <code>PolicyBefore</code>, o hook <code>before()</code> roda primeiro. <code>true</code> → concede sem checar a ability. <code>false</code> → nega imediatamente. <code>undefined</code> → continua para a ability.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">ability(user, ...args)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Método da policy é chamado com o usuário atual e os argumentos extras. Apenas <code>true</code> (ou <code>Promise&lt;true&gt;</code>) permite acesso. Qualquer outro valor nega.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">Route Handler</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Handler executa somente se a policy concedeu. Em serviços, <code>can()</code> retorna <code>boolean</code> e <code>authorize()</code> lança <code>AuthorizationError</code> em negação.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-f">AuthorizationEvents</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Toda negação emite um evento em <code>AuthorizationEvents.events$</code> e no canal de diagnóstico <code>nestjs:authorization:denied</code> — auditoria sem código extra.</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Nega por padrão</div>
+      <div class="card-sub">seguro por omissão</div>
+      <div class="card-desc">Handler sem decorator de autorização é automaticamente negado — não há como esquecer de proteger uma rota nova. O guard força a decisão explícita.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">@Policy()</div>
+      <div class="card-sub">injetável + tipado</div>
+      <div class="card-desc">Policies são providers NestJS que injetam serviços. Abilities são type-safe: nome errado ou tipo errado de argumento → erro de compilação TypeScript.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">can() em serviços</div>
+      <div class="card-sub">sem throw</div>
+      <div class="card-desc"><code>AuthorizationService.can()</code> retorna <code>boolean</code> sem lançar exceção — ideal para filtrar listas em queries ou construir flags como <code>canRefund</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">before() bypass</div>
+      <div class="card-sub">admin shortcut</div>
+      <div class="card-desc">Hook <code>before()</code> roda antes de qualquer ability na policy. Admin pode retornar <code>true</code> incondicionalmente — ou verificar a ability específica para aplicar exceções.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e configuração do <code>AuthorizationModule</code></h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Shell</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/authorization
+
+<span class="cm"># Pré-requisito: @nestjs/authentication deve ser instalado primeiro</span>
+npm i --save @nestjs/authentication</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — AuthorizationModule.forRoot</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AuthenticationModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+<span class="kw">import</span> { <span class="tp">AuthorizationModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="cm">// ORDEM IMPORTA: autenticação SEMPRE antes de autorização</span>
+    <span class="tp">AuthenticationModule</span>.<span class="fn">forRoot</span>({ ... }),
+
+    <span class="cm">// forRoot() — registra globalmente por padrão</span>
+    <span class="tp">AuthorizationModule</span>.<span class="fn">forRoot</span>({
+      <span class="cm">// policies: registrar aqui quando a policy usa providers do AppModule</span>
+      <span class="prop">policies</span>: [],
+      <span class="cm">// imports: módulos cujos providers as policies precisam injetar</span>
+      <span class="prop">imports</span>: [],
+      <span class="cm">// globalGuard: false → aplicar guard manualmente com @UseGuards()</span>
+      <span class="prop">globalGuard</span>: <span class="bool">true</span>,   <span class="cm">// padrão — nega tudo sem decorator explícito</span>
+      <span class="prop">isGlobal</span>:    <span class="bool">true</span>,   <span class="cm">// padrão</span>
+
+      <span class="cm">// getUser: sobrescrever como extrair o usuário do contexto</span>
+      <span class="cm">// defaultGetUser lê request.user (funciona para HTTP, GraphQL, WS, microservices)</span>
+      <span class="cm">// getUser: (ctx) => ctx.switchToHttp().getRequest().currentUser,</span>
+    }),
+
+    <span class="tp">ProductsModule</span>,
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="opt-table">
+    <div class="ot-head"><span>Opção</span><span>Padrão</span><span>Descrição</span></div>
+    <div class="ot-row"><div class="ot-name">getUser</div><div class="ot-def">defaultGetUser</div><div class="ot-desc">Extrai o usuário atual do contexto de execução. <code>null</code>, <code>undefined</code> ou <code>false</code> → usuário é tratado como convidado.</div></div>
+    <div class="ot-row"><div class="ot-name">policies</div><div class="ot-def">[]</div><div class="ot-desc">Policies registradas no módulo de autorização. Necessário quando a policy injeta providers do módulo raiz.</div></div>
+    <div class="ot-row"><div class="ot-name">imports</div><div class="ot-def">[]</div><div class="ot-desc">Módulos cujos providers as policies registradas em <code>policies</code> precisam injetar (ex.: <code>UsersModule</code>).</div></div>
+    <div class="ot-row"><div class="ot-name">globalGuard</div><div class="ot-def">true</div><div class="ot-desc">Registra o guard globalmente. <code>false</code> → usar <code>@UseGuards(AuthorizationGuard)</code> seletivamente.</div></div>
+    <div class="ot-row"><div class="ot-name">isGlobal</div><div class="ot-def">true</div><div class="ot-desc">Registra o módulo como global — <code>AuthorizationService</code> disponível em qualquer módulo sem re-importar.</div></div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>forRootAsync:</strong> para injetar <code>ConfigService</code> nas opções do módulo (ex.: <code>getUser</code> customizado), use <code>AuthorizationModule.forRootAsync({ inject: [ConfigService], useFactory: (c) => ({...}) })</code> — mesmo padrão do <code>AuthenticationModule</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. POLICIES -->
+<section id="policies">
+  <div class="section-num">03 — Policies</div>
+  <h2>Definindo políticas de acesso com <code>@Policy()</code></h2>
+  <p>
+    Uma policy é um provider NestJS decorado com <code>@Policy()</code>. Cada método cujo
+    <strong>primeiro parâmetro é o usuário</strong> e que retorna <code>boolean | Promise&lt;boolean&gt;</code>
+    é uma <em>ability</em>. Use <code>User | null</code> quando convidados podem acessar a ability.
+    Apenas <code>true</code> literal concede acesso — qualquer outro valor (inclusive <code>undefined</code>) nega.
+  </p>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-simple')">Policy Simples</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-record')">Com Record</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-service')">Com Serviço</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-guest')">Com Convidado</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-simple">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Policy baseada em roles do usuário</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Policy</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+
+<span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">ArticlePolicy</span> {
+  <span class="cm">// Ability: pode criar artigos?</span>
+  <span class="fn">create</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'editor'</span>) || <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'admin'</span>);
+  }
+
+  <span class="cm">// Ability: pode publicar artigos? (apenas admins)</span>
+  <span class="fn">publish</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'admin'</span>);
+  }
+}
+
+<span class="cm">// Registrar no módulo que usa a policy:</span>
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">ArticlePolicy</span>, <span class="tp">ArticlesService</span>],
+  <span class="prop">controllers</span>: [<span class="tp">ArticlesController</span>],
+})
+<span class="kw">export class</span> <span class="tp">ArticlesModule</span> {}</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-record">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Policy com record — autorização no nível do objeto</span></div>
+        <pre><code><span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">OrderPolicy</span> {
+  <span class="cm">// Ability sem record — pode ver a lista?</span>
+  <span class="fn">list</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="bool">true</span>;   <span class="cm">// qualquer usuário autenticado pode listar</span>
+  }
+
+  <span class="cm">// Ability COM record — pode ver ESTE pedido específico?</span>
+  <span class="fn">view</span>(<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">order</span>: <span class="tp">Order</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">order</span>.<span class="prop">userId</span> === <span class="prop">user</span>.<span class="prop">id</span>  <span class="cm">// dono do pedido</span>
+        || <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'staff'</span>); <span class="cm">// ou equipe interna</span>
+  }
+
+  <span class="cm">// Ability para cancelar — condições mais restritas</span>
+  <span class="fn">cancel</span>(<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">order</span>: <span class="tp">Order</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">order</span>.<span class="prop">userId</span> === <span class="prop">user</span>.<span class="prop">id</span>
+        && <span class="prop">order</span>.<span class="prop">status</span> === <span class="str">'pending'</span>;   <span class="cm">// apenas pedidos pendentes</span>
+  }
+}
+
+<span class="cm">// No controller, o @Can() passa o pedido como argumento extra:</span>
+<span class="dec">@Can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'view'</span>, (<span class="prop">ctx</span>) => [<span class="prop">ctx</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">order</span>] <span class="kw">as const</span>)
+<span class="cm">// ATENÇÃO: não carregue o record dentro do guard! Carregue em pipes ou</span>
+<span class="cm">// com um interceptor que popula request.order antes do guard de autorização.</span>
+<span class="cm">// Guard roda antes dos pipes — valores ainda são brutos (string do param).</span></code></pre>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <p><strong>Guards rodam antes dos pipes:</strong> ao usar <code>@Can(Policy, 'view', ctx => [ctx...params.id])</code>, o valor do parâmetro ainda é uma <em>string bruta</em> — não foi transformado pelo <code>ParseIntPipe</code>. Carregue o record em um interceptor que popula <code>request.order</code> antes da rota, não dentro da função de argumento do <code>@Can()</code>, para evitar query duplicada e revelar 403 antes de 404.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-service">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Policy que injeta um serviço — lógica complexa</span></div>
+        <pre><code><span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">SubscriptionPolicy</span> {
+  <span class="cm">// Policies são providers NestJS — injetam via construtor normalmente</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">subscriptions</span>: <span class="tp">SubscriptionsService</span>) {}
+
+  <span class="cm">// Ability assíncrona — consulta banco de dados</span>
+  <span class="kw">async</span> <span class="fn">accessPremiumContent</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="tp">Promise</span>&lt;<span class="bool">boolean</span>&gt; {
+    <span class="kw">const</span> <span class="prop">sub</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">subscriptions</span>.<span class="fn">findActive</span>(<span class="prop">user</span>.<span class="prop">id</span>);
+    <span class="kw">return</span> <span class="prop">sub</span>?.<span class="prop">plan</span> === <span class="str">'premium'</span> && !<span class="prop">sub</span>.<span class="prop">isExpired</span>;
+  }
+
+  <span class="cm">// Abilities devem ser stateless — não guardar estado da request</span>
+  <span class="cm">// Policies são singletons — NUNCA request-scoped (lança erro no startup)</span>
+  <span class="fn">exportData</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">plan</span> !== <span class="str">'free'</span>;
+  }
+}</code></pre>
+      </div>
+
+      <div class="callout danger">
+        <span class="callout-icon">🚨</span>
+        <div class="callout-body">
+          <p><strong>Policies são singletons:</strong> nunca registre uma policy com scope <code>REQUEST</code> ou <code>TRANSIENT</code>. O módulo lança um erro no startup se detectar isso. Para dados da request (IP, headers), receba-os como argumento extra via o terceiro parâmetro do <code>@Can()</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-guest">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Policy que aceita convidados — User | null</span></div>
+        <pre><code><span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">PostPolicy</span> {
+  <span class="cm">// User | null — aceita usuários não autenticados (convidados)</span>
+  <span class="fn">view</span>(<span class="prop">user</span>: <span class="tp">User</span> | <span class="bool">null</span>, <span class="prop">post</span>: <span class="tp">Post</span>): <span class="bool">boolean</span> {
+    <span class="cm">// Posts públicos: qualquer um pode ver</span>
+    <span class="kw">if</span> (<span class="prop">post</span>.<span class="prop">visibility</span> === <span class="str">'public'</span>) <span class="kw">return</span> <span class="bool">true</span>;
+    <span class="cm">// Posts privados: apenas autenticados</span>
+    <span class="kw">if</span> (!<span class="prop">user</span>) <span class="kw">return</span> <span class="bool">false</span>;
+    <span class="kw">return</span> <span class="prop">post</span>.<span class="prop">authorId</span> === <span class="prop">user</span>.<span class="prop">id</span>;
+  }
+}
+
+<span class="cm">// ATENÇÃO: combine com @Authenticate({ optional: true }) na rota</span>
+<span class="cm">// Sem optional: true, o guard de autenticação nega convidados com 401</span>
+<span class="cm">// ANTES que a policy tenha chance de rodar</span>
+
+<span class="dec">@Authenticate</span>({ <span class="prop">optional</span>: <span class="bool">true</span> })   <span class="cm">// do @nestjs/authentication</span>
+<span class="dec">@Can</span>(<span class="tp">PostPolicy</span>, <span class="str">'view'</span>, (<span class="prop">ctx</span>) => [<span class="prop">ctx</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">post</span>] <span class="kw">as const</span>)
+<span class="dec">@Get</span>(<span class="str">':id'</span>)
+<span class="fn">viewPost</span>() { ... }</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. @CAN() -->
+<section id="can-decorator">
+  <div class="section-num">04 — @Can() e @Can.Anyone()</div>
+  <h2>Autorização em rotas — declarativa e type-safe</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Uso completo do @Can() em controllers</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Can</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'orders'</span>)
+<span class="kw">export class</span> <span class="tp">OrdersController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">orders</span>: <span class="tp">OrdersService</span>) {}
+
+  <span class="cm">// ── @Can(Policy, 'ability') — forma básica ────────────────────────────</span>
+  <span class="cm">// Roda OrderPolicy.list(user) antes de executar o handler</span>
+  <span class="dec">@Can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'list'</span>)
+  <span class="dec">@Get</span>()
+  <span class="kw">async</span> <span class="fn">findAll</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">orders</span>.<span class="fn">findAll</span>();
+  }
+
+  <span class="cm">// ── @Can com args — passa record para a policy ────────────────────────</span>
+  <span class="cm">// Terceiro argumento: função (ctx) => [...args] as const</span>
+  <span class="cm">// DEVE terminar com "as const" para que o TypeScript cheque os tipos</span>
+  <span class="dec">@Can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'view'</span>, (<span class="prop">ctx</span>) => {
+    <span class="kw">const</span> <span class="prop">req</span> = <span class="prop">ctx</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">return</span> [<span class="prop">req</span>.<span class="prop">order</span>] <span class="kw">as const</span>;  <span class="cm">// OrderPolicy.view(user, order)</span>
+  })
+  <span class="dec">@Get</span>(<span class="str">':id'</span>)
+  <span class="kw">async</span> <span class="fn">findOne</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) <span class="prop">id</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">orders</span>.<span class="fn">findOne</span>(<span class="prop">id</span>);
+  }
+
+  <span class="cm">// ── @Can.Anyone() — passa pelo guard sem checar policy ────────────────</span>
+  <span class="cm">// Use quando o SERVICE realiza a verificação de autorização</span>
+  <span class="dec">@Can</span>.<span class="fn">Anyone</span>()
+  <span class="dec">@Post</span>()
+  <span class="kw">async</span> <span class="fn">create</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">CreateOrderDto</span>) {
+    <span class="cm">// Obrigatório: o service DEVE verificar permissões aqui</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">orders</span>.<span class="fn">createWithAuthCheck</span>(<span class="prop">dto</span>);
+  }
+
+  <span class="cm">// ── Múltiplos @Can() no mesmo controller ──────────────────────────────</span>
+  <span class="cm">// Cada rota tem seu próprio decorator — sem herança do controller</span>
+  <span class="dec">@Can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'cancel'</span>, (<span class="prop">ctx</span>) => [<span class="prop">ctx</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().<span class="prop">order</span>] <span class="kw">as const</span>)
+  <span class="dec">@Patch</span>(<span class="str">':id/cancel'</span>)
+  <span class="kw">async</span> <span class="fn">cancel</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) <span class="prop">id</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">orders</span>.<span class="fn">cancel</span>(<span class="prop">id</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Type safety em tempo de compilação:</strong> <code>@Can(OrderPolicy, 'view')</code> é checado pelo TypeScript. Se você escrever <code>'viw'</code> (typo) ou passar um argumento do tipo errado na função de args, o código não compila. Isso elimina uma categoria inteira de bugs — rotas que referenciam abilities inexistentes.</p>
+    </div>
+  </div>
+
+  <div class="meth-table">
+    <div class="mt-head"><span>Decorator / Método</span><span>Comportamento</span></div>
+    <div class="mt-row"><div class="mt-name">@Can(Policy, 'ability')</div><div class="mt-desc">Chama <code>Policy.ability(user)</code> antes do handler. <code>true</code> → executa; qualquer outro valor → 401 (convidado) ou 403 (autenticado).</div></div>
+    <div class="mt-row"><div class="mt-name">@Can(Policy, 'ability', ctx => [...] as const)</div><div class="mt-desc">Passa argumentos extras para a ability. Terceiro parâmetro é uma função que recebe o <code>ExecutionContext</code> e retorna tupla com <code>as const</code> — obrigatório para inferência de tipos.</div></div>
+    <div class="mt-row"><div class="mt-name">@Can.Anyone()</div><div class="mt-desc">Permite passar pelo guard de autorização sem checar nenhuma policy. Obriga que o serviço faça a verificação — revise todo uso em code review.</div></div>
+    <div class="mt-row"><div class="mt-name">Sem decorator</div><div class="mt-desc">Handler completamente negado pelo guard global. 401 para convidados, 403 para usuários autenticados. Nunca executa — nem o handler, nem os pipes.</div></div>
+  </div>
+</section>
+
+<!-- 5. AUTHORIZATION SERVICE -->
+<section id="service">
+  <div class="section-num">05 — AuthorizationService</div>
+  <h2>Autorização programática em serviços, workers e resolvers</h2>
+  <p>
+    <code>AuthorizationService</code> permite checar permissões fora de guards — em serviços,
+    queue workers e GraphQL resolvers. <code>can()</code> retorna <code>boolean</code> sem lançar exceção,
+    ideal para filtrar resultados. <code>authorize()</code> lança <code>AuthorizationError</code> em negação.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">AuthorizationService — can() e authorize() em serviços</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">AuthorizationService</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+<span class="kw">import</span> { <span class="tp">AuthenticationContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrdersService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">authz</span>: <span class="tp">AuthorizationService</span>,
+    <span class="kw">private</span> <span class="prop">auth</span>:  <span class="tp">AuthenticationContext</span>,
+    <span class="kw">private</span> <span class="prop">repo</span>:  <span class="tp">OrdersRepository</span>,
+  ) {}
+
+  <span class="cm">// ── can() — retorna boolean, sem throw ────────────────────────────────</span>
+  <span class="cm">// Use para: flags de UI, filtros de lista, respostas condicionais</span>
+  <span class="kw">async</span> <span class="fn">findAllForUser</span>(): <span class="tp">Promise</span>&lt;<span class="tp">OrderWithMeta</span>[]&gt; {
+    <span class="kw">const</span> <span class="prop">user</span>   = <span class="kw">this</span>.<span class="prop">auth</span>.<span class="fn">getUser</span>();
+    <span class="kw">const</span> <span class="prop">orders</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">repo</span>.<span class="fn">findByUser</span>(<span class="prop">user</span>.<span class="prop">id</span>);
+
+    <span class="cm">// Adiciona flag canRefund em cada pedido — sem throw, sem bloquear lista</span>
+    <span class="kw">return</span> <span class="kw">await</span> <span class="tp">Promise</span>.<span class="fn">all</span>(
+      <span class="prop">orders</span>.<span class="fn">map</span>(<span class="kw">async</span> (<span class="prop">order</span>) => ({
+        ...<span class="prop">order</span>,
+        <span class="prop">canRefund</span>: <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'refund'</span>, <span class="prop">user</span>, <span class="prop">order</span>),
+        <span class="prop">canCancel</span>: <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'cancel'</span>, <span class="prop">user</span>, <span class="prop">order</span>),
+      }))
+    );
+  }
+
+  <span class="cm">// ── authorize() — lança AuthorizationError em negação ────────────────</span>
+  <span class="cm">// Use para: operações de escrita, verificações imperativas</span>
+  <span class="kw">async</span> <span class="fn">refund</span>(<span class="prop">orderId</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">const</span> <span class="prop">user</span>  = <span class="kw">this</span>.<span class="prop">auth</span>.<span class="fn">getUser</span>();
+    <span class="kw">const</span> <span class="prop">order</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">repo</span>.<span class="fn">findById</span>(<span class="prop">orderId</span>);
+
+    <span class="cm">// Lança AuthorizationError → 403 (ou 401 se guest)</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">authorize</span>(<span class="tp">OrderPolicy</span>, <span class="str">'refund'</span>, <span class="prop">user</span>, <span class="prop">order</span>);
+
+    <span class="cm">// Só chega aqui se autorizado</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">repo</span>.<span class="fn">refund</span>(<span class="prop">orderId</span>);
+  }
+
+  <span class="cm">// ── Queue worker — sem contexto HTTP, passar usuário manualmente ──────</span>
+  <span class="kw">async</span> <span class="fn">processQueueJob</span>(<span class="prop">job</span>: <span class="tp">Job</span>&lt;<span class="tp">OrderJobData</span>&gt;) {
+    <span class="kw">const</span> <span class="prop">user</span>  = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findById</span>(<span class="prop">job</span>.<span class="prop">data</span>.<span class="prop">userId</span>);
+    <span class="kw">const</span> <span class="prop">order</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">repo</span>.<span class="fn">findById</span>(<span class="prop">job</span>.<span class="prop">data</span>.<span class="prop">orderId</span>);
+    <span class="cm">// can/authorize funcionam fora de HTTP — passando o usuário explicitamente</span>
+    <span class="kw">const</span> <span class="prop">allowed</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'process'</span>, <span class="prop">user</span>, <span class="prop">order</span>);
+    <span class="kw">if</span> (!<span class="prop">allowed</span>) <span class="kw">throw new</span> <span class="tp">Error</span>(<span class="str">'Job not authorized'</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="meth-table">
+    <div class="mt-head"><span>Método</span><span>Descrição</span></div>
+    <div class="mt-row"><div class="mt-name">can(Policy, 'ability', user, ...args)</div><div class="mt-desc">Retorna <code>Promise&lt;boolean&gt;</code>. Nunca lança exceção em negação. Ideal para flags de UI, filtros de lista e decisões condicionais.</div></div>
+    <div class="mt-row"><div class="mt-name">authorize(Policy, 'ability', user, ...args)</div><div class="mt-desc">Lança <code>AuthorizationError</code> em negação — tratado como 401 (guest) ou 403 (autenticado) pelo handler de exceções global. Use em operações de escrita.</div></div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Filtrar listas na query, não na aplicação:</strong> ao usar <code>can()</code> para filtrar uma lista de 10.000 itens, você carrega tudo na memória antes de filtrar. Prefira usar <code>can()</code> para construir a cláusula <code>WHERE</code> da query — ex.: se não for admin, adicione <code>WHERE userId = :userId</code> — assim o banco filtra e não há vazamento de dados.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. BEFORE HOOK -->
+<section id="before-hook">
+  <div class="section-num">06 — Hook before()</div>
+  <h2>Bypass de admin e regras globais com <code>PolicyBefore</code></h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">before() — bypass de admin e exceções por ability</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Policy</span>, <span class="tp">PolicyBefore</span>, <span class="tp">Ability</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+
+<span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">ArticlePolicy</span> <span class="kw">implements</span> <span class="tp">PolicyBefore</span>&lt;<span class="tp">User</span>&gt; {
+
+  <span class="cm">// before() roda ANTES de qualquer ability na policy</span>
+  <span class="cm">// Retorno:  true  → concede (pula a ability)</span>
+  <span class="cm">// Retorno: false  → nega imediatamente (pula a ability)</span>
+  <span class="cm">// Retorno: void   → deixa a ability decidir normalmente</span>
+  <span class="fn">before</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> | <span class="kw">void</span> {
+    <span class="cm">// Admin global tem acesso a TUDO nesta policy</span>
+    <span class="kw">if</span> (<span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'admin'</span>)) <span class="kw">return</span> <span class="bool">true</span>;
+    <span class="cm">// Para outros usuários: deixar a ability decidir</span>
+    <span class="cm">// (não retornar nada = undefined = continua para a ability)</span>
+  }
+
+  <span class="fn">view</span>  (<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> { <span class="kw">return</span> <span class="bool">true</span>; }
+  <span class="fn">create</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> { <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'editor'</span>); }
+  <span class="fn">delete</span>(<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> { <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'moderator'</span>); }
+}
+
+<span class="cm">// ─────────────────────────────────────────────────────────────────────────</span>
+<span class="cm">// Exceção: admin NÃO pode executar uma ability específica</span>
+<span class="cm">// Use o tipo Ability&lt;Policy&gt; para checar o nome da ability com type safety</span>
+
+<span class="dec">@Policy</span>()
+<span class="kw">export class</span> <span class="tp">FinancePolicy</span> <span class="kw">implements</span> <span class="tp">PolicyBefore</span>&lt;<span class="tp">User</span>&gt; {
+
+  <span class="fn">before</span>(<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">ability</span>: <span class="tp">Ability</span>&lt;<span class="kw">typeof</span> <span class="tp">FinancePolicy</span>&gt;): <span class="bool">boolean</span> | <span class="kw">void</span> {
+    <span class="kw">if</span> (!<span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'admin'</span>)) <span class="kw">return</span>;
+    <span class="cm">// Admin NÃO pode se auto-aprovar (separação de responsabilidades)</span>
+    <span class="kw">if</span> (<span class="prop">ability</span> === <span class="str">'selfApprove'</span>) <span class="kw">return</span>;  <span class="cm">// deixa a ability decidir</span>
+    <span class="kw">return</span> <span class="bool">true</span>;  <span class="cm">// admin: bypass para todas as outras</span>
+  }
+
+  <span class="fn">approve</span>    (<span class="prop">user</span>: <span class="tp">User</span>): <span class="bool">boolean</span> { <span class="kw">return</span> <span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'finance'</span>); }
+  <span class="fn">selfApprove</span>(<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">request</span>: <span class="tp">FinanceRequest</span>): <span class="bool">boolean</span> {
+    <span class="kw">return</span> <span class="prop">request</span>.<span class="prop">requesterId</span> !== <span class="prop">user</span>.<span class="prop">id</span>; <span class="cm">// nunca aprovar o próprio</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong><code>before()</code> pula todas as abilities, inclusive as que devem valer para todos:</strong> se <code>before()</code> retornar <code>true</code> para admin, ele passa até mesmo por abilities que verificam isolamento de dados (ex.: <code>view(user, record)</code> onde <code>record.tenantId !== user.tenantId</code>). Verifique o nome da ability e retorne <code>undefined</code> para as que não devem sofrer bypass.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ERROS -->
+<section id="erros">
+  <div class="section-num">07 — Erros e Status HTTP</div>
+  <h2>Mapeamento de erros e comportamento por contexto</h2>
+
+  <div class="err-table">
+    <div class="et-head"><span>HTTP</span><span>reason</span><span>Quando e por quê</span></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">unauthenticated</div><div class="et-desc">Convidado (usuário null) foi negado por uma policy. Retorna 401 porque fazer login pode mudar a decisão da policy.</div></div>
+    <div class="et-row"><div class="et-code">403</div><div class="et-err">forbidden</div><div class="et-desc">Usuário autenticado foi negado por uma policy. Ele já está logado — fazer login novamente não mudaria nada.</div></div>
+    <div class="et-row"><div class="et-code">401/403</div><div class="et-err">no_decorator</div><div class="et-desc">Handler sem <code>@Can()</code>, <code>@Can.Anyone()</code> ou <code>@Public()</code> — guard global nega automaticamente. 401 para guest, 403 para autenticado.</div></div>
+    <div class="et-row"><div class="et-code">500</div><div class="et-err">—</div><div class="et-desc"><code>AuthorizationError</code> lançado fora de um handler (ex.: middleware customizado) não é tratado — vira 500. Use apenas dentro de handlers ou serviços chamados por handlers.</div></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">AuthorizationEvents — auditoria de negações</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">AuthorizationEvents</span> } <span class="kw">from</span> <span class="str">'@nestjs/authorization'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AuditService</span> <span class="kw">implements</span> <span class="tp">OnModuleInit</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">events</span>: <span class="tp">AuthorizationEvents</span>) {}
+
+  <span class="fn">onModuleInit</span>() {
+    <span class="kw">this</span>.<span class="prop">events</span>.<span class="prop">events$</span>.<span class="fn">subscribe</span>((<span class="prop">event</span>) => {
+      <span class="cm">// Payload completo de cada negação:</span>
+      <span class="kw">const</span> { <span class="prop">policy</span>, <span class="prop">ability</span>, <span class="prop">reason</span>, <span class="prop">user</span>, <span class="prop">args</span>, <span class="prop">handler</span> } = <span class="prop">event</span>;
+      <span class="cm">// policy/ability são null quando handler não declarou @Can()</span>
+      console.<span class="fn">warn</span>(`[AUTH] negação: ${<span class="prop">policy</span>?.name}.${<span class="prop">ability</span>} | ${<span class="prop">reason</span>} | user=${<span class="prop">user</span>?.id}`);
+    });
+    <span class="cm">// Também disponível no canal de diagnóstico Node.js:</span>
+    <span class="cm">// diagnostics_channel.channel('nestjs:authorization:denied')</span>
+  }
+}
+
+<span class="cm">// NOTA: can() retornando false NÃO emite evento — apenas negações que</span>
+<span class="cm">// resultam em exceção (guard ou authorize()) emitem.</span></code></pre>
+  </div>
+</section>
+
+<!-- 8. TESTES -->
+<section id="testes">
+  <div class="section-num">08 — Testes</div>
+  <h2>Unit, integração e e2e de policies e autorização</h2>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-unit')">Unit Test</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-integration')">Integração</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-e2e')">E2E</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-unit">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Unit test — testar a policy isoladamente com new</span></div>
+        <pre><code><span class="cm">// Unit test: instanciar a policy diretamente, sem NestJS</span>
+<span class="cm">// Vantagem: rápido, sem DI, fácil de mockar dependências</span>
+
+<span class="fn">describe</span>(<span class="str">'OrderPolicy'</span>, () => {
+  <span class="kw">let</span> <span class="prop">policy</span>: <span class="tp">OrderPolicy</span>;
+  <span class="kw">let</span> <span class="prop">mockRepo</span>: <span class="tp">jest.Mocked</span>&lt;<span class="tp">OrdersRepository</span>&gt;;
+
+  <span class="fn">beforeEach</span>(() => {
+    <span class="prop">mockRepo</span> = { <span class="prop">findById</span>: <span class="prop">jest</span>.<span class="fn">fn</span>() } <span class="kw">as any</span>;
+    <span class="prop">policy</span>   = <span class="kw">new</span> <span class="tp">OrderPolicy</span>(<span class="prop">mockRepo</span>);  <span class="cm">// new direto — sem módulo</span>
+  });
+
+  <span class="fn">it</span>(<span class="str">'view: dono pode ver o pedido'</span>, () => {
+    <span class="kw">const</span> <span class="prop">user</span>  = { <span class="prop">id</span>: <span class="str">'u1'</span>, <span class="prop">roles</span>: [] } <span class="kw">as</span> <span class="tp">User</span>;
+    <span class="kw">const</span> <span class="prop">order</span> = { <span class="prop">userId</span>: <span class="str">'u1'</span>, <span class="prop">status</span>: <span class="str">'pending'</span> } <span class="kw">as</span> <span class="tp">Order</span>;
+    <span class="fn">expect</span>(<span class="prop">policy</span>.<span class="fn">view</span>(<span class="prop">user</span>, <span class="prop">order</span>)).<span class="fn">toBe</span>(<span class="bool">true</span>);
+  });
+
+  <span class="fn">it</span>(<span class="str">'view: outro usuário não pode ver'</span>, () => {
+    <span class="kw">const</span> <span class="prop">user</span>  = { <span class="prop">id</span>: <span class="str">'u2'</span>, <span class="prop">roles</span>: [] } <span class="kw">as</span> <span class="tp">User</span>;
+    <span class="kw">const</span> <span class="prop">order</span> = { <span class="prop">userId</span>: <span class="str">'u1'</span>, <span class="prop">status</span>: <span class="str">'pending'</span> } <span class="kw">as</span> <span class="tp">Order</span>;
+    <span class="fn">expect</span>(<span class="prop">policy</span>.<span class="fn">view</span>(<span class="prop">user</span>, <span class="prop">order</span>)).<span class="fn">toBe</span>(<span class="bool">false</span>);
+  });
+
+  <span class="fn">it</span>(<span class="str">'view: staff sempre pode ver'</span>, () => {
+    <span class="kw">const</span> <span class="prop">user</span>  = { <span class="prop">id</span>: <span class="str">'u2'</span>, <span class="prop">roles</span>: [<span class="str">'staff'</span>] } <span class="kw">as</span> <span class="tp">User</span>;
+    <span class="kw">const</span> <span class="prop">order</span> = { <span class="prop">userId</span>: <span class="str">'u1'</span> } <span class="kw">as</span> <span class="tp">Order</span>;
+    <span class="fn">expect</span>(<span class="prop">policy</span>.<span class="fn">view</span>(<span class="prop">user</span>, <span class="prop">order</span>)).<span class="fn">toBe</span>(<span class="bool">true</span>);
+  });
+});</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-integration">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Teste de integração — AuthorizationService com policy real</span></div>
+        <pre><code><span class="cm">// Integração: testa AuthorizationService com a policy real injetada</span>
+<span class="fn">describe</span>(<span class="str">'AuthorizationService'</span>, () => {
+  <span class="kw">let</span> <span class="prop">authz</span>: <span class="tp">AuthorizationService</span>;
+
+  <span class="fn">beforeEach</span>(<span class="kw">async</span> () => {
+    <span class="kw">const</span> <span class="prop">module</span> = <span class="kw">await</span> <span class="tp">Test</span>.<span class="fn">createTestingModule</span>({
+      <span class="prop">imports</span>: [
+        <span class="tp">AuthorizationModule</span>.<span class="fn">forRoot</span>({
+          <span class="prop">policies</span>: [<span class="tp">OrderPolicy</span>],
+        }),
+      ],
+      <span class="prop">providers</span>: [<span class="tp">OrdersRepository</span>],
+    }).<span class="fn">compile</span>();
+
+    <span class="prop">authz</span> = <span class="prop">module</span>.<span class="fn">get</span>(<span class="tp">AuthorizationService</span>);
+  });
+
+  <span class="fn">it</span>(<span class="str">'can() retorna false sem throw'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> <span class="prop">user</span>  = { <span class="prop">id</span>: <span class="str">'u2'</span>, <span class="prop">roles</span>: [] } <span class="kw">as</span> <span class="tp">User</span>;
+    <span class="kw">const</span> <span class="prop">order</span> = { <span class="prop">userId</span>: <span class="str">'u1'</span> } <span class="kw">as</span> <span class="tp">Order</span>;
+    <span class="kw">const</span> <span class="prop">result</span> = <span class="kw">await</span> <span class="prop">authz</span>.<span class="fn">can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'view'</span>, <span class="prop">user</span>, <span class="prop">order</span>);
+    <span class="fn">expect</span>(<span class="prop">result</span>).<span class="fn">toBe</span>(<span class="bool">false</span>);
+  });
+
+  <span class="fn">it</span>(<span class="str">'authorize() lança AuthorizationError em negação'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> <span class="prop">user</span>  = { <span class="prop">id</span>: <span class="str">'u2'</span>, <span class="prop">roles</span>: [] } <span class="kw">as</span> <span class="tp">User</span>;
+    <span class="kw">const</span> <span class="prop">order</span> = { <span class="prop">userId</span>: <span class="str">'u1'</span> } <span class="kw">as</span> <span class="tp">Order</span>;
+    <span class="kw">await</span> <span class="fn">expect</span>(<span class="prop">authz</span>.<span class="fn">authorize</span>(<span class="tp">OrderPolicy</span>, <span class="str">'view'</span>, <span class="prop">user</span>, <span class="prop">order</span>))
+      .<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="tp">AuthorizationError</span>);
+  });
+
+  <span class="cm">// Override de policy para simular permissão em outro teste:</span>
+  <span class="cm">// .overrideProvider(OrderPolicy).useValue({ view: jest.fn().mockReturnValue(true) })</span>
+});</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-e2e">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">E2E — verificar 401 e 403 com supertest</span></div>
+        <pre><code><span class="fn">describe</span>(<span class="str">'OrdersController (e2e)'</span>, () => {
+  <span class="kw">let</span> <span class="prop">app</span>: <span class="tp">INestApplication</span>;
+
+  <span class="fn">beforeAll</span>(<span class="kw">async</span> () => {
+    <span class="kw">const</span> <span class="prop">module</span> = <span class="kw">await</span> <span class="tp">Test</span>.<span class="fn">createTestingModule</span>({
+      <span class="prop">imports</span>: [<span class="tp">AppModule</span>],
+    })
+    <span class="cm">// Substituir policy em e2e para controlar decisões</span>
+    .<span class="fn">overrideProvider</span>(<span class="tp">OrderPolicy</span>)
+    .<span class="fn">useValue</span>({ <span class="prop">view</span>: (<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">order</span>: <span class="tp">Order</span>) => <span class="prop">order</span>.<span class="prop">userId</span> === <span class="prop">user</span>.<span class="prop">id</span> })
+    .<span class="fn">compile</span>();
+
+    <span class="prop">app</span> = <span class="prop">module</span>.<span class="fn">createNestApplication</span>();
+    <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">init</span>();
+  });
+
+  <span class="fn">it</span>(<span class="str">'GET /orders/:id → 401 sem autenticação'</span>, () =>
+    <span class="fn">request</span>(<span class="prop">app</span>.<span class="fn">getHttpServer</span>())
+      .<span class="fn">get</span>(<span class="str">'/orders/123'</span>)
+      .<span class="fn">expect</span>(<span class="num">401</span>));
+
+  <span class="fn">it</span>(<span class="str">'GET /orders/:id → 403 com usuário sem permissão'</span>, () =>
+    <span class="fn">request</span>(<span class="prop">app</span>.<span class="fn">getHttpServer</span>())
+      .<span class="fn">get</span>(<span class="str">'/orders/123'</span>)
+      .<span class="fn">set</span>(<span class="str">'Authorization'</span>, <span class="str">'Bearer &lt;token-de-outro-usuario&gt;'</span>)
+      .<span class="fn">expect</span>(<span class="num">403</span>));
+
+  <span class="fn">it</span>(<span class="str">'GET /orders/:id → 200 com dono do pedido'</span>, () =>
+    <span class="fn">request</span>(<span class="prop">app</span>.<span class="fn">getHttpServer</span>())
+      .<span class="fn">get</span>(<span class="str">'/orders/123'</span>)
+      .<span class="fn">set</span>(<span class="str">'Authorization'</span>, <span class="str">'Bearer &lt;token-do-dono&gt;'</span>)
+      .<span class="fn">expect</span>(<span class="num">200</span>));
+});</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. PRODUÇÃO -->
+<section id="producao">
+  <div class="section-num">09 — Produção</div>
+  <h2>Checklist e padrões para ambientes de produção</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Auth antes de Authz</div>
+      <div class="card-sub">ordem de registro</div>
+      <div class="card-desc">Registre <code>AuthenticationModule</code> como <code>APP_GUARD</code> singleton <strong>antes</strong> de <code>AuthorizationModule</code>. O guard de autenticação precisa resolver o usuário antes do guard de autorização rodar.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Auditoria</div>
+      <div class="card-sub">AuthorizationEvents</div>
+      <div class="card-desc">Assine <code>AuthorizationEvents.events$</code> para logar todas as negações. O payload inclui policy, ability, reason, user e args — sem código extra em cada policy.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Escritas idempotentes</div>
+      <div class="card-sub">race conditions</div>
+      <div class="card-desc">Use condicionais no banco (<code>UPDATE orders SET status='refunded' WHERE status='pending'</code>) e idempotency keys em pagamentos para evitar race conditions em operações que a policy libera.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cache de resposta</div>
+      <div class="card-sub">não fazer</div>
+      <div class="card-desc">Não faça cache por URL em rotas com record-level checks — dois usuários diferentes fazendo GET para o mesmo URL podem ter permissões diferentes. O cache devolveria dados de um para o outro.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Checklist de produção — padrões seguros</span></div>
+    <pre><code><span class="cm">// ✅ 1. AuthenticationModule registrado como APP_GUARD singleton</span>
+{ <span class="prop">provide</span>: <span class="tp">APP_GUARD</span>, <span class="prop">useClass</span>: <span class="tp">AuthenticationGuard</span> }
+<span class="cm">// AuthorizationModule.forRoot() vem depois no imports[]</span>
+
+<span class="cm">// ✅ 2. Revisar todos os @Can.Anyone() — serviço DEVE checar</span>
+<span class="dec">@Can</span>.<span class="fn">Anyone</span>()
+<span class="dec">@Post</span>()
+<span class="kw">async</span> <span class="fn">create</span>() {
+  <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">authorize</span>(<span class="tp">OrderPolicy</span>, <span class="str">'create'</span>, <span class="kw">this</span>.<span class="prop">auth</span>.<span class="fn">getUser</span>()); <span class="cm">// obrigatório</span>
+}
+
+<span class="cm">// ✅ 3. Filtrar listas no banco, não na memória</span>
+<span class="kw">const</span> <span class="prop">isAdmin</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">authz</span>.<span class="fn">can</span>(<span class="tp">OrderPolicy</span>, <span class="str">'viewAll'</span>, <span class="prop">user</span>);
+<span class="kw">const</span> <span class="prop">where</span> = <span class="prop">isAdmin</span> ? {} : { <span class="prop">userId</span>: <span class="prop">user</span>.<span class="prop">id</span> };
+<span class="kw">return</span> <span class="kw">this</span>.<span class="prop">repo</span>.<span class="fn">findAll</span>({ <span class="prop">where</span> });  <span class="cm">// banco filtra, não a aplicação</span>
+
+<span class="cm">// ✅ 4. Policies são singletons — não usar request-scoped</span>
+<span class="cm">// @Injectable({ scope: Scope.REQUEST }) → ERRO no startup</span>
+
+<span class="cm">// ✅ 5. before() com antes de pular: verificar isolation-sensitive abilities</span>
+<span class="fn">before</span>(<span class="prop">user</span>: <span class="tp">User</span>, <span class="prop">ability</span>: <span class="tp">Ability</span>&lt;<span class="kw">typeof</span> <span class="tp">TenantPolicy</span>&gt;) {
+  <span class="kw">if</span> ([<span class="str">'listAll'</span>, <span class="str">'manage'</span>].<span class="fn">includes</span>(<span class="prop">ability</span>)) <span class="kw">return</span>; <span class="cm">// não bypassar estas</span>
+  <span class="kw">if</span> (<span class="prop">user</span>.<span class="prop">roles</span>.<span class="fn">includes</span>(<span class="str">'superadmin'</span>)) <span class="kw">return</span> <span class="bool">true</span>;
+}</code></pre>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Authorization com NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Authorization Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Um handler de rota não tem nenhum decorator de autorização (<code>@Can()</code>, <code>@Can.Anyone()</code> ou <code>@Public()</code>). O que o <code>AuthorizationGuard</code> global faz?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Deixa a requisição passar — sem decorator significa acesso público por padrão</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Nega a requisição automaticamente — 401 para convidados, 403 para autenticados. O guard "nega por padrão" (deny by default). Um handler sem declaração explícita de autorização nunca executa, independente de quem fez a requisição. Isso garante que rotas novas são protegidas por padrão — sem risco de esquecer de adicionar proteção.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Lança um erro de configuração no startup — toda rota precisa ter um decorator</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Passa para o próximo guard na cadeia de guards</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Uma policy tem <code>view(user: User, order: Order)</code>. No <code>@Can()</code>, você passa uma função que extrai o pedido do request. O guard roda antes dos pipes, então <code>params.id</code> ainda é uma string. Por que você <strong>não deve</strong> carregar o pedido dentro da função de args do <code>@Can()</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Porque funções assíncronas não são permitidas na função de args do @Can()</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>Por dois motivos: (1) <strong>Query duplicada</strong> — o serviço vai carregar o pedido novamente no handler; (2) <strong>403 antes do 404</strong> — se o pedido não existir, a política vai receber <code>null</code> e negar (403), quando o correto seria 404. O padrão correto é carregar o record em um interceptor que popula <code>request.order</code> antes do handler, e a função de args apenas extrai <code>req.order</code>.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Porque o @Can() só aceita valores síncronos como argumentos para a policy</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Porque o guard de autorização não tem acesso ao objeto Request</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Uma policy com <code>before()</code> que retorna <code>true</code> para admin dá bypass completo — incluindo uma ability <code>view(user, record)</code> que verifica <code>record.tenantId === user.tenantId</code>. Qual é o risco?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Nenhum risco — admins devem ter acesso a tudo por definição</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Violação de isolamento de tenant (data leakage). O <code>before()</code> pula a ability de verificação de tenant, então um admin de um tenant poderia ver dados de outro. A solução: verificar o nome da ability no <code>before()</code> e retornar <code>undefined</code> (não <code>true</code>) para abilities que verificam isolamento de dados — deixar a ability decidir normalmente para esses casos específicos.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">Performance — before() adiciona uma chamada extra a cada requisição</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">O TypeScript não compila quando before() retorna true — precisa retornar boolean | void</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Qual a diferença prática entre usar <code>AuthorizationService.can()</code> e <code>authorize()</code> em um serviço?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0"><code>can()</code> roda apenas policies síncronas; <code>authorize()</code> suporta async</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>can()</code> retorna <code>Promise&lt;boolean&gt;</code> sem nunca lançar exceção em negação — ideal para flags de UI (<code>canRefund: true/false</code>), filtros de lista e decisões condicionais no código. <code>authorize()</code> lança <code>AuthorizationError</code> em negação — tratado como 401/403 pelo exception filter global — ideal para operações de escrita onde a negação deve interromper o fluxo com resposta HTTP adequada. Ambos suportam async e recebem o usuário explicitamente.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2"><code>can()</code> só funciona em controllers; <code>authorize()</code> pode ser usado em serviços</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">São equivalentes — apenas aliases com nomes diferentes</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Uma rota tem <code>@Can(PostPolicy, 'view', ctx => [req.post] as const)</code>. Um convidado acessa a rota para um post público (a ability retorna <code>true</code> para <code>user: null</code> quando o post é público). O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">A rota responde com 200 — o guard de autorização libera corretamente</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>Depende da configuração do guard de <strong>autenticação</strong>. Se <code>@Authenticate({ optional: true })</code> não estiver na rota, o guard de autenticação nega o convidado com <strong>401 antes</strong> que o guard de autorização chegue a checar a policy. Com <code>optional: true</code>, o usuário chega como <code>null</code> à policy e ela pode decidir liberar. Para rotas que aceitam convidados, o dois decorators são necessários.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">O @Can() automaticamente torna a rota opcional para autenticação quando a ability aceita User | null</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">A rota responde com 403 — convidados nunca podem acessar rotas com @Can()</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Você tem uma rota <code>GET /orders</code> que retorna todos os pedidos com <code>@Can.Anyone()</code>. No serviço, você usa <code>can(OrderPolicy, 'viewAll', user)</code> para decidir se carrega todos os pedidos ou apenas os do usuário. O que há de errado com esta abordagem se a lista tiver 50.000 pedidos?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Nada — can() é otimizado para listas grandes</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>O problema está em <strong>como</strong> o serviço está usando o resultado. Se o código faz <code>const all = await repo.findAll()</code> e depois filtra na memória com base no <code>can()</code>, 50.000 registros são carregados no processo Node.js antes de qualquer filtro. O padrão correto: usar o resultado do <code>can()</code> para <strong>construir o WHERE da query</strong> — <code>const where = isAdmin ? {} : { userId: user.id }</code>. Assim o banco retorna apenas o que o usuário pode ver, sem vazar dados pela memória.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">@Can.Anyone() não funciona com AuthorizationService — apenas com @Can()</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">can() com listas sempre emite eventos de auditoria, gerando overhead</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Uma policy injeta <code>UsersService</code> e faz uma consulta async no banco. Você tenta registrar essa policy com <code>@Injectable({ scope: Scope.REQUEST })</code> para ter acesso ao contexto da requisição. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Funciona — policies request-scoped têm acesso ao REQUEST token normalmente</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>O módulo <strong>lança um erro no startup</strong> — policies devem ser singletons. O sistema de autorização não suporta policies request-scoped ou transient porque isso quebraria o registro no <code>AuthorizationRegistry</code> interno. A solução correta para dados da requisição: passá-los como argumentos extras via o terceiro parâmetro do <code>@Can()</code> — a função <code>ctx => [ctx.switchToHttp().getRequest().ip] as const</code> — a ability os recebe como parâmetros adicionais.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Funciona com aviso em console — uma deprecation warning é emitida</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">A policy simplesmente ignora o scope e funciona como singleton</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top:12px;color:var(--fg2);font-size:.9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — o comportamento padrão do guard é exatamente o oposto: nega sem decorator explícito.',
+    'Correto! O guard de autorização do @nestjs/authorization segue o princípio "fail secure" (falha segura): se não há declaração explícita de autorização, o acesso é negado. Isso inverte o risco: o pior caso de esquecer um decorator é uma rota 403, não uma rota exposta. É um contraste deliberado com @UseGuards() em cada rota, onde esquecer o guard deixa a rota aberta.',
+    'Não — erros de configuração acontecem para problems como policy request-scoped, não para ausência de decorator.',
+    'Não — não há cadeia de guards de autorização nesse sentido. O guard decide sozinho com base nos decorators.',
+  ],
+  q2: [
+    'Não — funções assíncronas são perfeitamente válidas na função de args.',
+    'Correto! O guard de autorização roda antes dos pipes (que transformam e validam params). Carregar o record dentro da função de args cria dois problemas sérios: (1) a query é feita novamente no handler, desperdiçando recursos de banco; (2) se o pedido não existir, a policy recebe undefined/null e nega com 403, quando o correto seria 404. Use um interceptor que carrega o record e popula req.order; a função de args apenas faz ctx.switchToHttp().getRequest().order.',
+    'Não — valores assíncronos funcionam na função de args.',
+    'Não — o guard tem acesso completo ao ExecutionContext, que dá acesso ao Request.',
+  ],
+  q3: [
+    'Não — mesmo admins têm limites em arquiteturas multi-tenant ou com separação de responsabilidades.',
+    'Correto! before() é um bypass absoluto que pula TODA verificação da ability, incluindo verificações de isolamento de dados. Em um sistema multi-tenant, um admin de tenant A não deveria ver dados de tenant B — mas o before() pula a verificação tenantId === user.tenantId. A solução é usar o segundo parâmetro ability (do tipo Ability<typeof Policy>) para verificar quais abilities devem ter bypass e quais devem continuar com a verificação normal.',
+    'Não — before() é uma chamada simples, sem impacto perceptível de performance.',
+    'Não — before() retornando true é o uso documentado e correto da interface PolicyBefore.',
+  ],
+  q4: [
+    'Não — ambos suportam promises assíncronas.',
+    'Correto! A diferença é o que acontece em caso de negação: can() silenciosamente retorna false — perfeito para ligar flags de UI ou construir condicionais sem interromper o fluxo. authorize() lança AuthorizationError que, quando levantado dentro de um handler NestJS, é convertido para 401 ou 403 pelo exception filter global — perfeito para operações de escrita onde a negação deve retornar uma resposta HTTP adequada. Os dois suportam políticas assíncronas e recebem usuário + args explicitamente.',
+    'Não — ambos podem ser usados em qualquer lugar.',
+    'Não — são diferentes exatamente pelo comportamento em negação.',
+  ],
+  q5: [
+    'Não — depende do decorator de autenticação na rota, não só do guard de autorização.',
+    'Correto! Os dois guards são independentes e rodam em sequência: autenticação primeiro, autorização depois. Se o guard de autenticação não tiver @Authenticate({ optional: true }), ele rejeita o convidado com 401 antes que o guard de autorização chegue a checar a policy. A policy com User | null só funciona se o guard de autenticação deixar o convidado passar. Por isso, rotas que aceitam convidados precisam de ambos: @Authenticate({ optional: true }) (do @nestjs/authentication) e @Can(Policy, ability) (do @nestjs/authorization).',
+    'Não — os dois sistemas são independentes; o @Can() não conhece a assinatura da ability automaticamente em runtime.',
+    'Não — convidados podem acessar rotas com @Can() se a policy aceitar User | null e o guard de autenticação usar optional: true.',
+  ],
+  q6: [
+    'Não — can() não tem nenhuma otimização especial para listas.',
+    'Correto! O problema é clássico de N+1 de memória: carregar toda a tabela no processo Node.js antes de decidir o que mostrar. Para 50.000 pedidos, isso significa objetos em memória, deserialização, GC pressure — tudo para jogar fora a maioria. O padrão correto é usar o resultado do can() para montar a query WHERE, não para filtrar depois. O banco de dados é projetado para filtrar eficientemente — o Node.js não é.',
+    'Não — @Can.Anyone() e AuthorizationService são independentes e funcionam juntos.',
+    'Não — can() retornando false não emite evento; apenas negações que resultam em exceção emitem.',
+  ],
+  q7: [
+    'Não — policies request-scoped são explicitamente não suportadas.',
+    'Correto! O sistema de autorização registra policies como singletons no AuthorizationRegistry interno. Uma policy request-scoped ou transient quebraria esse registro — cada requisição criaria uma instância diferente, impossibilitando o lookup por classe. O NestJS detecta isso no startup e lança um erro antes de qualquer requisição ser processada. Para dados da request, use o terceiro parâmetro do @Can(): a função recebe o ExecutionContext completo e pode extrair qualquer dado do request para passá-lo como argumento para a ability.',
+    'Não — não há aviso gracioso; o módulo falha no startup.',
+    'Não — o scope é respeitado; a falha acontece por design.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled=false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className='quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

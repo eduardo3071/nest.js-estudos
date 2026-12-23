@@ -1,0 +1,1050 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Pipes — Microservices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS — dark-first (verde-limão)
+═══════════════════════════════════════ */
+:root {
+  --bg:      #080f03;
+  --bg2:     #0e1a07;
+  --bg3:     #172910;
+  --border:  #2a4d12;
+  --muted:   #567a28;
+  --fg:      #f0fde4;
+  --fg2:     #bef264;
+  --accent:  #a3e635;
+  --accent2: #84cc16;
+  --info-bg:    #0a1522;
+  --info-bd:    #3b82f6;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1300;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #f7fee7;
+    --bg2:     #ffffff;
+    --bg3:     #ecfccb;
+    --border:  #d9f99d;
+    --muted:   #4d7c0f;
+    --fg:      #1a2e05;
+    --fg2:     #365314;
+    --accent:  #4d7c0f;
+    --accent2: #3f6212;
+    --info-bg:    #eff6ff;
+    --info-bd:    #2563eb;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #f7fee7;
+  --bg2:     #ffffff;
+  --bg3:     #ecfccb;
+  --border:  #d9f99d;
+  --muted:   #4d7c0f;
+  --fg:      #1a2e05;
+  --fg2:     #365314;
+  --accent:  #4d7c0f;
+  --accent2: #3f6212;
+  --info-bg:    #eff6ff;
+  --info-bd:    #2563eb;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:600px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════
+   MAIN
+═══════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════
+   FLOW
+═══════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:100px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════
+   CODE
+═══════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#2a7a90;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px;line-height:1.6}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+
+/* ═══════════════════════════════════════
+   VS BLOCK
+═══════════════════════════════════════ */
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vs-col{padding:20px}
+.vs-col:first-child{background:color-mix(in srgb,#ef4444 8%,var(--bg2));border-right:1px solid var(--border)}
+.vs-col:last-child{background:color-mix(in srgb,#22c55e 8%,var(--bg2))}
+.vs-mid{background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding:0 8px;writing-mode:vertical-rl}
+.vs-col h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.vs-col:first-child h4{color:#ef4444}
+.vs-col:last-child h4{color:#22c55e}
+.vs-col p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:8px}
+.vs-col code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   SCOPE CARDS
+═══════════════════════════════════════ */
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700;color:var(--fg)}
+.scope-body{padding:14px 18px}
+.scope-body p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:10px}
+.scope-body code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px}
+
+/* ═══════════════════════════════════════
+   TABLE
+═══════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════
+   PIPE LIFECYCLE
+═══════════════════════════════════════ */
+.lifecycle{display:flex;flex-direction:column;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.lc-step{display:flex;align-items:flex-start;gap:16px;padding:16px 20px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.lc-step:last-child{border-bottom:none}
+.lc-step:hover{background:color-mix(in srgb,var(--accent) 4%,var(--bg2))}
+.lc-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0;margin-top:1px}
+.lc-content{}
+.lc-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:4px}
+.lc-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.lc-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+.desc{font-size:13.5px;color:var(--fg2);margin:12px 0;line-height:1.6}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-diferenca">HTTP vs RPC</span>
+    <span class="nav-link" data-target="s-validation">ValidationPipe</span>
+    <span class="nav-link" data-target="s-schema">Schema Validation</span>
+    <span class="nav-link" data-target="s-escopo">Escopos</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🪄 Microservices · Pipes</div>
+  <h1>NestJS <span>Pipes</span> em Microservices</h1>
+  <p>Valide e transforme payloads de microservices com <code>ValidationPipe</code>, <code>StandardSchemaValidationPipe</code> e pipes customizados — lançando <code>RpcException</code> ao invés de <code>HttpException</code>.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">@UsePipes()</span>
+    <span class="hero-tag">ValidationPipe</span>
+    <span class="hero-tag">StandardSchemaValidationPipe</span>
+    <span class="hero-tag">RpcException</span>
+    <span class="hero-tag">exceptionFactory</span>
+    <span class="hero-tag">class-validator</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> O que são Pipes em Microservices?</h2>
+  <p class="section-lead">
+    Pipes em microservices funcionam exatamente como em aplicações HTTP — com uma única diferença: em vez de lançar <code>HttpException</code>, você deve lançar <code>RpcException</code>. O decorador <code>@UsePipes()</code>, os escopos e o ciclo de vida são idênticos.
+  </p>
+
+  <!-- Fluxo de um pipe -->
+  <h3>Fluxo do payload através de um pipe</h3>
+  <div class="flow">
+    <div class="flow-box">
+      <span class="fb-label">Producer</span>
+      <span class="fb-name">client.send()</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Transporte</span>
+      <span class="fb-name">TCP / Redis / …</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <span class="fb-label">Intercepta</span>
+      <span class="fb-name">Pipe / @UsePipes</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Handler</span>
+      <span class="fb-name">@MessagePattern</span>
+    </div>
+  </div>
+
+  <!-- Lifecycle steps -->
+  <h3>O que um pipe faz?</h3>
+  <div class="lifecycle">
+    <div class="lc-step">
+      <div class="lc-num">1</div>
+      <div class="lc-content">
+        <div class="lc-title">Recebe o valor</div>
+        <div class="lc-desc">O pipe é invocado antes do handler com o valor do <code>@Payload()</code> (ou outro decorador de parâmetro). Pode inspecionar tipo, formato e conteúdo do payload.</div>
+      </div>
+    </div>
+    <div class="lc-step">
+      <div class="lc-num">2</div>
+      <div class="lc-content">
+        <div class="lc-title">Valida</div>
+        <div class="lc-desc">Verifica se o valor atende às regras definidas — decoradores do <code>class-validator</code>, schema Zod, ou qualquer lógica customizada. Se inválido, lança <code>RpcException</code> (não <code>HttpException</code>).</div>
+      </div>
+    </div>
+    <div class="lc-step">
+      <div class="lc-num">3</div>
+      <div class="lc-content">
+        <div class="lc-title">Transforma (opcional)</div>
+        <div class="lc-desc">Converte o valor para o tipo correto. Ex: <code>ParseIntPipe</code> converte <code>'42'</code> → <code>42</code>. Pipes de transformação retornam o novo valor ao invés de apenas validar.</div>
+      </div>
+    </div>
+    <div class="lc-step">
+      <div class="lc-num">4</div>
+      <div class="lc-content">
+        <div class="lc-title">Passa (ou rejeita)</div>
+        <div class="lc-desc">Se tudo OK, o valor (original ou transformado) é passado ao handler. Se inválido, o pipe lança uma exceção — o handler <strong>não é chamado</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards conceituais -->
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔄</div>
+      <div class="card-title">Mesmo padrão do HTTP</div>
+      <div class="card-desc">Decoradores idênticos: <code>@UsePipes()</code>, escopos por handler, controller ou global — tudo igual ao HTTP layer.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">💥</div>
+      <div class="card-title">RpcException, não Http</div>
+      <div class="card-desc">A única diferença: use <code>RpcException</code> ao invés de <code>HttpException</code>. Sem isso, o producer recebe "Internal server error" genérico.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Apps Híbridas</div>
+      <div class="card-desc">Pipes globais registrados no app HTTP <strong>não</strong> valem para o microservice em apps híbridas, a menos que <code>inheritAppConfig</code> seja usado.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧪</div>
+      <div class="card-title">exceptionFactory</div>
+      <div class="card-desc">O <code>ValidationPipe</code> aceita <code>exceptionFactory</code> — função que recebe os erros e retorna a exceção a ser lançada (use para devolver <code>RpcException</code>).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 2 — HTTP VS RPC
+══════════════════════════════════════ -->
+<section id="s-diferenca">
+  <h2><span class="s-icon">⚡</span> HTTP vs Microservices — a diferença-chave</h2>
+  <p class="section-lead">
+    O único ajuste necessário para usar pipes em microservices é a exceção lançada. Usar <code>HttpException</code> em um contexto RPC faz com que o filtro padrão não a reconheça — o producer recebe apenas um erro genérico.
+  </p>
+
+  <div class="vs-row">
+    <div class="vs-col">
+      <h4>❌ HTTP (errado em Microservices)</h4>
+      <p>No contexto HTTP, o <code>ValidationPipe</code> padrão lança <code>BadRequestException</code> (que extende <code>HttpException</code>) quando a validação falha.</p>
+      <p>O filtro HTTP padrão do Nest captura e formata isso como resposta <code>400 Bad Request</code>.</p>
+      <p><strong>Em microservices:</strong> o filtro RPC não reconhece <code>HttpException</code> → producer recebe "Internal server error".</p>
+    </div>
+    <div class="vs-mid">VS</div>
+    <div class="vs-col">
+      <h4>✅ Microservice (correto)</h4>
+      <p>Customize o <code>ValidationPipe</code> com <code>exceptionFactory</code> para lançar <code>RpcException</code> ao invés de <code>HttpException</code>.</p>
+      <p>O filtro RPC do Nest captura <code>RpcException</code> e a propaga corretamente via Observable de volta ao producer.</p>
+      <p><strong>O producer recebe</strong> os erros de validação formatados no <code>catchError()</code>.</p>
+    </div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — a diferença em código</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">ValidationPipe</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// ❌ NÃO faça em microservice — lança HttpException por padrão</span>
+<span class="kw">new</span> <span class="cn">ValidationPipe</span>()
+
+<span class="cm">// ✅ FAÇA em microservice — customiza para lançar RpcException</span>
+<span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+  exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+})</code></pre>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">🚨</div>
+    <div>
+      <strong>Sem <code>exceptionFactory</code>:</strong> O <code>ValidationPipe</code> lança <code>BadRequestException</code> que o Exception Filter de microservice não conhece. O producer recebe apenas uma mensagem genérica de "Internal server error" — sem nenhum detalhe dos campos inválidos.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 3 — VALIDATION PIPE
+══════════════════════════════════════ -->
+<section id="s-validation">
+  <h2><span class="s-icon">✅</span> ValidationPipe com class-validator</h2>
+  <p class="section-lead">
+    O <code>ValidationPipe</code> integra com <code>class-validator</code> e <code>class-transformer</code>. Defina um DTO com decoradores de validação e o pipe valida automaticamente o payload antes de chamar o handler.
+  </p>
+
+  <!-- Instalação -->
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install class-validator class-transformer</code></pre>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="val-dto">DTO com decoradores</button>
+      <button class="tab-btn" data-tab="val-handler">Handler com @UsePipes</button>
+      <button class="tab-btn" data-tab="val-erros">Formato dos erros</button>
+      <button class="tab-btn" data-tab="val-opcoes">Opções do ValidationPipe</button>
+    </div>
+
+    <div id="val-dto" class="tab-content active">
+      <p>Crie um DTO com decoradores do <code>class-validator</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — sum.dto.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> {
+  IsArray,
+  IsNumber,
+  ArrayNotEmpty,
+  ArrayMinSize,
+} <span class="kw">from</span> <span class="st">'class-validator'</span>;
+
+<span class="kw">export class</span> <span class="cn">SumDto</span> {
+  <span class="dc">@IsArray</span>({ message: <span class="st">'numbers deve ser um array'</span> })
+  <span class="dc">@ArrayNotEmpty</span>({ message: <span class="st">'Array não pode estar vazio'</span> })
+  <span class="dc">@ArrayMinSize</span>(<span class="nm">2</span>, { message: <span class="st">'Mínimo de 2 números'</span> })
+  <span class="dc">@IsNumber</span>({}, { each: <span class="kw">true</span>, message: <span class="st">'Cada item deve ser um número'</span> })
+  numbers: <span class="nm">number</span>[];
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="val-handler" class="tab-content">
+      <p>Use <code>@UsePipes()</code> no handler com <code>exceptionFactory</code> retornando <code>RpcException</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — math.controller.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span>, <span class="cn">UsePipes</span>, <span class="cn">ValidationPipe</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">MessagePattern</span>, <span class="cn">Payload</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">SumDto</span> } <span class="kw">from</span> <span class="st">'./sum.dto'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@UsePipes</span>(
+    <span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+      <span class="cm">// RpcException em vez de HttpException</span>
+      exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+    })
+  )
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(<span class="dc">@Payload</span>() data: <span class="cn">SumDto</span>): <span class="nm">number</span> {
+    <span class="kw">return</span> data.numbers.reduce((acc, val) => acc + val, <span class="nm">0</span>);
+  }
+}</code></pre>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div>
+          Com <code>exceptionFactory</code>, o <code>ValidationPipe</code> passa o array de <code>ValidationError</code> (do class-validator) para a <code>RpcException</code>. O producer os recebe via <code>catchError()</code> com todos os detalhes de quais campos falharam.
+        </div>
+      </div>
+    </div>
+
+    <div id="val-erros" class="tab-content">
+      <p>O que o producer recebe no <code>catchError()</code> quando a validação falha:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — producer</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { catchError, throwError } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="cm">// Envio com payload inválido:</span>
+<span class="kw">this</span>.client
+  .<span class="fn">send</span>({ cmd: <span class="st">'sum'</span> }, { numbers: [<span class="st">'a'</span>, <span class="st">'b'</span>] }) <span class="cm">// strings, não números</span>
+  .<span class="fn">pipe</span>(
+    <span class="fn">catchError</span>((err) => {
+      console.<span class="fn">log</span>(err);
+      <span class="cm">// Array de ValidationError do class-validator:
+      // [
+      //   {
+      //     property: 'numbers',
+      //     constraints: {
+      //       isNumber: 'Cada item deve ser um número'
+      //     }
+      //   }
+      // ]</span>
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => err);
+    }),
+  )
+  .<span class="fn">subscribe</span>();</code></pre>
+      </div>
+    </div>
+
+    <div id="val-opcoes" class="tab-content">
+      <p>Opções úteis do <code>ValidationPipe</code> em contexto de microservices:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Opção</th>
+              <th>Tipo</th>
+              <th>Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>exceptionFactory</code></td>
+              <td><code>(errors) =&gt; Exception</code></td>
+              <td>Função que cria a exceção. <strong>Essencial</strong> em microservices para retornar <code>RpcException</code>.</td>
+            </tr>
+            <tr>
+              <td><code>whitelist</code></td>
+              <td><code>boolean</code></td>
+              <td>Remove propriedades sem decoradores do DTO. Protege contra payloads com campos extras.</td>
+            </tr>
+            <tr>
+              <td><code>forbidNonWhitelisted</code></td>
+              <td><code>boolean</code></td>
+              <td>Lança erro se houver propriedades não listadas no DTO (requer <code>whitelist: true</code>).</td>
+            </tr>
+            <tr>
+              <td><code>transform</code></td>
+              <td><code>boolean</code></td>
+              <td>Transforma o objeto recebido para a instância do DTO. Necessário para que os tipos TypeScript funcionem corretamente.</td>
+            </tr>
+            <tr>
+              <td><code>disableErrorMessages</code></td>
+              <td><code>boolean</code></td>
+              <td>Remove as mensagens de erro dos detalhes — útil para produção onde não quer expor detalhes internos.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — opções recomendadas para produção</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+  exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+  whitelist: <span class="kw">true</span>,             <span class="cm">// remove campos extras</span>
+  forbidNonWhitelisted: <span class="kw">true</span>,  <span class="cm">// lança erro se houver campos extras</span>
+  transform: <span class="kw">true</span>,             <span class="cm">// converte para instância do DTO</span>
+})</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 4 — SCHEMA VALIDATION
+══════════════════════════════════════ -->
+<section id="s-schema">
+  <h2><span class="s-icon">🔷</span> StandardSchemaValidationPipe — Zod e outros</h2>
+  <p class="section-lead">
+    O <code>StandardSchemaValidationPipe</code> (exportado de <code>@nestjs/common</code>) valida payloads contra schemas no formato <strong>Standard Schema</strong> — como Zod, Valibot e outros. O schema é passado diretamente ao decorador <code>@Payload()</code>.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="schema-zod">Zod</button>
+      <button class="tab-btn" data-tab="schema-comparativo">Comparativo de abordagens</button>
+    </div>
+
+    <div id="schema-zod" class="tab-content active">
+      <p>Instale Zod e use diretamente no <code>@Payload()</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+        <pre><code>npm install zod</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — math.controller.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span>, <span class="cn">UsePipes</span>, <span class="cn">StandardSchemaValidationPipe</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">MessagePattern</span>, <span class="cn">Payload</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">'zod'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@UsePipes</span>(
+    <span class="kw">new</span> <span class="cn">StandardSchemaValidationPipe</span>({
+      <span class="cm">// RpcException com as issues do Zod</span>
+      exceptionFactory: (issues) => <span class="kw">new</span> <span class="cn">RpcException</span>(issues),
+    })
+  )
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(
+    <span class="cm">// schema passado diretamente ao @Payload()</span>
+    <span class="dc">@Payload</span>({ schema: z.<span class="fn">array</span>(z.<span class="fn">number</span>()) })
+    data: <span class="nm">number</span>[],
+  ): <span class="nm">number</span> {
+    <span class="kw">return</span> data.reduce((acc, val) => acc + val, <span class="nm">0</span>);
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>Standard Schema</strong> é uma especificação comum implementada por Zod, Valibot, ArkType e outros. O <code>StandardSchemaValidationPipe</code> funciona com qualquer biblioteca que implemente essa interface — sem lock-in em uma biblioteca específica.
+        </div>
+      </div>
+      <p style="font-size:13.5px;color:var(--fg2);margin-top:16px;line-height:1.6">O que o producer recebe no <code>catchError()</code> quando o schema Zod falha:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — erros Zod no producer</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// ZodIssue[] recebido no catchError():
+// [
+//   {
+//     code: 'invalid_type',
+//     expected: 'number',
+//     received: 'string',
+//     path: [0],
+//     message: 'Expected number, received string'
+//   }
+// ]</span></code></pre>
+      </div>
+    </div>
+
+    <div id="schema-comparativo" class="tab-content">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>ValidationPipe + class-validator</th>
+              <th>StandardSchemaValidationPipe + Zod</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Estilo</td>
+              <td>Decoradores na classe DTO</td>
+              <td>Schema declarativo inline ou exportado</td>
+            </tr>
+            <tr>
+              <td>Inferência de tipos</td>
+              <td>Manual — precisa do DTO com tipagem explícita</td>
+              <td>Automática — <code>z.infer&lt;typeof schema&gt;</code></td>
+            </tr>
+            <tr>
+              <td>Formato dos erros</td>
+              <td><code>ValidationError[]</code> do class-validator</td>
+              <td><code>ZodIssue[]</code> (ou formato da lib escolhida)</td>
+            </tr>
+            <tr>
+              <td>Passagem do schema</td>
+              <td>Via classe DTO no parâmetro do handler</td>
+              <td>Via <code>@Payload({ schema: z.array(...) })</code></td>
+            </tr>
+            <tr>
+              <td>Configuração</td>
+              <td><code>exceptionFactory</code> → <code>RpcException</code></td>
+              <td><code>exceptionFactory</code> → <code>RpcException</code></td>
+            </tr>
+            <tr>
+              <td>Uso recomendado</td>
+              <td>Projetos com DTOs complexos e reutilizados</td>
+              <td>Projetos que preferem schemas funcionais/runtime</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 5 — ESCOPOS
+══════════════════════════════════════ -->
+<section id="s-escopo">
+  <h2><span class="s-icon">📌</span> Escopos de Aplicação</h2>
+  <p class="section-lead">
+    Assim como no HTTP, o <code>@UsePipes()</code> pode ser aplicado em três níveis: handler, controller ou globalmente via <code>app.useGlobalPipes()</code>.
+  </p>
+
+  <div class="scope-grid">
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">1</div>
+        <div class="scope-title">Escopo de Handler</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o pipe somente ao método decorado. Mais granular — útil quando handlers diferentes precisam de validações distintas.</p>
+        <div class="scope-decorator">@UsePipes(new ValidationPipe(...))</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">2</div>
+        <div class="scope-title">Escopo de Controller</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o pipe a todos os handlers do controller. Ideal quando um grupo de handlers compartilha as mesmas regras de validação.</p>
+        <div class="scope-decorator">@UsePipes(...)<br>export class MathController</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">3</div>
+        <div class="scope-title">Global</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica a todos os handlers de todos os controllers. Registrado via <code>app.useGlobalPipes()</code> ou <code>APP_PIPE</code> no módulo.</p>
+        <div class="scope-decorator">app.useGlobalPipes(new ValidationPipe(...))</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="esc-handler">Handler</button>
+      <button class="tab-btn" data-tab="esc-controller">Controller</button>
+      <button class="tab-btn" data-tab="esc-global">Global (main.ts)</button>
+      <button class="tab-btn" data-tab="esc-di">Global com DI</button>
+    </div>
+
+    <div id="esc-handler" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@UsePipes</span>(                              <span class="cm">// ← escopo de handler</span>
+    <span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+      exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+    })
+  )
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(<span class="dc">@Payload</span>() data: <span class="cn">SumDto</span>): <span class="nm">number</span> {
+    <span class="kw">return</span> data.numbers.reduce((a, b) => a + b, <span class="nm">0</span>);
+  }
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'multiply'</span> })
+  <span class="fn">multiply</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+    <span class="cm">// este handler NÃO tem validação — pipe não se aplica aqui</span>
+    <span class="kw">return</span> data;
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-controller" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@UsePipes</span>(                                  <span class="cm">// ← escopo de controller</span>
+  <span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+    exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+    whitelist: <span class="kw">true</span>,
+    transform: <span class="kw">true</span>,
+  })
+)
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(<span class="dc">@Payload</span>() data: <span class="cn">SumDto</span>) { <span class="cm">/* validado */</span> }
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'multiply'</span> })
+  <span class="fn">multiply</span>(<span class="dc">@Payload</span>() data: <span class="cn">MultiplyDto</span>) { <span class="cm">/* validado */</span> }
+
+  <span class="cm">// ambos os handlers são cobertos pelo mesmo pipe</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-global" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">ValidationPipe</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">Transport</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(<span class="cn">AppModule</span>, {
+    transport: <span class="cn">Transport</span>.TCP,
+  });
+
+  <span class="cm">// Pipe global — aplicado a todos os handlers do microservice</span>
+  app.<span class="fn">useGlobalPipes</span>(
+    <span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+      exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+      whitelist: <span class="kw">true</span>,
+      transform: <span class="kw">true</span>,
+    })
+  );
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-di" class="tab-content">
+      <p>Use <code>APP_PIPE</code> para registrar globalmente com injeção de dependências — permite injetar serviços no pipe customizado:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Module</span>, <span class="cn">APP_PIPE</span>, <span class="cn">ValidationPipe</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Module</span>({
+  providers: [
+    {
+      provide: <span class="cn">APP_PIPE</span>,
+      useValue: <span class="kw">new</span> <span class="cn">ValidationPipe</span>({
+        exceptionFactory: (errors) => <span class="kw">new</span> <span class="cn">RpcException</span>(errors),
+        whitelist: <span class="kw">true</span>,
+        transform: <span class="kw">true</span>,
+      }),
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Registrar via <code>APP_PIPE</code> com <code>useClass</code> (ao invés de <code>useValue</code>) permite que o Nest instancie o pipe com injeção de dependências — útil para pipes customizados que dependem de outros serviços.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 6 — QUIZ
+══════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Pipes em Microservices</h2>
+  <p class="section-lead">Teste seu entendimento sobre Pipes em Microservices do NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Qual é a única diferença entre usar pipes em HTTP e em microservices no NestJS?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Microservices usam <code>@UsePipes()</code> e HTTP usa <code>@Pipe()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Em microservices, pipes devem lançar <code>RpcException</code> em vez de <code>HttpException</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Microservices não suportam pipes — apenas filtros e guards</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Em microservices, o <code>ValidationPipe</code> não pode ser usado — precisa de pipe customizado</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">O que acontece se você usar <code>new ValidationPipe()</code> sem <code>exceptionFactory</code> em um microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Funciona normalmente — o Nest detecta o contexto e usa <code>RpcException</code> automaticamente</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>O pipe lança <code>BadRequestException</code> (HttpException), que o filtro RPC não reconhece — o producer recebe "Internal server error" genérico</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Nest lança um erro de configuração no startup da aplicação</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>O pipe é ignorado silenciosamente em contexto de microservice</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">Para usar o <code>ValidationPipe</code> corretamente em um microservice, qual configuração é essencial?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>context: 'rpc'</code> nas opções do ValidationPipe</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>exceptionFactory: (errors) =&gt; new RpcException(errors)</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>transport: Transport.RPC</code> nas opções do ValidationPipe</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>throwRpcException: true</code> nas opções do ValidationPipe</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O <code>StandardSchemaValidationPipe</code> é exportado de qual pacote e como o schema é passado ao handler?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>De <code>@nestjs/microservices</code>; schema passado via opção do pipe</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>De <code>@nestjs/common</code>; schema passado via <code>@Payload({ schema: ... })</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>De <code>zod</code>; schema passado como segundo argumento do <code>@MessagePattern()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>De <code>@nestjs/common</code>; schema passado como segundo argumento do pipe</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Qual opção do <code>ValidationPipe</code> remove automaticamente propriedades do payload que não estão definidas no DTO?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>stripUnknown: true</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>whitelist: true</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>removeExtra: true</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>sanitize: true</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Em uma aplicação híbrida (HTTP + Microservice), pipes globais do app HTTP se aplicam automaticamente ao microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Sim — pipes globais sempre valem para todos os contextos da aplicação</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Não — pipes globais do HTTP não se aplicam ao microservice por padrão. É preciso <code>inheritAppConfig: true</code> em <code>connectMicroservice()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Sim, mas apenas se o pipe usar <code>RpcException</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não existe herança de configuração entre contextos HTTP e Microservice no NestJS</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Para registrar um pipe globalmente com suporte à injeção de dependências em um microservice, qual é a abordagem correta?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>@Global() @UsePipes()</code> no módulo raiz</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Usar o token <code>APP_PIPE</code> com <code>useClass</code> ou <code>useValue</code> no array <code>providers</code> do módulo</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>NestFactory.useGlobalPipes()</code> antes do <code>createMicroservice()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não é possível ter pipes globais com DI em microservices</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('ms-pipes-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('ms-pipes-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,1,1,1,1,1,1];
+const feedbacks=[
+  ["Errado. O decorador é @UsePipes() em ambos os contextos — idêntico.","Correto! 🎉 Essa é a única diferença: em microservices, pipes devem lançar RpcException. Se lançarem HttpException, o Exception Filter de microservice não a reconhece e o producer recebe apenas uma mensagem genérica de erro. Tudo o mais — decoradores, escopos, ciclo de vida — é idêntico ao HTTP layer.","Errado. Microservices suportam todos os building blocks do NestJS: pipes, guards, interceptors e filtros.","Errado. O ValidationPipe funciona normalmente — basta customizar o exceptionFactory."],
+  ["Errado. O Nest não detecta o contexto automaticamente — você precisa configurar exceptionFactory manualmente.","Correto! 🎉 Sem exceptionFactory, o ValidationPipe usa seu comportamento padrão e lança BadRequestException (que é uma HttpException). O Exception Filter de microservices do NestJS não reconhece HttpException — o filtro padrão RPC não a captura — então o producer recebe apenas 'Internal server error' sem nenhum detalhe dos campos inválidos.","Errado. O Nest não verifica isso no startup — o erro só aparece em runtime quando o payload é inválido.","Errado. O pipe não é ignorado — ele roda e lança HttpException, que simplesmente não é tratada corretamente pelo contexto RPC."],
+  ["Errado. Não existe opção context: 'rpc' no ValidationPipe.","Correto! 🎉 exceptionFactory recebe o array de erros de validação (ValidationError[]) e deve retornar uma RpcException. Isso garante que o Exception Filter de microservices capture a exceção corretamente e o producer receba os detalhes de validação via catchError().","Errado. O ValidationPipe não tem opção transport.","Errado. Não existe opção throwRpcException no ValidationPipe."],
+  ["Errado. O StandardSchemaValidationPipe é de @nestjs/common, não de @nestjs/microservices.","Correto! 🎉 O StandardSchemaValidationPipe é exportado de @nestjs/common e o schema é passado via o decorador @Payload({ schema: z.array(z.number()) }). Ele suporta qualquer biblioteca que implemente o Standard Schema — Zod, Valibot, ArkType, etc. — sem lock-in.","Errado. O schema não é passado ao @MessagePattern.","Errado. O schema não é um argumento do pipe em si, mas passado ao @Payload()."],
+  ["Errado. stripUnknown não é uma opção do ValidationPipe do NestJS.","Correto! 🎉 whitelist: true instrui o ValidationPipe a remover automaticamente do objeto qualquer propriedade que não tenha decoradores do class-validator no DTO. Combinado com forbidNonWhitelisted: true, o pipe também lança um erro quando há propriedades extras — ao invés de apenas removê-las silenciosamente.","Errado. removeExtra não é uma opção do ValidationPipe.","Errado. sanitize não é uma opção do ValidationPipe do NestJS."],
+  ["Errado. Em apps híbridas, os contextos HTTP e Microservice são separados por padrão.","Correto! 🎉 Em aplicações híbridas, pipes globais registrados no app HTTP via useGlobalPipes() não se aplicam automaticamente ao microservice. Para herdar a configuração, passe { inheritAppConfig: true } em connectMicroservice(). Sem isso, você precisa registrar pipes separadamente para cada contexto.","Errado. A herança não depende do tipo de exceção — depende de inheritAppConfig.","Errado. Herança de configuração existe e é controlada por inheritAppConfig."],
+  ["Errado. Não existe @Global() com @UsePipes() para pipes globais.","Correto! 🎉 APP_PIPE é o token de injeção de dependências para pipes globais. Com useClass, o Nest instancia o pipe através do injetor, permitindo que ele receba dependências via constructor. Com useValue, você passa uma instância pronta (sem DI). É análogo ao APP_FILTER e APP_GUARD.","Errado. NestFactory não tem método useGlobalPipes() — esse método fica na instância do app.","Errado. Pipes globais com DI são perfeitamente suportados via APP_PIPE."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou Pipes em Microservices!':p>=0.7?'🎉 Muito bem! Bom entendimento de ValidationPipe e RpcException.':p>=0.5?'📚 Bom progresso! Revise especialmente o exceptionFactory e o StandardSchemaValidationPipe.':'💪 Continue estudando! O ponto central é sempre: RpcException em vez de HttpException.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

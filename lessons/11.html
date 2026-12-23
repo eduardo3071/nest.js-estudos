@@ -1,0 +1,1123 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Async Providers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens ── */
+:root {
+  --bg:     #0d0f14;
+  --bg2:    #141720;
+  --bg3:    #1b1f2e;
+  --border: #272c3f;
+  --muted:  #606880;
+  --fg:     #dde1f0;
+  --fg2:    #9aa0be;
+  --accent: #38bdf8;   /* sky blue — async/await feel */
+  --accent2:#0ea5e9;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --purple: #c084fc;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f5f8ff;
+    --bg2:    #ffffff;
+    --bg3:    #eef2fc;
+    --border: #d8dfef;
+    --muted:  #8890b0;
+    --fg:     #0f1526;
+    --fg2:    #3d4560;
+    --accent: #0284c7;
+    --accent2:#0369a1;
+    --green:  #16a34a;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --purple: #9333ea;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f5f8ff;
+  --bg2:    #ffffff;
+  --bg3:    #eef2fc;
+  --border: #d8dfef;
+  --muted:  #8890b0;
+  --fg:     #0f1526;
+  --fg2:    #3d4560;
+  --accent: #0284c7;
+  --accent2:#0369a1;
+  --green:  #16a34a;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --purple: #9333ea;
+  color-scheme: light;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+img { max-width: 100%; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.15rem, 2.8vw, 1.5rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+ul.prose-list { margin: .7rem 0 1rem 1.3rem; display: flex; flex-direction: column; gap: 4px; }
+ul.prose-list li { color: var(--fg2); font-size: .9rem; }
+ul.prose-list li::marker { color: var(--accent); }
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── nav ── */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw  { color: #c084fc; }
+.fn  { color: #60a5fa; }
+.str { color: #86efac; }
+.num { color: #fca5a5; }
+.cm  { color: #4b5563; font-style: italic; }
+.dec { color: var(--amber); }
+.tp  { color: var(--accent); }
+.prop{ color: #f9a8d4; }
+.aw  { color: #c084fc; font-weight: 600; }   /* async/await highlight */
+
+/* ── callout ── */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.info  .callout-icon { color: var(--accent); }
+.callout.tip   .callout-icon { color: var(--green); }
+.callout.warn  .callout-icon { color: var(--amber); }
+
+/* ── startup timeline ── */
+.timeline {
+  position: relative; margin: 1.4rem 0;
+  padding-left: 32px;
+}
+.timeline::before {
+  content: '';
+  position: absolute; left: 11px; top: 8px; bottom: 8px;
+  width: 2px; background: var(--border);
+}
+.tl-step {
+  position: relative; margin-bottom: 24px;
+}
+.tl-step:last-child { margin-bottom: 0; }
+.tl-dot {
+  position: absolute; left: -29px; top: 4px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg2); border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .6rem; font-weight: 700; color: var(--muted);
+}
+.tl-step.highlight .tl-dot {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent); color: var(--accent);
+}
+.tl-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.tl-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── compare grid ── */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.2rem 0; }
+@media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+.compare-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.compare-label { padding: 8px 14px; font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.compare-label.bad  { background: color-mix(in srgb, var(--red)   8%, transparent); color: var(--red); }
+.compare-label.good { background: color-mix(in srgb, var(--green) 8%, transparent); color: var(--green); }
+.compare-label.neutral { background: var(--bg3); color: var(--muted); }
+.compare-box pre { padding: 14px 16px; font-size: .78rem; }
+
+/* ── flow diagram ── */
+.flow {
+  display: flex; flex-direction: column; gap: 0;
+  margin: 1.4rem 0; position: relative;
+}
+.flow-row {
+  display: flex; align-items: stretch; gap: 0;
+}
+.flow-box {
+  flex: 1; background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 16px; min-width: 0;
+}
+.flow-box.accent-box {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.flow-box-title { font-size: .78rem; font-weight: 700; color: var(--fg); margin-bottom: 2px; }
+.flow-box-desc  { font-size: .74rem; color: var(--fg2); }
+.flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; flex-shrink: 0; color: var(--muted); font-size: .9rem;
+}
+.flow-gap { height: 10px; }
+.flow-badge {
+  font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 4px; display: inline-block; margin-top: 3px;
+}
+.flow-badge.async { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.flow-badge.sync  { background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); }
+.flow-badge.block { background: color-mix(in srgb, var(--purple) 15%, transparent); color: var(--purple); }
+
+/* ── scenario cards ── */
+.scenario-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px; margin: 1.2rem 0;
+}
+.scenario-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; transition: border-color .15s, transform .15s;
+}
+.scenario-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.scenario-icon { font-size: 1.4rem; margin-bottom: 8px; }
+.scenario-title { font-size: .88rem; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
+.scenario-desc  { font-size: .78rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #fff;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 600; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+
+/* ── misc ── */
+hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+.tag {
+  display: inline-block; font-size: .65rem; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  border-radius: 4px; padding: 2px 8px;
+}
+.tag-key { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 10</div>
+  <h1>Async Providers</h1>
+  <p class="header-sub">
+    Como fazer o Nest aguardar tarefas assíncronas — conexão de banco, leitura de segredos, warm-up —
+    antes de aceitar qualquer requisição.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#" class="active">Async Providers</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#problema">O Problema</a>
+    <a href="#solucao">A Solução</a>
+    <a href="#sintaxe">Sintaxe</a>
+    <a href="#injecao">Injeção</a>
+    <a href="#startup">Startup</a>
+    <a href="#exemplos">Exemplos Reais</a>
+    <a href="#modulo">forRootAsync</a>
+    <a href="#erros">Erros Comuns</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. O PROBLEMA -->
+<section id="problema">
+  <div class="section-num">01 — O Problema</div>
+  <h2>Por que providers precisam ser assíncronos?</h2>
+  <p>
+    Algumas dependências da aplicação só existem após uma operação assíncrona:
+    uma conexão de banco de dados que precisa ser estabelecida, um segredo que precisa
+    ser lido de um cofre, um cache que precisa ser aquecido. Se o Nest começar a aceitar
+    requisições antes dessas operações concluírem, a aplicação estará num estado inconsistente.
+  </p>
+
+  <div class="scenario-grid">
+    <div class="scenario-card">
+      <div class="scenario-icon">🗄️</div>
+      <div class="scenario-title">Conexão de banco</div>
+      <div class="scenario-desc">O banco precisa estar conectado antes de qualquer query. Uma conexão de pool pode levar centenas de milissegundos.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="scenario-icon">🔐</div>
+      <div class="scenario-title">Segredos remotos</div>
+      <div class="scenario-desc">Chaves de API ou senhas lidas do AWS Secrets Manager ou HashiCorp Vault via chamada HTTP assíncrona.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="scenario-icon">🔥</div>
+      <div class="scenario-title">Cache warm-up</div>
+      <div class="scenario-desc">Dados de configuração ou lookup tables carregados do banco antes da primeira requisição chegar.</div>
+    </div>
+    <div class="scenario-card">
+      <div class="scenario-icon">🔑</div>
+      <div class="scenario-title">Chaves de crypto</div>
+      <div class="scenario-desc">Certificados ou chaves JWK lidas de arquivos ou endpoints externos durante a inicialização.</div>
+    </div>
+  </div>
+
+  <div class="compare-grid">
+    <div class="compare-box">
+      <div class="compare-label bad">❌ Provider síncrono — estado inconsistente</div>
+      <pre><code><span class="cm">// Provider resolve ANTES da conexão:</span>
+<span class="cm">// conn ainda pode ser undefined!</span>
+{
+  <span class="prop">provide</span>: <span class="str">'DB'</span>,
+  <span class="prop">useValue</span>: <span class="fn">connectToDb</span>(),
+  <span class="cm">// ↑ connectToDb() retorna Promise</span>
+  <span class="cm">// mas useValue não a aguarda</span>
+}</code></pre>
+    </div>
+    <div class="compare-box">
+      <div class="compare-label good">✅ Async provider — Nest aguarda</div>
+      <pre><code><span class="cm">// Nest aguarda a Promise resolver</span>
+<span class="cm">// antes de liberar o provider:</span>
+{
+  <span class="prop">provide</span>: <span class="str">'DB'</span>,
+  <span class="prop">useFactory</span>: <span class="aw">async</span> () =&gt; {
+    <span class="kw">return</span> <span class="aw">await</span> <span class="fn">connectToDb</span>();
+  },
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- 2. A SOLUÇÃO -->
+<section id="solucao">
+  <div class="section-num">02 — A Solução</div>
+  <h2>Como o Nest lida com Promises em providers</h2>
+  <p>
+    O Nest foi projetado para entender <strong>Promises retornadas por <code>useFactory</code></strong>.
+    Quando a factory é marcada como <code>async</code> (ou retorna uma Promise explicitamente),
+    o container aguarda a resolução antes de prosseguir com qualquer injeção que dependa desse provider.
+  </p>
+
+  <!-- Startup flow diagram -->
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="flow-box-title">1. Nest inicia o módulo</div>
+        <div class="flow-box-desc">Encontra o async provider e invoca a factory</div>
+        <div class="flow-badge sync">síncrono</div>
+      </div>
+    </div>
+    <div class="flow-gap"></div>
+    <div class="flow-row">
+      <div class="flow-box accent-box">
+        <div class="flow-box-title">2. Factory executa &amp; retorna Promise</div>
+        <div class="flow-box-desc">O container aguarda a Promise resolver — aqui acontece a conexão, leitura de segredo, etc.</div>
+        <div class="flow-badge async">⏳ async</div>
+      </div>
+    </div>
+    <div class="flow-gap"></div>
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="flow-box-title">3. Provider fica disponível</div>
+        <div class="flow-box-desc">O valor resolvido é armazenado no container como singleton</div>
+        <div class="flow-badge block">bloqueante</div>
+      </div>
+    </div>
+    <div class="flow-gap"></div>
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="flow-box-title">4. Classes dependentes são instanciadas</div>
+        <div class="flow-box-desc">Services que injetam o provider só existem depois desse ponto</div>
+        <div class="flow-badge sync">síncrono</div>
+      </div>
+    </div>
+    <div class="flow-gap"></div>
+    <div class="flow-row">
+      <div class="flow-box">
+        <div class="flow-box-title">5. Aplicação pronta para aceitar requests</div>
+        <div class="flow-box-desc">Nest chama <code>app.listen()</code> somente depois de todos os providers estarem resolvidos</div>
+        <div class="flow-badge sync">síncrono</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Chave:</strong> a inicialização da aplicação (chamada a <code>bootstrap()</code>) é bloqueada até que todos os async providers resolvam. Nenhum request HTTP é aceito antes disso.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. SINTAXE -->
+<section id="sintaxe">
+  <div class="section-num">03 — Sintaxe</div>
+  <h2>Como criar um async provider</h2>
+  <p>
+    A sintaxe usa <code>useFactory</code> com <code>async/await</code>. A função fábrica retorna
+    uma Promise — o Nest detecta isso automaticamente e aguarda.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Forma mínima — docs oficiais</span>
+    </div>
+    <pre><code>{
+  <span class="prop">provide</span>: <span class="str">'ASYNC_CONNECTION'</span>,
+  <span class="prop">useFactory</span>: <span class="aw">async</span> () =&gt; {
+    <span class="kw">const</span> connection = <span class="aw">await</span> <span class="fn">createConnection</span>(options);
+    <span class="kw">return</span> connection;
+    <span class="cm">// ↑ Nest aguarda esta Promise antes de injetar</span>
+  },
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Com dependências via inject</span>
+    </div>
+    <pre><code>{
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+
+  <span class="cm">// Dependências resolvidas ANTES de invocar a factory</span>
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+
+  <span class="prop">useFactory</span>: <span class="aw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; {
+    <span class="kw">const</span> connection = <span class="aw">await</span> <span class="fn">createConnection</span>({
+      <span class="prop">host</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_HOST'</span>),
+      <span class="prop">port</span>: <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'DB_PORT'</span>),
+      <span class="prop">username</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_USER'</span>),
+      <span class="prop">password</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_PASS'</span>),
+    });
+    <span class="kw">return</span> connection;
+  },
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Promise explícita (sem async/await)</span>
+    </div>
+    <pre><code><span class="cm">// Equivalente — qualquer Promise retornada é aguardada</span>
+{
+  <span class="prop">provide</span>: <span class="str">'DB_CONNECTION'</span>,
+  <span class="prop">useFactory</span>: () =&gt; <span class="fn">createConnection</span>(options),
+  <span class="cm">//                  ↑ createConnection retorna Promise&lt;Connection&gt;</span>
+  <span class="cm">//                    Nest detecta e aguarda automaticamente</span>
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>useValue não serve:</strong> <code>{ provide: 'X', useValue: somePromise }</code> injeta a Promise object em si, não o valor resolvido. Somente <code>useFactory</code> tem a semântica de aguardar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. INJEÇÃO -->
+<section id="injecao">
+  <div class="section-num">04 — Injeção</div>
+  <h2>Consumindo o async provider</h2>
+  <p>
+    A injeção de um async provider é <strong>idêntica</strong> à de qualquer outro provider —
+    com <code>@Inject(token)</code> para tokens não-classe, ou pelo tipo para classes.
+    O consumidor nunca sabe (nem precisa saber) que o provider é assíncrono.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">database.module.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="fn">createConnection</span> } <span class="kw">from</span> <span class="str">'typeorm'</span>;
+
+<span class="kw">const</span> databaseProvider = {
+  <span class="prop">provide</span>: <span class="str">'DATA_SOURCE'</span>,
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+  <span class="prop">useFactory</span>: <span class="aw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; {
+    <span class="kw">const</span> dataSource = <span class="kw">new</span> <span class="fn">DataSource</span>({
+      <span class="prop">type</span>: <span class="str">'postgres'</span>,
+      <span class="prop">host</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_HOST'</span>),
+      <span class="prop">port</span>: <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'DB_PORT'</span>),
+      <span class="prop">entities</span>: [__dirname + <span class="str">'/**/*.entity{.ts,.js}'</span>],
+      <span class="prop">synchronize</span>: <span class="kw">true</span>,
+    });
+    <span class="kw">return</span> dataSource.<span class="fn">initialize</span>(); <span class="cm">// retorna Promise&lt;DataSource&gt;</span>
+  },
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">ConfigService</span>, databaseProvider],
+  <span class="prop">exports</span>: [<span class="str">'DATA_SOURCE'</span>],
+})
+<span class="kw">export class</span> <span class="tp">DatabaseModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.repository.ts — consumindo o provider</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">DataSource</span> } <span class="kw">from</span> <span class="str">'typeorm'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsRepository</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@Inject</span>(<span class="str">'DATA_SOURCE'</span>)
+    <span class="kw">private</span> <span class="prop">dataSource</span>: <span class="tp">DataSource</span>,
+    <span class="cm">//                  ↑ já é o DataSource inicializado,</span>
+    <span class="cm">//                    nunca uma Promise</span>
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">findAll</span>(): <span class="tp">Promise</span>&lt;<span class="tp">Cat</span>[]&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">dataSource</span>
+      .<span class="fn">getRepository</span>(<span class="tp">Cat</span>)
+      .<span class="fn">find</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">✅</span>
+    <div class="callout-body">
+      <p><strong>O consumidor recebe o valor já resolvido.</strong> Quando <code>CatsRepository</code> é instanciado, <code>dataSource</code> já é um <code>DataSource</code> pronto para uso — o Nest garantiu isso.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. STARTUP -->
+<section id="startup">
+  <div class="section-num">05 — Sequência de Startup</div>
+  <h2>O que acontece no bootstrap()</h2>
+  <p>
+    A chamada <code>NestFactory.create(AppModule)</code> é assíncrona por natureza. Internamente,
+    o Nest serializa a resolução dos providers na ordem correta do grafo de dependências.
+  </p>
+
+  <div class="timeline">
+    <div class="tl-step">
+      <div class="tl-dot">1</div>
+      <div class="tl-title">NestFactory.create(AppModule)</div>
+      <div class="tl-desc">Inicia a construção do grafo de módulos e providers.</div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">2</div>
+      <div class="tl-title">Providers síncronos resolvidos</div>
+      <div class="tl-desc"><code>ConfigService</code>, valores fixos, classes simples — instanciados imediatamente.</div>
+    </div>
+    <div class="tl-step highlight">
+      <div class="tl-dot">3</div>
+      <div class="tl-title">Async providers: factory invocada, Promise aguardada</div>
+      <div class="tl-desc">O Nest chama cada <code>useFactory async</code> e aguarda sua Promise. <strong>Aqui a inicialização bloqueia.</strong></div>
+    </div>
+    <div class="tl-step highlight">
+      <div class="tl-dot">4</div>
+      <div class="tl-title">Dependentes dos async providers resolvidos</div>
+      <div class="tl-desc">Services que injetam o async provider só são construídos depois que ele está pronto.</div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">5</div>
+      <div class="tl-title">Hooks OnModuleInit / OnApplicationBootstrap</div>
+      <div class="tl-desc">Lifecycle hooks executam com todos os providers já disponíveis.</div>
+    </div>
+    <div class="tl-step">
+      <div class="tl-dot">6</div>
+      <div class="tl-title">app.listen() — servidor HTTP online</div>
+      <div class="tl-desc">Somente aqui a aplicação começa a aceitar requests.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">main.ts — bootstrap aguarda tudo</span>
+    </div>
+    <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="aw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+  <span class="cm">// ↑ await aqui significa: todos os async providers resolvidos</span>
+  <span class="cm">//   antes de prosseguir</span>
+
+  <span class="aw">await</span> app.<span class="fn">listen</span>(<span class="num">3000</span>);
+  <span class="cm">// ↑ somente aqui: requests começam a ser aceitos</span>
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+</section>
+
+<!-- 6. EXEMPLOS REAIS -->
+<section id="exemplos">
+  <div class="section-num">06 — Exemplos Reais</div>
+  <h2>Casos de uso comuns</h2>
+
+  <h3>Prisma Client</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">prisma.module.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">PrismaClient</span> } <span class="kw">from</span> <span class="str">'@prisma/client'</span>;
+
+<span class="kw">export const</span> <span class="tp">PRISMA</span> = <span class="fn">Symbol</span>(<span class="str">'PRISMA'</span>);
+
+<span class="kw">const</span> prismaProvider = {
+  <span class="prop">provide</span>: <span class="tp">PRISMA</span>,
+  <span class="prop">useFactory</span>: <span class="aw">async</span> () =&gt; {
+    <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">PrismaClient</span>();
+    <span class="aw">await</span> client.<span class="fn">$connect</span>(); <span class="cm">// ← aguarda conexão</span>
+    <span class="kw">return</span> client;
+  },
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [prismaProvider],
+  <span class="prop">exports</span>: [<span class="tp">PRISMA</span>],
+  <span class="prop">global</span>: <span class="kw">true</span>,
+})
+<span class="kw">export class</span> <span class="tp">PrismaModule</span> {}</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Segredo do AWS Secrets Manager</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">secrets.module.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">SecretsManagerClient</span>, <span class="tp">GetSecretValueCommand</span> }
+  <span class="kw">from</span> <span class="str">'@aws-sdk/client-secrets-manager'</span>;
+
+<span class="kw">const</span> secretsProvider = {
+  <span class="prop">provide</span>: <span class="str">'APP_SECRETS'</span>,
+  <span class="prop">useFactory</span>: <span class="aw">async</span> () =&gt; {
+    <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">SecretsManagerClient</span>({ <span class="prop">region</span>: <span class="str">'us-east-1'</span> });
+    <span class="kw">const</span> response = <span class="aw">await</span> client.<span class="fn">send</span>(
+      <span class="kw">new</span> <span class="fn">GetSecretValueCommand</span>({ <span class="prop">SecretId</span>: <span class="str">'prod/app/secrets'</span> }),
+    );
+    <span class="kw">return</span> <span class="fn">JSON</span>.<span class="fn">parse</span>(response.<span class="prop">SecretString</span>!);
+  },
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [secretsProvider],
+  <span class="prop">exports</span>: [<span class="str">'APP_SECRETS'</span>],
+})
+<span class="kw">export class</span> <span class="tp">SecretsModule</span> {}</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Redis com ioredis</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">redis.module.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> <span class="tp">Redis</span> <span class="kw">from</span> <span class="str">'ioredis'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="kw">export const</span> <span class="tp">REDIS_CLIENT</span> = <span class="fn">Symbol</span>(<span class="str">'REDIS_CLIENT'</span>);
+
+<span class="kw">const</span> redisProvider = {
+  <span class="prop">provide</span>: <span class="tp">REDIS_CLIENT</span>,
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+  <span class="prop">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>): <span class="tp">Promise</span>&lt;<span class="tp">Redis</span>&gt; =&gt;
+    <span class="kw">new</span> <span class="tp">Promise</span>((<span class="prop">resolve</span>, <span class="prop">reject</span>) =&gt; {
+      <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">Redis</span>(<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'REDIS_URL'</span>)!);
+      client.<span class="fn">once</span>(<span class="str">'ready'</span>, () =&gt; <span class="fn">resolve</span>(client));
+      client.<span class="fn">once</span>(<span class="str">'error'</span>, <span class="prop">reject</span>);
+    }),
+};
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">ConfigService</span>, redisProvider],
+  <span class="prop">exports</span>: [<span class="tp">REDIS_CLIENT</span>],
+})
+<span class="kw">export class</span> <span class="tp">RedisModule</span> {}</code></pre>
+  </div>
+</section>
+
+<!-- 7. forRootAsync -->
+<section id="modulo">
+  <div class="section-num">07 — Padrão forRootAsync</div>
+  <h2>O padrão forRootAsync()</h2>
+  <p>
+    Muitos módulos do ecossistema NestJS (<code>@nestjs/config</code>, <code>@nestjs/jwt</code>,
+    <code>@nestjs/typeorm</code>) expõem um método <strong><code>forRootAsync()</code></strong>
+    que usa async providers internamente. Esse padrão permite configurar o módulo com valores
+    que só estão disponíveis assincronamente.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — TypeORM com forRootAsync</span>
+    </div>
+    <pre><code><span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">TypeOrmModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="prop">useFactory</span>: <span class="aw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; ({
+        <span class="prop">type</span>: <span class="str">'postgres'</span>,
+        <span class="prop">host</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_HOST'</span>),
+        <span class="prop">port</span>: <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'DB_PORT'</span>),
+        <span class="prop">username</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_USER'</span>),
+        <span class="prop">password</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_PASS'</span>),
+        <span class="prop">database</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_NAME'</span>),
+        <span class="prop">entities</span>: [__dirname + <span class="str">'/**/*.entity{.ts,.js}'</span>],
+        <span class="prop">synchronize</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'NODE_ENV'</span>) !== <span class="str">'production'</span>,
+      }),
+    }),
+
+    <span class="tp">JwtModule</span>.<span class="fn">registerAsync</span>({
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="prop">useFactory</span>: <span class="aw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; ({
+        <span class="prop">secret</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'JWT_SECRET'</span>),
+        <span class="prop">signOptions</span>: { <span class="prop">expiresIn</span>: <span class="str">'1d'</span> },
+      }),
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📌</span>
+    <div class="callout-body">
+      <p><strong>forRootAsync é async providers por baixo dos panos.</strong> Quando você usa <code>useFactory</code> dentro de um <code>forRootAsync</code>, o Nest cria um async provider interno com as mesmas garantias de await da inicialização.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">Criando seu próprio forRootAsync</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">mailer.module.ts — padrão forRootAsync próprio</span>
+    </div>
+    <pre><code><span class="kw">export interface</span> <span class="tp">MailerModuleOptions</span> {
+  <span class="prop">host</span>: <span class="kw">string</span>;
+  <span class="prop">port</span>: <span class="kw">number</span>;
+  <span class="prop">auth</span>: { <span class="prop">user</span>: <span class="kw">string</span>; <span class="prop">pass</span>: <span class="kw">string</span> };
+}
+
+<span class="kw">export interface</span> <span class="tp">MailerAsyncOptions</span> {
+  <span class="prop">imports</span>?: <span class="kw">any</span>[];
+  <span class="prop">inject</span>?: <span class="kw">any</span>[];
+  <span class="prop">useFactory</span>: (...<span class="prop">args</span>: <span class="kw">any</span>[]) =&gt; <span class="tp">Promise</span>&lt;<span class="tp">MailerModuleOptions</span>&gt; | <span class="tp">MailerModuleOptions</span>;
+}
+
+<span class="dec">@Module</span>({})
+<span class="kw">export class</span> <span class="tp">MailerModule</span> {
+  <span class="kw">static</span> <span class="fn">forRootAsync</span>(<span class="prop">options</span>: <span class="tp">MailerAsyncOptions</span>): <span class="tp">DynamicModule</span> {
+    <span class="kw">return</span> {
+      <span class="prop">module</span>: <span class="tp">MailerModule</span>,
+      <span class="prop">imports</span>: <span class="prop">options</span>.<span class="prop">imports</span> ?? [],
+      <span class="prop">providers</span>: [
+        {
+          <span class="prop">provide</span>: <span class="str">'MAILER_OPTIONS'</span>,
+          <span class="prop">inject</span>: <span class="prop">options</span>.<span class="prop">inject</span> ?? [],
+          <span class="prop">useFactory</span>: <span class="prop">options</span>.<span class="prop">useFactory</span>,
+          <span class="cm">// ↑ se useFactory for async, o Nest aguarda automaticamente</span>
+        },
+        <span class="tp">MailerService</span>,
+      ],
+      <span class="prop">exports</span>: [<span class="tp">MailerService</span>],
+    };
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 8. ERROS COMUNS -->
+<section id="erros">
+  <div class="section-num">08 — Erros Comuns</div>
+  <h2>Armadilhas e boas práticas</h2>
+
+  <h3>❌ useValue com Promise</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">⚠️ errado — injeta a Promise, não o valor</span>
+    </div>
+    <pre><code><span class="cm">// PROBLEMA: useValue injeta o objeto Promise,</span>
+<span class="cm">// não aguarda sua resolução</span>
+{
+  <span class="prop">provide</span>: <span class="str">'DB'</span>,
+  <span class="prop">useValue</span>: <span class="fn">connectToDb</span>(), <span class="cm">// ← Promise object injetado</span>
+}
+
+<span class="cm">// No consumidor:</span>
+<span class="kw">constructor</span>(<span class="dec">@Inject</span>(<span class="str">'DB'</span>) <span class="kw">private</span> <span class="prop">db</span>: <span class="tp">Database</span>) {}
+<span class="cm">// db aqui é uma Promise&lt;Database&gt;, não um Database!</span></code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">❌ Não tratar erros de conexão</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">✅ certo — erros derrubam o bootstrap</span>
+    </div>
+    <pre><code><span class="kw">const</span> dbProvider = {
+  <span class="prop">provide</span>: <span class="str">'DB'</span>,
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+  <span class="prop">useFactory</span>: <span class="aw">async</span> (<span class="prop">config</span>: <span class="tp">ConfigService</span>) =&gt; {
+    <span class="kw">try</span> {
+      <span class="kw">const</span> conn = <span class="aw">await</span> <span class="fn">createConnection</span>(<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'DB_URL'</span>)!);
+      <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'✓ Database connected'</span>);
+      <span class="kw">return</span> conn;
+    } <span class="kw">catch</span> (<span class="prop">err</span>) {
+      <span class="cm">// Se a factory lançar, o bootstrap() rejeita</span>
+      <span class="cm">// — a aplicação não sobe. Isso é o comportamento correto.</span>
+      <span class="fn">console</span>.<span class="fn">error</span>(<span class="str">'✗ Database connection failed'</span>, <span class="prop">err</span>);
+      <span class="kw">throw</span> <span class="prop">err</span>; <span class="cm">// ← re-lança para o Nest tratar</span>
+    }
+  },
+};</code></pre>
+  </div>
+
+  <h3 style="margin-top: 1.4rem;">❌ Dependência circular em async providers</h3>
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>Se o provider A (async) depende de B via <code>inject</code>, e B depende de A — o Nest não consegue resolver o grafo e lança um erro de dependência circular. Solução: use <code>forwardRef</code> ou reorganize as dependências em módulos separados.</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <h3>Boas práticas</h3>
+  <ul class="prose-list">
+    <li>Sempre use <code>useFactory async</code> — nunca <code>useValue</code> com uma Promise</li>
+    <li>Trate erros na factory e re-lance — o bootstrap deve falhar se uma dependência crítica não estiver disponível</li>
+    <li>Use <code>Symbol</code> como token para async providers compartilhados (evita colisões)</li>
+    <li>Exporte pelo token no array <code>exports</code> do módulo para compartilhar com outros módulos</li>
+    <li>Prefira async providers a <code>OnModuleInit</code> quando o valor precisa estar disponível para injeção</li>
+  </ul>
+</section>
+
+<!-- 9. QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>6 questões sobre Async Providers no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Async Providers Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual estratégia de provider o Nest usa para aguardar uma operação assíncrona durante a inicialização?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">useValue com uma Promise</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>useFactory com função async</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">useClass com construtor async</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">useExisting apontando para um provider assíncrono</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. O que acontece quando a factory de um async provider lança um erro?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O Nest ignora o erro e continua com undefined</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">O provider fica como null e os consumidores recebem null</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>O bootstrap() rejeita e a aplicação não sobe</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O Nest tenta novamente automaticamente 3 vezes</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. O que é injetado quando você usa <code>{ provide: 'X', useValue: somePromise() }</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O valor resolvido da Promise</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>O objeto Promise em si (não resolvido)</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">Um Observable wrapping a Promise</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Undefined, porque useValue não aceita Promises</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Quando exatamente a aplicação começa a aceitar requests HTTP?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Assim que NestFactory.create() é chamado</button>
+        <button class="quiz-opt" data-q="q4" data-i="1">Após os providers síncronos serem resolvidos</button>
+        <button class="quiz-opt" data-q="q4" data-i="2" data-correct>Após app.listen() — que só é alcançado depois de todos os providers (incluindo async) estarem resolvidos</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Imediatamente, mas enfileira os requests até os providers resolverem</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Como um consumidor injeta um async provider com token <code>'DB_CONNECTION'</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Com <code>@InjectAsync('DB_CONNECTION')</code></button>
+        <button class="quiz-opt" data-q="q5" data-i="1">Usando <code>await this.moduleRef.resolve('DB_CONNECTION')</code></button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>Da mesma forma que qualquer outro provider: <code>@Inject('DB_CONNECTION')</code></button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Só é possível injetar em módulos que declaram <code>async: true</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. O que o padrão <code>TypeOrmModule.forRootAsync({ useFactory: async ... })</code> usa internamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Um Observable RxJS que emite quando o banco conecta</button>
+        <button class="quiz-opt" data-q="q6" data-i="1">Um hook OnApplicationBootstrap diferido</button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct>Um async provider (useFactory) criado internamente pelo módulo dinâmico</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Uma fila interna do EventEmitter do Node</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/6</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+// Nav scroll
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// Quiz
+const feedbacks = {
+  q1: [
+    'Não — useValue injeta o valor como está; se for uma Promise, injeta a Promise object.',
+    'Correto! useFactory async permite que o Nest detecte a Promise retornada e aguarde sua resolução antes de prosseguir.',
+    'Não — construtores de classes não podem ser async no Nest (e em JS/TS em geral).',
+    'Não — useExisting é um alias para um provider já existente.',
+  ],
+  q2: [
+    'Não — o Nest não silencia erros em factories.',
+    'Não — o Nest não usa null como fallback silencioso.',
+    'Correto! Se a factory async rejeitar (lançar), o NestFactory.create() rejeita e o processo falha. A aplicação não sobe — o que é o comportamento correto para uma dependência crítica.',
+    'Não — o Nest não tem retry automático embutido para factories.',
+  ],
+  q3: [
+    'Não — useValue não resolve Promises; ele injeta literalmente o que você passa.',
+    'Correto! useValue injeta o valor passado diretamente. Se você passar uma Promise, o consumidor recebe a Promise object — não o valor resolvido. Use useFactory para aguardar.',
+    'Não — o Nest não converte Promises em Observables automaticamente.',
+    'Não — useValue aceita qualquer valor incluindo Promises, mas não as resolve.',
+  ],
+  q4: [
+    'Não — NestFactory.create() retorna uma Promise que só resolve depois de todos os providers serem resolvidos.',
+    'Não — os async providers também fazem parte da resolução e são aguardados antes de listen().',
+    'Correto! O await NestFactory.create() espera todos os providers (síncronos e assíncronos), e só depois o código chama app.listen(). Nenhum request é aceito antes disso.',
+    'Não — o Nest não tem mecanismo de fila de requests durante o bootstrap.',
+  ],
+  q5: [
+    'Não — não existe @InjectAsync; async providers são injetados normalmente.',
+    'Não — moduleRef.resolve() é para providers com escopo REQUEST/TRANSIENT; não é necessário aqui.',
+    'Correto! Async providers são injetados exatamente como qualquer outro. O consumidor não sabe e não precisa saber que o provider foi criado assincronamente.',
+    'Não — não existe configuração async: true nos módulos do Nest.',
+  ],
+  q6: [
+    'Não — o Nest não usa Observables para isso.',
+    'Não — OnApplicationBootstrap é um hook de ciclo de vida, não um mecanismo de async provider.',
+    'Correto! Internamente, forRootAsync cria um provider com useFactory. Quando a factory é async, o Nest aguarda automaticamente — é o mesmo mecanismo de async providers.',
+    'Não — o bootstrap do Nest usa o sistema de providers, não EventEmitter.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    const total = document.querySelectorAll('.quiz-q').length;
+    if (Object.keys(answered).length === total) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Bom começo!', 'Na metade — continue!', 'Quase perfeito!', 'Muito bem!', 'Perfeito! 🎉', 'Perfeito! 🎉'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

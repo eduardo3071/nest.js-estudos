@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Interceptors — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3250;
+    --red:#e0234e;--red-dim:#3a0d1e;
+    --blue:#4f8ef7;--blue-dim:#1a2a4a;
+    --green:#3ecf8e;--green-dim:#0d2e20;
+    --yellow:#f7c948;--yellow-dim:#2e2400;
+    --purple:#a78bfa;--purple-dim:#1e1535;
+    --orange:#fb923c;--orange-dim:#2d1200;
+    --teal:#2dd4bf;--teal-dim:#0d2825;
+    --pink:#f472b6;--pink-dim:#2d0a1e;
+    --violet:#8b5cf6;--violet-dim:#1a0e35;
+    --text:#e2e8f0;--text-muted:#7c85a2;
+    --code-bg:#12151f;--tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  header{background:linear-gradient(135deg,#0e0814 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% -5%,rgba(139,92,246,.08) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--violet);color:#fff;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(26px,5vw,40px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--violet);}
+  header p{color:var(--text-muted);font-size:15px;max-width:640px;margin:0 auto 28px;}
+
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--violet);color:var(--text);}
+
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--violet);color:#fff;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}.box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}.box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}.box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}.box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}.box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}.box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}.box.teal .box-title{color:var(--teal);}
+  .box.violet{background:var(--violet-dim);border-color:#2a1a50;border-left-color:var(--violet);}.box.violet .box-title{color:var(--violet);}
+  .box.pink{background:var(--pink-dim);border-color:#4a1028;border-left-color:var(--pink);}.box.pink .box-title{color:var(--pink);}
+
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--violet);padding:2px 8px;border-radius:4px;font-weight:700;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;}.dec{color:#e06c75;}.str{color:#98c379;}
+  .fn{color:#61afef;}.ty{color:#e5c07b;}.cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;}.prop{color:#abb2bf;}.rx{color:#f472b6;}
+
+  /* PIPELINE */
+  .pipeline{display:flex;align-items:stretch;gap:0;margin:24px 0;overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 16px;}
+  .pipe-step{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:90px;flex:1;}
+  .pipe-icon{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-size:20px;}
+  .pipe-label{font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:1.3;}
+  .pipe-sub{font-size:10px;color:var(--text-muted);text-align:center;line-height:1.3;}
+  .pipe-arrow{display:flex;align-items:center;padding:0 6px;padding-bottom:28px;color:var(--border);font-size:20px;}
+
+  /* WRAP VISUAL — o coração dos interceptors */
+  .wrap-visual{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;margin:22px 0;position:relative;}
+  .wv-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:20px;}
+  .wv-outer{border:2px dashed var(--violet);border-radius:10px;padding:18px;background:var(--violet-dim);}
+  .wv-outer-label{font-size:11px;color:var(--violet);font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .wv-pre{background:var(--violet-dim);border:1px solid #3a2080;border-radius:8px;padding:12px 16px;margin-bottom:12px;font-size:13px;}
+  .wv-pre h5{color:var(--violet);font-weight:700;font-size:12px;margin-bottom:4px;}
+  .wv-pre p{color:var(--text-muted);font-size:12px;margin:0;}
+  .wv-handler{background:var(--green-dim);border:2px solid var(--green);border-radius:8px;padding:12px 16px;text-align:center;margin:12px 0;}
+  .wv-handler-label{font-size:13px;font-weight:700;color:var(--green);}
+  .wv-handler-sub{font-size:11px;color:var(--text-muted);margin-top:3px;}
+  .wv-post{background:var(--violet-dim);border:1px solid #3a2080;border-radius:8px;padding:12px 16px;margin-top:12px;font-size:13px;}
+  .wv-post h5{color:var(--violet);font-weight:700;font-size:12px;margin-bottom:4px;}
+  .wv-post p{color:var(--text-muted);font-size:12px;margin:0;}
+  .wv-arrow{text-align:center;font-size:20px;color:var(--text-muted);padding:6px 0;}
+
+  /* AOP CASOS */
+  .aop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:18px 0;}
+  .aop-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .aop-icon{font-size:22px;margin-bottom:8px;}
+  .aop-card h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:5px;}
+  .aop-card p{font-size:12px;color:var(--text-muted);margin:0;}
+
+  /* RXJS OPERATORS */
+  .rx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:18px 0;}
+  .rx-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+  .rx-card .rx-name{font-family:monospace;font-size:13px;font-weight:700;color:var(--pink);margin-bottom:6px;}
+  .rx-card .rx-use{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:8px;display:inline-block;margin-bottom:8px;background:var(--pink-dim);color:var(--pink);}
+  .rx-card p{font-size:12px;color:var(--text-muted);margin:0;}
+
+  /* SCOPES */
+  .scopes-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:20px 0;}
+  .scope-block{border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+  .sb-header{padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .sb-body{background:var(--code-bg);padding:14px;font-family:monospace;font-size:12.5px;line-height:1.9;color:var(--text-muted);}
+  .sb-body .hl{color:#fff;}
+  .scope-block.method .sb-header{background:var(--violet-dim);color:var(--violet);}
+  .scope-block.controller .sb-header{background:var(--purple-dim);color:var(--purple);}
+  .scope-block.global .sb-header{background:var(--green-dim);color:var(--green);}
+
+  /* HANDLE FLOW */
+  .handle-flow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin:20px 0;}
+  .hf-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .hf-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .hf-step:last-child{border-bottom:none;}
+  .hf-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0;margin-top:2px;}
+  .hf-n1{background:var(--violet-dim);color:var(--violet);border:1px solid #2a1a50;}
+  .hf-n2{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .hf-n3{background:var(--blue-dim);color:var(--blue);border:1px solid #1e3560;}
+  .hf-n4{background:var(--pink-dim);color:var(--pink);border:1px solid #4a1028;}
+  .hf-content h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:3px;}
+  .hf-content p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* EXEC TIMELINE */
+  .exec-row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);}
+  .exec-row:last-child{border-bottom:none;}
+  .exec-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+  .eb-mw{background:var(--orange-dim);color:var(--orange);}
+  .eb-guard{background:#0a1e2a;color:#22d3ee;}
+  .eb-int{background:var(--violet-dim);color:var(--violet);}
+  .eb-pipe{background:#1a2800;color:#a3e635;}
+  .eb-handler{background:var(--green-dim);color:var(--green);}
+  .eb-int2{background:var(--violet-dim);color:var(--violet);}
+  .exec-desc{font-size:13px;color:var(--text-muted);}
+  .exec-desc strong{color:#fff;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:50px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--violet);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .pipeline{flex-wrap:nowrap;}
+    .wv-outer{padding:12px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Interceptors no <span>NestJS</span></h1>
+  <p>O único elemento do NestJS que age <em>antes e depois</em> do handler — transforme, meça, cache, trate erros e muito mais com RxJS.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">O que é um Interceptor</a>
+  <a href="#s2">AOP — A inspiração</a>
+  <a href="#s3">NestInterceptor & intercept()</a>
+  <a href="#s4">CallHandler & handle()</a>
+  <a href="#s5">O Wrap — antes e depois</a>
+  <a href="#s6">LoggingInterceptor</a>
+  <a href="#s7">Binding & Escopos</a>
+  <a href="#s8">Response Mapping</a>
+  <a href="#s9">Exception Mapping</a>
+  <a href="#s10">Stream Overriding & Cache</a>
+  <a href="#s11">Timeout Interceptor</a>
+  <a href="#s12">Operadores RxJS úteis</a>
+  <a href="#s13">Casos de Uso Reais</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ══════════ S1 ══════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>O que é um Interceptor?</h2></div>
+
+  <p>Um <strong>Interceptor</strong> é uma classe decorada com <code>@Injectable()</code> que implementa a interface <code>NestInterceptor</code>. É o único mecanismo do NestJS que consegue agir <strong>tanto antes quanto depois</strong> da execução do route handler — ele literalmente <em>envolve</em> a chamada.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🎬 Analogia — Diretor de Filmagem</div>
+    <p>Imagine que o route handler é um ator gravando uma cena. O Interceptor é o diretor que:<br><br>
+    <strong>Antes de "Ação!"</strong> → Prepara o set, ajusta a iluminação, inicia o cronômetro (código pré-handler)<br>
+    <strong>Durante a cena</strong> → O ator (handler) executa normalmente<br>
+    <strong>Depois de "Corta!"</strong> → Revisa a tomada, edita o material, mede o tempo (código pós-handler via RxJS)<br><br>
+    Se o diretor quiser usar uma cena já filmada (cache), ele nem chama o ator — retorna o material antigo diretamente.
+    </p>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--orange-dim);">🛡️</div>
+      <div class="pipe-label">Middleware</div>
+      <div class="pipe-sub">pré, cego</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:#0a1e2a;">🔒</div>
+      <div class="pipe-label">Guards</div>
+      <div class="pipe-sub">autorização</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step active">
+      <div class="pipe-icon" style="background:var(--violet-dim);box-shadow:0 0 0 2px var(--violet);">🔄</div>
+      <div class="pipe-label" style="color:var(--violet);">Interceptors</div>
+      <div class="pipe-sub" style="color:var(--violet);">pré + pós handler</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:#1a2800;">🚰</div>
+      <div class="pipe-label">Pipes</div>
+      <div class="pipe-sub">valida params</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--green-dim);">⚙️</div>
+      <div class="pipe-label">Handler</div>
+      <div class="pipe-sub">executa</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step active">
+      <div class="pipe-icon" style="background:var(--violet-dim);box-shadow:0 0 0 2px var(--violet);">🔄</div>
+      <div class="pipe-label" style="color:var(--violet);">Interceptors</div>
+      <div class="pipe-sub" style="color:var(--violet);">pós handler (RxJS)</div>
+    </div>
+  </div>
+
+  <div class="box violet">
+    <div class="box-title">📌 A grande diferença: interceptors envolvem o handler</div>
+    <p>Middleware, Guards e Pipes executam <em>antes</em> do handler e terminam antes de ele rodar. O Interceptor é diferente: ele <strong>envolve</strong> o handler como um par de parênteses — há código pré e código pós, com o handler no meio. Isso é possível graças ao RxJS Observable que o <code>CallHandler.handle()</code> retorna.</p>
+  </div>
+</section>
+
+<!-- ══════════ S2 ══════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>AOP — A inspiração por trás dos Interceptors</h2></div>
+
+  <p>Os interceptors são inspirados na técnica de <strong>Aspect-Oriented Programming (AOP)</strong> — Programação Orientada a Aspectos. A ideia central é separar preocupações transversais (que afetam muitas partes do sistema) do código principal de negócio.</p>
+
+  <div class="box blue">
+    <div class="box-title">📖 O que é AOP?</div>
+    <p>Em vez de colocar lógica de logging, métricas ou cache dentro de cada método individualmente (o que duplica código e viola SRP), o AOP permite <strong>injetar esse comportamento de fora</strong>, declarativamente, nos pontos do código que você escolher.<br><br>
+    No NestJS, um Interceptor é o mecanismo AOP. O <strong>Pointcut</strong> — o ponto onde a lógica extra é inserida — é exatamente a chamada de <code>handle()</code>: é ali que o handler original executa e você pode agir em volta.</p>
+  </div>
+
+  <p>De acordo com a documentação, interceptors tornam possível:</p>
+
+  <div class="aop-grid">
+    <div class="aop-card">
+      <div class="aop-icon">⏱️</div>
+      <h4>Lógica extra pré/pós</h4>
+      <p>Executar código antes e depois do método sem modificá-lo.</p>
+    </div>
+    <div class="aop-card">
+      <div class="aop-icon">🔄</div>
+      <h4>Transformar resultado</h4>
+      <p>Modificar o valor retornado pelo handler antes de enviar ao cliente.</p>
+    </div>
+    <div class="aop-card">
+      <div class="aop-icon">🚨</div>
+      <h4>Transformar exceções</h4>
+      <p>Converter exceções lançadas em outros tipos de erro.</p>
+    </div>
+    <div class="aop-card">
+      <div class="aop-icon">➕</div>
+      <h4>Estender comportamento</h4>
+      <p>Adicionar funcionalidades sem alterar a lógica existente.</p>
+    </div>
+    <div class="aop-card">
+      <div class="aop-icon">⚡</div>
+      <h4>Sobrescrever handler</h4>
+      <p>Retornar um valor diretamente sem sequer chamar o handler (ex: cache hit).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S3 ══════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>A Interface NestInterceptor</h2></div>
+
+  <p>Todo interceptor implementa <code>NestInterceptor</code> e define o método <code>intercept()</code>, que recebe dois argumentos: o <code>ExecutionContext</code> (igual ao dos Guards) e um <code>CallHandler</code>.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">estrutura mínima de qualquer interceptor</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  Injectable, NestInterceptor,
+  ExecutionContext, CallHandler
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+
+<span class="cm">// NestInterceptor<T, R>:</span>
+<span class="cm">// T = tipo do valor emitido pelo Observable de next.handle() (resposta do handler)</span>
+<span class="cm">// R = tipo do valor emitido pelo Observable que intercept() retorna</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">MeuInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+
+  <span class="fn">intercept</span>(
+    context: <span class="ty">ExecutionContext</span>,  <span class="cm">// ← mesmo EC dos Guards: getHandler(), switchToHttp()...</span>
+    next: <span class="ty">CallHandler</span>          <span class="cm">// ← o "botão" que aciona o handler</span>
+  ): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+
+    <span class="cm">// CÓDIGO PRÉ-HANDLER: executa imediatamente, antes de next.handle()</span>
+    console.<span class="fn">log</span>(<span class="str">'Antes do handler'</span>);
+
+    <span class="cm">// next.handle() ACIONA o handler e retorna um Observable com a resposta</span>
+    <span class="cm">// O que você RETORNAR aqui é o stream final entregue ao cliente</span>
+    <span class="kw">return</span> next.<span class="fn">handle</span>();
+    <span class="cm">// CÓDIGO PÓS-HANDLER: via operadores RxJS no .pipe()</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="box violet">
+    <div class="box-title">🎯 O intercept() pode ser async</div>
+    <p>Você pode declarar <code>async intercept()</code> quando precisa <code>await</code> algo <em>antes</em> de chamar <code>next.handle()</code> — por exemplo, verificar um cache no Redis. O Nest aguarda a Promise antes de prosseguir. Note que o pós-handler é sempre via RxJS, não via await.</p>
+  </div>
+</section>
+
+<!-- ══════════ S4 ══════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>CallHandler e handle() — O ponto de virada</h2></div>
+
+  <p>O <code>CallHandler</code> é o mecanismo que conecta o interceptor ao route handler. Ele expõe um único método: <code>handle()</code>. <strong>Chamar ou não chamar <code>handle()</code> é uma decisão crítica</strong>.</p>
+
+  <div class="handle-flow">
+    <div class="hf-title">O que acontece com handle()</div>
+    <div class="hf-step">
+      <div class="hf-num hf-n1">1</div>
+      <div class="hf-content">
+        <h5>intercept() começa a executar — código PRÉ roda</h5>
+        <p>Tudo antes de <code>next.handle()</code> executa imediatamente, de forma síncrona ou async.</p>
+      </div>
+    </div>
+    <div class="hf-step">
+      <div class="hf-num hf-n2">2</div>
+      <div class="hf-content">
+        <h5>next.handle() é chamado — handler ACIONA</h5>
+        <p>Neste momento o Nest executa o método do Controller. O <code>handle()</code> retorna um <code>Observable</code> que emitirá o resultado do handler.</p>
+      </div>
+    </div>
+    <div class="hf-step">
+      <div class="hf-num hf-n3">3</div>
+      <div class="hf-content">
+        <h5>Aplica operadores RxJS via .pipe()</h5>
+        <p>Com <code>tap</code>, <code>map</code>, <code>catchError</code>, <code>timeout</code> etc. você age sobre o resultado <em>após</em> o handler terminar, sem modificar o handler em si.</p>
+      </div>
+    </div>
+    <div class="hf-step">
+      <div class="hf-num hf-n4">Se handle() NÃO for chamado</div>
+      <div class="hf-content">
+        <h5>Handler NUNCA executa</h5>
+        <p>Use <code>of(valor)</code> do RxJS para retornar um stream alternativo. É como um "cache hit" — o cliente recebe a resposta sem que o handler processe nada.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">handle() chamado vs não chamado</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { of } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+
+<span class="cm">// ── COM handle() — handler executa ──────────────────────</span>
+<span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+  console.<span class="fn">log</span>(<span class="str">'pré'</span>);
+  <span class="kw">return</span> next.<span class="fn">handle</span>();  <span class="cm">// ← handler executa, resultado flui no Observable</span>
+}
+
+<span class="cm">// ── SEM handle() — handler NUNCA executa (cache) ────────</span>
+<span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+  <span class="kw">const</span> cached = this.cache.<span class="fn">get</span>(ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>().url);
+  <span class="kw">if</span> (cached) {
+    <span class="kw">return</span> <span class="fn">of</span>(cached);  <span class="cm">// ← retorna Observable com valor em cache</span>
+    <span class="cm">// next.handle() nunca é chamado → handler nunca executa</span>
+  }
+  <span class="kw">return</span> next.<span class="fn">handle</span>(); <span class="cm">// ← cache miss: executa normalmente</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S5 ══════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>O Wrap Visual — Antes e Depois</h2></div>
+
+  <p>O conceito mais importante dos interceptors é entender que eles <strong>envolvem</strong> o handler. Veja isso visualmente:</p>
+
+  <div class="wrap-visual">
+    <div class="wv-label">Estrutura de execução de um Interceptor</div>
+    <div class="wv-outer">
+      <div class="wv-outer-label">🔄 Interceptor (intercept() method)</div>
+
+      <div class="wv-pre">
+        <h5>⬆️ CÓDIGO PRÉ-HANDLER</h5>
+        <p>Executa síncronamente antes de next.handle(). Ex: iniciar cronômetro, verificar cache, logar entrada.</p>
+      </div>
+
+      <div class="wv-arrow">↓ next.handle() ↓</div>
+
+      <div class="wv-handler">
+        <div class="wv-handler-label">⚙️ Route Handler executa aqui</div>
+        <div class="wv-handler-sub">O método do controller roda e emite o resultado no Observable</div>
+      </div>
+
+      <div class="wv-arrow">↑ Observable com resultado ↑</div>
+
+      <div class="wv-post">
+        <h5>⬇️ CÓDIGO PÓS-HANDLER (via .pipe() + RxJS)</h5>
+        <p>Executa quando o handler termina e emite o resultado. Ex: medir tempo, transformar resposta, tratar erros.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Por que RxJS para o pós-handler?</div>
+    <p>O handler pode ser assíncrono (retornar Promise ou Observable). O NestJS usa RxJS para representar o resultado do handler como um stream <code>Observable</code>. Isso permite <strong>operadores declarativos e componíveis</strong> para agir sobre o resultado — muito mais elegante que callbacks aninhados ou múltiplos awaits.</p>
+  </div>
+</section>
+
+<!-- ══════════ S6 ══════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>LoggingInterceptor — Medindo tempo de execução</h2></div>
+
+  <p>O exemplo clássico da documentação: um interceptor que loga o tempo de execução de cada requisição. Usa <code>tap()</code> do RxJS — que observa o stream sem modificá-lo.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">logging.interceptor.ts — completo e anotado</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  Injectable, NestInterceptor,
+  ExecutionContext, CallHandler
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { <span class="rx">tap</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">LoggingInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+
+  <span class="fn">intercept</span>(context: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+
+    <span class="cm">// ──────────────────────────────────────────────────────────</span>
+    <span class="cm">// PRÉ-HANDLER: executa ANTES do handler, de forma síncrona</span>
+    <span class="cm">// ──────────────────────────────────────────────────────────</span>
+    <span class="kw">const</span> req   = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> now   = Date.<span class="fn">now</span>();
+    console.<span class="fn">log</span>(<span class="str">`→ ${req.method} ${req.url}`</span>);   <span class="cm">// "Before..."</span>
+
+    <span class="kw">return</span> next
+      .<span class="fn">handle</span>()   <span class="cm">// ← ACIONA O HANDLER e retorna Observable</span>
+      .<span class="fn">pipe</span>(
+        <span class="cm">// ────────────────────────────────────────────────────────</span>
+        <span class="cm">// PÓS-HANDLER: tap() observa sem modificar o stream</span>
+        <span class="cm">// Executa quando o handler termina e emite seu resultado</span>
+        <span class="cm">// ────────────────────────────────────────────────────────</span>
+        <span class="rx">tap</span>(() => console.<span class="fn">log</span>(<span class="str">`← ${Date.now() - now}ms`</span>)),
+      );
+  }
+}
+
+<span class="cm">// Saída no terminal quando GET /cats é chamado:</span>
+<span class="cm">// → GET /cats</span>
+<span class="cm">// ← 3ms</span></code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">⚡ tap() vs map()</div>
+    <p>
+      <strong>tap(fn)</strong> → executa <code>fn</code> como efeito colateral sem modificar o valor. Perfeito para logging, métricas, side-effects. O stream continua com o mesmo valor.<br><br>
+      <strong>map(fn)</strong> → transforma o valor do stream. O que <code>fn</code> retornar substitui o valor original. Use para transformar a resposta.
+    </p>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">⚠️ tap() não captura erros do handler</div>
+    <p>Se o route handler lançar uma exceção, o <code>tap()</code> <strong>não é chamado</strong> — o stream termina em erro antes de chegar ao tap. Para executar lógica mesmo em caso de erro ou conclusão (seja sucesso ou falha), use o operador <code>finalize()</code>:</p>
+    <div class="cb" style="margin-top:12px;">
+      <div class="ch"><span class="cf">usando finalize() para garantir execução</span><span class="cl">TypeScript</span></div>
+      <pre><code><span class="kw">import</span> { <span class="rx">tap</span>, <span class="rx">finalize</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+  <span class="rx">tap</span>({
+    next: () => console.<span class="fn">log</span>(<span class="str">'Sucesso'</span>),   <span class="cm">// só em sucesso</span>
+    error: (err) => console.<span class="fn">error</span>(err),   <span class="cm">// só em erro</span>
+  }),
+  <span class="rx">finalize</span>(() => {
+    <span class="cm">// sempre executa: sucesso OU erro OU cancelamento</span>
+    console.<span class="fn">log</span>(<span class="str">`Tempo total: ${Date.now() - now}ms`</span>);
+  }),
+);</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S7 ══════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Binding & Escopos — @UseInterceptors()</h2></div>
+
+  <p>Interceptors são aplicados com <code>@UseInterceptors()</code>, exatamente como pipes e guards. Os mesmos três escopos se aplicam:</p>
+
+  <div class="scopes-visual">
+    <div class="scope-block method">
+      <div class="sb-header">🎯 Método</div>
+      <div class="sb-body">
+        <span class="hl">@UseInterceptors(LoggingInterceptor)</span><br>
+        @Get()<br>findAll() {}<br><br>
+        Só este endpoint
+      </div>
+    </div>
+    <div class="scope-block controller">
+      <div class="sb-header">🏗️ Controller</div>
+      <div class="sb-body">
+        <span class="hl">@UseInterceptors(LoggingInterceptor)</span><br>
+        @Controller('cats')<br>
+        class CatsController<br><br>
+        Todos os métodos
+      </div>
+    </div>
+    <div class="scope-block global">
+      <div class="sb-header">🌐 Global</div>
+      <div class="sb-body">
+        <span class="hl">app.useGlobalInterceptors(</span><br>
+        <span class="hl">  new LoggingInterceptor()</span><br>
+        <span class="hl">)</span><br><br>
+        Toda a aplicação
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">todos os escopos + global com DI via APP_INTERCEPTOR</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { UseInterceptors } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { APP_INTERCEPTOR } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="cm">// Método:</span>
+<span class="dec">@Get</span>()
+<span class="dec">@UseInterceptors</span>(<span class="ty">LoggingInterceptor</span>)
+<span class="fn">findAll</span>() {}
+
+<span class="cm">// Controller:</span>
+<span class="dec">@UseInterceptors</span>(<span class="ty">LoggingInterceptor</span>, <span class="ty">TransformInterceptor</span>)
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">class</span> <span class="ty">CatsController</span> {}
+
+<span class="cm">// Global SEM DI (simples):</span>
+app.<span class="fn">useGlobalInterceptors</span>(<span class="kw">new</span> <span class="ty">LoggingInterceptor</span>());
+
+<span class="cm">// Global COM DI (recomendado quando há injeção de serviços):</span>
+<span class="dec">@Module</span>({
+  providers: [
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: <span class="ty">LoggingInterceptor</span>, <span class="cm">// ← Nest gerencia com DI</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📌 Mesma regra de DI dos Guards e Pipes</div>
+    <p><code>app.useGlobalInterceptors()</code> registra o interceptor fora do contexto de módulo — sem acesso ao DI Container. Use o token <code>APP_INTERCEPTOR</code> no módulo quando o interceptor precisar injetar serviços como <code>LogService</code>, <code>CacheService</code>, <code>ConfigService</code> etc.</p>
+  </div>
+</section>
+
+<!-- ══════════ S8 ══════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>Response Mapping — Transformando a Resposta</h2></div>
+
+  <p>Um dos casos de uso mais importantes: <strong>transformar o formato da resposta</strong> antes de enviá-la ao cliente. Isso é feito com o operador <code>map()</code> do RxJS no stream retornado por <code>handle()</code>.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">transform.interceptor.ts — envolve toda resposta em { data: ... }</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  Injectable, NestInterceptor,
+  ExecutionContext, CallHandler
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { <span class="rx">map</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="cm">// Interface que define o formato padrão da resposta</span>
+<span class="kw">export interface</span> <span class="ty">Response</span>&lt;<span class="ty">T</span>&gt; {
+  data: <span class="ty">T</span>;
+}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">TransformInterceptor</span>&lt;<span class="ty">T</span>&gt;
+  <span class="kw">implements</span> <span class="ty">NestInterceptor</span>&lt;<span class="ty">T</span>, <span class="ty">Response</span>&lt;<span class="ty">T</span>&gt;&gt; {
+
+  <span class="fn">intercept</span>(
+    context: <span class="ty">ExecutionContext</span>,
+    next: <span class="ty">CallHandler</span>
+  ): <span class="ty">Observable</span>&lt;<span class="ty">Response</span>&lt;<span class="ty">T</span>&gt;&gt; {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="cm">// data = o que o handler retornou</span>
+      <span class="cm">// Cada resposta agora fica { "data": <valor original> }</span>
+      <span class="rx">map</span>(data => ({ data })),
+    );
+  }
+}
+
+<span class="cm">// Handler retorna: ['gato1', 'gato2']</span>
+<span class="cm">// Cliente recebe: { "data": ["gato1", "gato2"] }</span></code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">exclude-null.interceptor.ts — null → string vazia globalmente</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ExcludeNullInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(context: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">map</span>(value => value === <span class="kw">null</span> ? <span class="str">''</span> : value),
+    );
+  }
+}
+<span class="cm">// Aplicado globalmente → nenhum handler precisa tratar null individualmente</span></code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Response mapping + @Res() não funcionam juntos</div>
+    <p>Se um handler injeta a resposta diretamente com <code>@Res()</code> e chama <code>res.json()</code>, o NestJS não pode mais interceptar a resposta via Observable. Para combinar os dois, use a opção <code>passthrough: true</code>: <code>@Res({ passthrough: true }) res</code>. Assim o handler controla headers mas o Nest ainda processa o retorno normalmente.</p>
+  </div>
+</section>
+
+<!-- ══════════ S9 ══════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>Exception Mapping — Transformando Exceções</h2></div>
+
+  <p>Com o operador <code>catchError()</code> do RxJS, um interceptor pode <strong>capturar exceções lançadas pelo handler</strong> e convertê-las em outros tipos de erro — centralizando o tratamento de erros de forma declarativa.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">errors.interceptor.ts — converte qualquer erro em BadGatewayException</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  Injectable, NestInterceptor, ExecutionContext,
+  CallHandler, BadGatewayException
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable, throwError } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { <span class="rx">catchError</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ErrorsInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(context: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">catchError</span>(err =>
+        <span class="cm">// throwError() cria um Observable que emite um erro</span>
+        <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="ty">BadGatewayException</span>())
+      ),
+    );
+  }
+}
+
+<span class="cm">// Versão mais sofisticada: trata erros diferentes de formas diferentes</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ErrorMappingInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(context: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">catchError</span>(err => {
+        <span class="kw">if</span> (err.<span class="fn">code</span> === <span class="str">'ECONNREFUSED'</span>) {  <span class="cm">// erro de conexão com DB</span>
+          <span class="kw">return</span> <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="ty">ServiceUnavailableException</span>());
+        }
+        <span class="kw">if</span> (err.status === <span class="num">404</span>) {
+          <span class="kw">return</span> <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="ty">NotFoundException</span>(err.message));
+        }
+        <span class="kw">return</span> <span class="fn">throwError</span>(() => err); <span class="cm">// repropaga o erro original</span>
+      }),
+    );
+  }
+}</code></pre>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">📖 Interceptor vs Exception Filter para erros</div>
+    <p>
+      <strong>Exception Filter</strong> → captura exceções e formata a <em>resposta HTTP</em>. Age depois que o erro já foi lançado, não pode suprimi-lo ou transformá-lo em sucesso.<br><br>
+      <strong>Interceptor + catchError()</strong> → pode transformar o erro em <em>outro erro</em> ou até em um valor de sucesso (retornando um Observable normal em vez de <code>throwError()</code>). Age no stream antes da camada de exceções.<br><br>
+      Use Exception Filters para formatar e logar erros. Use interceptors para converter tipos de erros de domínio em HttpExceptions.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ S10 ══════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>Stream Overriding — Cache Interceptor</h2></div>
+
+  <p>Um interceptor pode <strong>retornar um Observable alternativo</strong> sem chamar <code>handle()</code>. O handler nunca executa. Esse é o padrão para implementar cache — retornar dados em cache sem tocar no banco de dados.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cache.interceptor.ts — com Redis e Reflector</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, NestInterceptor, ExecutionContext, CallHandler } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable, <span class="rx">of</span> } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { <span class="rx">tap</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+<span class="kw">import</span> { Reflector } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="kw">export const</span> CacheKey = Reflector.<span class="fn">createDecorator</span>&lt;<span class="ty">string</span>&gt;();
+<span class="cm">// Uso: @CacheKey('all-cats') no handler</span>
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CacheInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> cacheService: <span class="ty">CacheService</span>,
+    <span class="kw">private</span> reflector: <span class="ty">Reflector</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">intercept</span>(
+    context: <span class="ty">ExecutionContext</span>,
+    next: <span class="ty">CallHandler</span>
+  ): <span class="ty">Promise</span>&lt;<span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt;&gt; {  <span class="cm">// ← async! usamos await antes de retornar</span>
+
+    <span class="cm">// 1. Lê a chave de cache do metadata do handler</span>
+    <span class="kw">const</span> key = this.reflector.<span class="fn">get</span>(<span class="ty">CacheKey</span>, context.<span class="fn">getHandler</span>());
+    <span class="kw">if</span> (!key) <span class="kw">return</span> next.<span class="fn">handle</span>(); <span class="cm">// sem @CacheKey → sem cache</span>
+
+    <span class="cm">// 2. Verifica se há cache (operação assíncrona → await)</span>
+    <span class="kw">const</span> cached = <span class="kw">await</span> this.cacheService.<span class="fn">get</span>(key);
+    <span class="kw">if</span> (cached) {
+      <span class="cm">// CACHE HIT: retorna Observable com dado em cache</span>
+      <span class="cm">// of() cria um Observable que emite um único valor e completa</span>
+      <span class="cm">// handler NUNCA é chamado — zero hit no banco</span>
+      <span class="kw">return</span> <span class="fn">of</span>(cached);
+    }
+
+    <span class="cm">// 3. CACHE MISS: executa o handler e salva o resultado em cache</span>
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">tap</span>(async data => {
+        <span class="kw">await</span> this.cacheService.<span class="fn">set</span>(key, data, <span class="num">60</span>); <span class="cm">// TTL: 60s</span>
+      }),
+    );
+  }
+}</code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">🔑 of() do RxJS — criando Observable de valor imediato</div>
+    <p><code>of(valor)</code> cria um Observable que emite <code>valor</code> imediatamente e completa. É a forma de "fingir" que o handler executou e retornou esse valor — sem chamá-lo. O Nest subscreve ao Observable retornado pelo interceptor, por isso <code>of(dados)</code> funciona como resposta direta ao cliente.</p>
+  </div>
+</section>
+
+<!-- ══════════ S11 ══════════ -->
+<section id="s11">
+  <div class="sh"><div class="sn">11</div><h2>Timeout Interceptor — Abortando requests lentas</h2></div>
+
+  <p>Um caso de uso prático e muito usado em produção: encerrar automaticamente requests que demoram mais que um limite de tempo, evitando que o cliente fique esperando indefinidamente.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">timeout.interceptor.ts — timeout de 5 segundos</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  Injectable, NestInterceptor, ExecutionContext,
+  CallHandler, RequestTimeoutException
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable, throwError, TimeoutError } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+<span class="kw">import</span> { <span class="rx">catchError</span>, <span class="rx">timeout</span> } <span class="kw">from</span> <span class="str">'rxjs/operators'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">TimeoutInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(context: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>): <span class="ty">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="cm">// Se o handler não emitir em 5000ms → emite TimeoutError</span>
+      <span class="rx">timeout</span>(<span class="num">5000</span>),
+
+      <span class="rx">catchError</span>(err => {
+        <span class="kw">if</span> (err <span class="kw">instanceof</span> <span class="ty">TimeoutError</span>) {
+          <span class="cm">// Converte TimeoutError → 408 Request Timeout</span>
+          <span class="kw">return</span> <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="ty">RequestTimeoutException</span>());
+        }
+        <span class="cm">// Qualquer outro erro: repropaga sem modificar</span>
+        <span class="kw">return</span> <span class="fn">throwError</span>(() => err);
+      }),
+    );
+  }
+}
+
+<span class="cm">// Versão configurable por rota (usando Reflector):</span>
+<span class="kw">export const</span> Timeout = Reflector.<span class="fn">createDecorator</span>&lt;<span class="ty">number</span>&gt;();
+<span class="cm">// Uso: @Timeout(10000) no handler → 10 segundos para essa rota</span>
+<span class="cm">// No interceptor: const ms = reflector.get(Timeout, ctx.getHandler()) ?? 5000</span></code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Cancelar o timeout não cancela o trabalho do handler</div>
+    <p>Quando o timeout dispara e o interceptor lança <code>RequestTimeoutException</code>, o handler é desconectado do Observable — mas o trabalho que ele já iniciou (uma query no banco, uma chamada de API) <strong>continua rodando</strong>. O Node.js não cancela operações assíncronas automaticamente. Se precisar cancelar, você precisa implementar lógica explícita de cleanup antes de lançar o <code>RequestTimeoutException</code>.</p>
+  </div>
+</section>
+
+<!-- ══════════ S12 ══════════ -->
+<section id="s12">
+  <div class="sh"><div class="sn">12</div><h2>Operadores RxJS mais úteis nos Interceptors</h2></div>
+
+  <p>O poder dos interceptors vem da biblioteca RxJS. Estes são os operadores mais usados na prática:</p>
+
+  <div class="rx-grid">
+    <div class="rx-card">
+      <div class="rx-name">tap(fn)</div>
+      <div class="rx-use">side effect</div>
+      <p>Executa fn sem modificar o stream. Logging, métricas, gravação em log.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">map(fn)</div>
+      <div class="rx-use">transformação</div>
+      <p>Transforma cada valor emitido. Formatar resposta, wrapping em { data }.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">catchError(fn)</div>
+      <div class="rx-use">erros</div>
+      <p>Captura erros do stream. Converter exceções ou recuperar com valor padrão.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">timeout(ms)</div>
+      <div class="rx-use">timeout</div>
+      <p>Emite TimeoutError se o stream não emitir em ms milissegundos.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">finalize(fn)</div>
+      <div class="rx-use">cleanup</div>
+      <p>Executa fn sempre ao finalizar: sucesso, erro ou unsubscribe.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">switchMap(fn)</div>
+      <div class="rx-use">async</div>
+      <p>Substitui o stream por um novo Observable. Útil para enriquecer dados.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">of(value)</div>
+      <div class="rx-use">override</div>
+      <p>Cria Observable com valor imediato. Cache hit sem chamar o handler.</p>
+    </div>
+    <div class="rx-card">
+      <div class="rx-name">throwError(fn)</div>
+      <div class="rx-use">erros</div>
+      <p>Cria Observable que emite erro. Usado com catchError para rejeitar.</p>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">combinando múltiplos operadores no .pipe()</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+  <span class="rx">timeout</span>(<span class="num">5000</span>),                     <span class="cm">// 1. abort se demorar > 5s</span>
+  <span class="rx">map</span>(data => ({ data })),            <span class="cm">// 2. wrapa em { data: ... }</span>
+  <span class="rx">catchError</span>(err => {                  <span class="cm">// 3. captura qualquer erro</span>
+    <span class="kw">if</span> (err <span class="kw">instanceof</span> <span class="ty">TimeoutError</span>) {
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => <span class="kw">new</span> <span class="ty">RequestTimeoutException</span>());
+    }
+    <span class="kw">return</span> <span class="fn">throwError</span>(() => err);
+  }),
+  <span class="rx">finalize</span>(() => {                     <span class="cm">// 4. sempre: cleanup e métricas</span>
+    console.<span class="fn">log</span>(<span class="str">`Finalizado em ${Date.now() - now}ms`</span>);
+  }),
+);</code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S13 ══════════ -->
+<section id="s13">
+  <div class="sh"><div class="sn">13</div><h2>Casos de Uso Reais no Mercado</h2></div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">padrões reais de interceptors em produção</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. Serialização automática (Remove campos sensíveis) ───</span>
+<span class="kw">import</span> { instanceToPlain } <span class="kw">from</span> <span class="str">'class-transformer'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">SerializationInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>) {
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">map</span>(data => <span class="fn">instanceToPlain</span>(data))
+      <span class="cm">// Remove campos com @Exclude() do class-transformer</span>
+      <span class="cm">// ex: campo "password" nunca vai na resposta</span>
+    );
+  }
+}
+
+<span class="cm">// ── 2. Audit Log — quem fez o quê e quando ────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AuditInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> auditService: <span class="ty">AuditService</span>) {}
+
+  <span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>) {
+    <span class="kw">const</span> req = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> start = Date.<span class="fn">now</span>();
+
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">tap</span>(() => {
+        this.auditService.<span class="fn">log</span>({
+          userId: req.user?.id,
+          method: req.method,
+          path: req.url,
+          duration: Date.<span class="fn">now</span>() - start,
+          timestamp: <span class="kw">new</span> <span class="ty">Date</span>(),
+        });
+      }),
+    );
+  }
+}
+
+<span class="cm">// ── 3. Resposta paginada padronizada ──────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">PaginationInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>) {
+    <span class="kw">const</span> req = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> page = +req.query.page || <span class="num">1</span>;
+    <span class="kw">const</span> limit = +req.query.limit || <span class="num">10</span>;
+
+    <span class="kw">return</span> next.<span class="fn">handle</span>().<span class="fn">pipe</span>(
+      <span class="rx">map</span>(([items, total]) => ({
+        data: items,
+        meta: { total, page, limit, pages: Math.<span class="fn">ceil</span>(total / limit) },
+      })),
+    );
+  }
+}
+
+<span class="cm">// ── 4. Adicionar cabeçalho de versão da API ───────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">HeaderVersionInterceptor</span> <span class="kw">implements</span> <span class="ty">NestInterceptor</span> {
+  <span class="fn">intercept</span>(ctx: <span class="ty">ExecutionContext</span>, next: <span class="ty">CallHandler</span>) {
+    <span class="kw">const</span> res = ctx.<span class="fn">switchToHttp</span>().<span class="fn">getResponse</span>();
+    res.<span class="fn">setHeader</span>(<span class="str">'X-API-Version'</span>, <span class="str">'2.1.0'</span>);
+    <span class="kw">return</span> next.<span class="fn">handle</span>();
+  }
+}</code></pre>
+  </div>
+
+  <hr>
+
+  <!-- Timeline final -->
+  <div class="sh"><div class="sn" style="background:var(--text-muted);color:#fff;">★</div><h2>Posição Completa no Request Lifecycle</h2></div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:16px;">
+    <div class="exec-row"><span class="exec-badge eb-mw">MIDDLEWARE</span><span class="exec-desc"><strong>1º.</strong> Acesso bruto req/res. Não conhece handler. CORS, logging básico, sessões.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-guard">GUARDS</span><span class="exec-desc"><strong>2º.</strong> Autorização. Retorna true/false. Conhece o handler via ExecutionContext.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int">INTERCEPTORS (pré)</span><span class="exec-desc"><strong>3º.</strong> Código antes de <code>next.handle()</code>. Iniciar cronômetro, verificar cache, logar entrada.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-pipe">PIPES</span><span class="exec-desc"><strong>4º.</strong> Valida e transforma parâmetros. BadRequest se inválido.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-handler">ROUTE HANDLER</span><span class="exec-desc"><strong>5º.</strong> Método do controller executa. Retorna resultado que flui no Observable.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int2">INTERCEPTORS (pós)</span><span class="exec-desc"><strong>6º.</strong> Operadores RxJS no .pipe(). map(), tap(), catchError(), timeout(), finalize().</span></div>
+  </div>
+
+  <div class="box violet" style="margin-top:24px;">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Interceptors</div>
+    <p>
+      <strong>Interceptor</strong> → <code>@Injectable() + NestInterceptor</code>, único elemento que age pré E pós handler<br>
+      <strong>intercept(ctx, next)</strong> → método obrigatório; retorna <code>Observable</code><br>
+      <strong>next.handle()</strong> → aciona o handler; retorna Observable com o resultado<br>
+      <strong>Sem next.handle()</strong> → handler não executa; use <code>of(value)</code> para retornar alternativa<br>
+      <strong>Código PRÉ</strong> → tudo antes de <code>next.handle()</code> (síncrono ou async)<br>
+      <strong>Código PÓS</strong> → operadores no <code>.pipe()</code> do Observable retornado por <code>handle()</code><br>
+      <strong>tap(fn)</strong> → side effect sem modificar | <strong>map(fn)</strong> → transforma resposta<br>
+      <strong>catchError(fn)</strong> → captura erros | <strong>timeout(ms)</strong> → abort por tempo<br>
+      <strong>finalize(fn)</strong> → sempre executa | <strong>of(v)</strong> → stream com valor imediato<br>
+      <strong>@UseInterceptors()</strong> → método, controller | <strong>APP_INTERCEPTOR</strong> → global com DI<br>
+      <strong>async intercept()</strong> → permitido quando precisa await antes de retornar o stream<br>
+      <strong>@Res() + map()</strong> → incompatíveis; use <code>{ passthrough: true }</code>
+    </p>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Domina Interceptors</h2>
+  <p>7 perguntas para fixar os conceitos. Boa sorte!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. O que torna os Interceptors únicos em relação a Middleware, Guards e Pipes?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> São os mais rápidos por não usarem RxJS</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> São o único mecanismo que age tanto antes quanto depois do route handler — eles envolvem o handler</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> São os únicos que têm acesso ao ExecutionContext</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> São os únicos que podem injetar dependências via construtor</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. O que acontece se o <code>intercept()</code> de um interceptor <strong>não chamar</strong> <code>next.handle()</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> O Nest detecta o problema e chama handle() automaticamente</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> A requisição retorna 500 Internal Server Error</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> O route handler nunca executa; o Observable retornado pelo interceptor define a resposta ao cliente</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> A requisição fica travada indefinidamente como quando middleware não chama next()</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. Qual operador RxJS você usa para executar um efeito colateral (como logging) <strong>sem modificar</strong> o valor da resposta?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> map()</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> tap()</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> catchError()</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> switchMap()</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. Você quer que todo endpoint da aplicação retorne respostas no formato <code>{ "data": &lt;resultado&gt; }</code>. Qual é a abordagem mais elegante com interceptors?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> Modificar cada handler manualmente para retornar { data: resultado }</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Criar um TransformInterceptor com map(data => ({ data })) e registrá-lo globalmente via APP_INTERCEPTOR</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Criar um Exception Filter que formata todas as respostas</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> Usar um Middleware que modifica o res.json()</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Um <code>tap(fn)</code> no <code>.pipe()</code> de um interceptor: quando <em>não</em> é executado?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Quando a resposta é um array vazio</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> Quando o route handler lança uma exceção — o stream termina em erro antes de chegar ao tap</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> Quando o interceptor é aplicado no nível de controller</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Quando o método é async</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Você precisa implementar um cache interceptor que precise de <code>async/await</code> para verificar o Redis <em>antes</em> de chamar <code>handle()</code>. Como declarar o <code>intercept()</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> Não é possível — intercept() deve ser sempre síncrono</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Declarar como <code>async intercept()</code> retornando <code>Promise&lt;Observable&lt;any&gt;&gt;</code> — o Nest aguarda e depois assina o Observable</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> Usar de() do RxJS para converter a Promise em Observable antes de retornar</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> Criar um segundo interceptor assíncrono separado do síncrono</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div class="quiz-q" id="q7">
+    <p>7. Um handler demora 6 segundos. O <code>TimeoutInterceptor</code> usa <code>timeout(5000)</code>. O cliente recebe 408 Request Timeout após 5 segundos. A query que o handler iniciou no banco de dados ainda está rodando. Por quê?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(7,'a')"><span class="opt-letter">A</span> Bug do NestJS — o timeout deveria cancelar tudo automaticamente</button>
+      <button class="quiz-opt" onclick="answer(7,'b')"><span class="opt-letter">B</span> O timeout() cancela a subscrição ao Observable (desconecta o cliente) mas o trabalho assíncrono já iniciado no handler continua porque Node.js não cancela operações assíncronas automaticamente</button>
+      <button class="quiz-opt" onclick="answer(7,'c')"><span class="opt-letter">C</span> A query continua porque timeout() só funciona com Promises, não com queries de banco</button>
+      <button class="quiz-opt" onclick="answer(7,'d')"><span class="opt-letter">D</span> O interceptor e o handler rodam em threads separadas e são independentes</button>
+    </div>
+    <div class="quiz-feedback" id="fb7"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+<script>
+const answers={1:'b',2:'c',3:'b',4:'b',5:'b',6:'b',7:'b'};
+const feedbacks={
+  1:{ok:'✅ Exato! Middleware, Guards e Pipes agem apenas antes do handler. O Interceptor é o único que "envolve" o handler — tem código pré (antes de next.handle()) e código pós (no .pipe() do Observable retornado). É isso que o torna tão poderoso para logging, cache e transformação.',err:'❌ O diferencial dos Interceptors é ser o único mecanismo que age ANTES e DEPOIS do handler. Middleware, Guards e Pipes só atuam antes. Interceptors "envolvem" o handler usando o Observable que next.handle() retorna para o código pós-handler.'},
+  2:{ok:'✅ Correto! Sem next.handle(), o handler nunca executa. O Nest assina o Observable que intercept() retorna. Se você retornar of(valor) sem chamar handle(), o cliente recebe "valor" sem o handler ter rodado. É o mecanismo do cache hit.',err:'❌ Sem next.handle(), o route handler nunca executa. O Nest assina o Observable que intercept() retorna — se você retornar of([]) sem chamar handle(), o cliente recebe [] imediatamente. Não há timeout nem travamento, pois o Observable ainda é retornado.'},
+  3:{ok:'✅ tap()! Ele executa uma função como side effect (logging, métricas, gravação em banco) mas deixa o valor do stream passar intacto. É diferente de map() que transforma o valor.',err:'❌ O operador certo é tap(). Ele executa a função fn como side effect (logging, auditoria) sem alterar o valor que flui no stream. map() transformaria o valor; catchError() trata erros; switchMap() substituiria o stream.'},
+  4:{ok:'✅ Perfeito! Um TransformInterceptor com map(data => ({ data })) aplicado globalmente via APP_INTERCEPTOR é a abordagem DRY e declarativa. Zero mudança nos handlers existentes — todos automaticamente retornam no novo formato.',err:'❌ A abordagem elegante é um TransformInterceptor global. Criar um interceptor com next.handle().pipe(map(data => ({ data }))) e registrá-lo com APP_INTERCEPTOR no módulo aplica a transformação em toda requisição sem modificar nenhum handler individualmente.'},
+  5:{ok:'✅ Exato! tap() observa apenas valores emitidos com sucesso. Se o handler lança uma exceção, o stream termina em estado de erro — o tap() nunca é acionado. Para executar em qualquer caso (sucesso, erro, cancelamento), use finalize().',err:'❌ tap() não executa quando o handler lança uma exceção. Erros fazem o stream terminar no canal de erro, que tap() não observa. Para garantir execução em qualquer caso, use finalize() — ou passe um objeto { next, error } como argumento para tap().'},
+  6:{ok:'✅ Correto! Você pode declarar async intercept() retornando Promise<Observable<any>>. O Nest aguarda a Promise resolver e então assina o Observable. Perfeito para verificar cache no Redis (async) antes de decidir se chama handle() ou retorna of(cached).',err:'❌ intercept() pode ser async sem problema. Declare async intercept(): Promise<Observable<any>>, use await para verificar o Redis, e retorne of(cached) ou next.handle() conforme necessário. O Nest aguarda a Promise e depois assina o Observable resultante.'},
+  7:{ok:'✅ Exato! timeout() cancela a subscrição — desconecta o Observable do handler — mas o trabalho já iniciado (a query no banco, a chamada de API) continua rodando no event loop do Node.js. Node.js não tem "cancellation" nativo para Promises. Você precisa adicionar lógica explícita de abort (AbortController, encerramento de conexão) antes de lançar RequestTimeoutException.',err:'❌ A razão é que timeout() age no Observable — cancela a subscrição, desconectando o cliente. Mas o handler já iniciou uma operação assíncrona (query SQL, fetch de API) que vive no event loop do Node.js independentemente. Node.js não cancela Promises automaticamente. Para cleanup real, você precisa de AbortController ou lógica explícita de cancelamento.'}
+};
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===7)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 7`;
+  const msgs=['Revise handle(), tap() vs map() e quando o handler não executa.','Ainda tem caminho! Foque no CallHandler, of() e async intercept().','Na metade! Revise finalize(), timeout() e stream overriding.','Bom progresso! Mais um estudo sobre tap() em erros e APP_INTERCEPTOR.','Indo bem! Um conceito técnico escapou — releia a seção correspondente.','Muito bom! Um detalhe sobre RxJS ou cancelamento de timeout.','Quase perfeito — um conceito fino apenas.','🎉 100%! Você dominou Interceptors no NestJS. Custom Decorators é o próximo!'];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1082 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Guards — Microservices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS — dark-first (âmbar-lima / amarelo)
+═══════════════════════════════════════ */
+:root {
+  --bg:      #0f0e03;
+  --bg2:     #1a1904;
+  --bg3:     #28260a;
+  --border:  #4a4510;
+  --muted:   #847c1a;
+  --fg:      #fefce8;
+  --fg2:     #fef08a;
+  --accent:  #fde047;
+  --accent2: #facc15;
+  --info-bg:    #0a1522;
+  --info-bd:    #3b82f6;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1300;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #fefce8;
+    --bg2:     #ffffff;
+    --bg3:     #fef9c3;
+    --border:  #fde68a;
+    --muted:   #a16207;
+    --fg:      #1a1300;
+    --fg2:     #3f3100;
+    --accent:  #a16207;
+    --accent2: #92400e;
+    --info-bg:    #eff6ff; --info-bd: #2563eb;
+    --tip-bg:     #dcfce7; --tip-bd: #16a34a;
+    --warn-bg:    #fef3c7; --warn-bd: #d97706;
+    --danger-bg:  #fee2e2; --danger-bd: #dc2626;
+    --success-bg: #dcfce7; --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #fefce8;
+  --bg2:     #ffffff;
+  --bg3:     #fef9c3;
+  --border:  #fde68a;
+  --muted:   #a16207;
+  --fg:      #1a1300;
+  --fg2:     #3f3100;
+  --accent:  #a16207;
+  --accent2: #92400e;
+  --info-bg:    #eff6ff; --info-bd: #2563eb;
+  --tip-bg:     #dcfce7; --tip-bd: #16a34a;
+  --warn-bg:    #fef3c7; --warn-bd: #d97706;
+  --danger-bg:  #fee2e2; --danger-bd: #dc2626;
+  --success-bg: #dcfce7; --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent)}
+
+/* THEME TOGGLE */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* NAV */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* HERO */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:620px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* MAIN */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* CARDS */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* PIPELINE */
+.pipeline{display:flex;flex-direction:column;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-step{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border);transition:background .15s;background:var(--bg2)}
+.pl-step:last-child{border-bottom:none}
+.pl-step:hover{background:color-mix(in srgb,var(--accent) 4%,var(--bg2))}
+.pl-step.pl-focus{background:color-mix(in srgb,var(--accent) 8%,var(--bg2));border-left:3px solid var(--accent)}
+.pl-num{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+.pl-step.pl-focus .pl-num{border-color:var(--accent);color:var(--accent)}
+.pl-info{flex:1}
+.pl-title{font-size:14px;font-weight:600;color:var(--fg)}
+.pl-step.pl-focus .pl-title{color:var(--accent)}
+.pl-desc{font-size:13px;color:var(--fg2);margin-top:2px;line-height:1.5}
+.pl-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.pl-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.pl-badge.focus{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl-badge.other{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+
+/* VS BLOCK */
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vs-col{padding:20px}
+.vs-col:first-child{background:color-mix(in srgb,#ef4444 8%,var(--bg2));border-right:1px solid var(--border)}
+.vs-col:last-child{background:color-mix(in srgb,#22c55e 8%,var(--bg2))}
+.vs-mid{background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding:0 8px;writing-mode:vertical-rl}
+.vs-col h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.vs-col:first-child h4{color:#ef4444}
+.vs-col:last-child h4{color:#22c55e}
+.vs-col p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:8px}
+.vs-col code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* CALLOUTS */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* CODE */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#4a4a2a;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.tp{color:#fbbf24}
+
+/* TABS */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px;line-height:1.6}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+.tab-content ul{margin:8px 0 12px 20px;font-size:13.5px;color:var(--fg2);line-height:1.7}
+.tab-content ul code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* SCOPE CARDS */
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700;color:var(--fg)}
+.scope-body{padding:14px 18px}
+.scope-body p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:10px}
+.scope-body code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* UTILS */
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+
+/* QUIZ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-diferenca">HTTP vs RPC</span>
+    <span class="nav-link" data-target="s-context">ExecutionContext</span>
+    <span class="nav-link" data-target="s-criando">Criando Guards</span>
+    <span class="nav-link" data-target="s-escopo">Escopos</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🛡️ Microservices · Guards</div>
+  <h1>NestJS <span>Guards</span> em Microservices</h1>
+  <p>Controle de acesso e autorização para handlers de microservices — com <code>RpcException</code>, <code>switchToRpc()</code>, <code>getData()</code> e <code>getContext()</code> para inspecionar o contexto RPC.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">CanActivate</span>
+    <span class="hero-tag">@UseGuards()</span>
+    <span class="hero-tag">RpcException</span>
+    <span class="hero-tag">switchToRpc()</span>
+    <span class="hero-tag">getData()</span>
+    <span class="hero-tag">getContext()</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🛡️</span> O que são Guards em Microservices?</h2>
+  <p class="section-lead">
+    Guards em microservices funcionam exatamente como em aplicações HTTP — implementam a interface <code>CanActivate</code>, recebem o <code>ExecutionContext</code> e retornam um booleano (ou <code>Promise/Observable</code> de booleano) para decidir se o handler pode executar. A única diferença: lançar <code>RpcException</code> ao invés de <code>HttpException</code>.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <div class="card-title">Mesmo padrão do HTTP</div>
+      <div class="card-desc">Implementam <code>CanActivate</code>, usam <code>@UseGuards()</code> e retornam <code>boolean | Promise&lt;boolean&gt; | Observable&lt;boolean&gt;</code>. Tudo idêntico.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">💥</div>
+      <div class="card-title">RpcException, não Http</div>
+      <div class="card-desc">Ao negar acesso, lance <code>RpcException</code> (de <code>@nestjs/microservices</code>) em vez de <code>UnauthorizedException</code> ou <code>ForbiddenException</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🚫</div>
+      <div class="card-title">false → "Forbidden resource"</div>
+      <div class="card-desc">Se o guard retornar <code>false</code>, o Nest lança automaticamente uma <code>RpcException</code> com a mensagem <strong>"Forbidden resource"</strong>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📋</div>
+      <div class="card-title">Posição na Pipeline</div>
+      <div class="card-desc">Guards executam após Pre-Request Hooks e antes de Interceptors e Pipes — são o ponto de decisão de autorização de toda a pipeline.</div>
+    </div>
+  </div>
+
+  <!-- Pipeline com Guards em destaque -->
+  <h3>Posição na pipeline de execução</h3>
+  <div class="pipeline">
+    <div class="pl-step">
+      <div class="pl-num">1</div>
+      <div class="pl-info">
+        <div class="pl-title">Pre-Request Hooks</div>
+        <div class="pl-desc">Configuram contexto por-requisição (correlation ID, AsyncLocalStorage…)</div>
+      </div>
+      <div class="pl-badge other">Antes</div>
+    </div>
+    <div class="pl-step pl-focus">
+      <div class="pl-num">2</div>
+      <div class="pl-info">
+        <div class="pl-title">Guards</div>
+        <div class="pl-desc">Decisão de autorização. Retorna <code>true</code> para continuar, <code>false</code> ou lança <code>RpcException</code> para negar.</div>
+      </div>
+      <div class="pl-badge focus">Foco</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">3</div>
+      <div class="pl-info">
+        <div class="pl-title">Interceptors</div>
+        <div class="pl-desc">Lógica que envolve a execução — logging, cache, transformações.</div>
+      </div>
+      <div class="pl-badge other">Depois</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">4</div>
+      <div class="pl-info">
+        <div class="pl-title">Pipes</div>
+        <div class="pl-desc">Validação e transformação do payload.</div>
+      </div>
+      <div class="pl-badge other">Depois</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">5</div>
+      <div class="pl-info">
+        <div class="pl-title">Handler</div>
+        <div class="pl-desc">O método decorado com <code>@MessagePattern()</code> ou <code>@EventPattern()</code>.</div>
+      </div>
+      <div class="pl-badge other">Destino</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 2 — HTTP VS RPC
+══════════════════════════════════════ -->
+<section id="s-diferenca">
+  <h2><span class="s-icon">⚡</span> HTTP vs Microservices — a diferença-chave</h2>
+  <p class="section-lead">
+    A única mudança obrigatória ao migrar um guard HTTP para microservices é a exceção lançada. Usar <code>HttpException</code> faz com que o Exception Filter de microservices não a reconheça — o producer recebe apenas um erro genérico.
+  </p>
+
+  <div class="vs-row">
+    <div class="vs-col">
+      <h4>❌ Guard HTTP (errado em Microservices)</h4>
+      <p>Guards HTTP lançam <code>UnauthorizedException</code> ou <code>ForbiddenException</code>, que estendem <code>HttpException</code>.</p>
+      <p>O Exception Filter HTTP captura e formata como resposta <code>401</code> ou <code>403</code> com body JSON.</p>
+      <p><strong>Em microservices:</strong> o filtro RPC não reconhece <code>HttpException</code> → producer recebe "Internal server error".</p>
+    </div>
+    <div class="vs-mid">VS</div>
+    <div class="vs-col">
+      <h4>✅ Guard Microservice (correto)</h4>
+      <p>Lance <code>RpcException</code> (de <code>@nestjs/microservices</code>) com a mensagem e detalhes do erro de autorização.</p>
+      <p>O Exception Filter RPC captura e propaga via Observable de volta ao producer.</p>
+      <p><strong>O producer recebe</strong> o erro formatado no <code>catchError()</code> com todos os detalhes.</p>
+    </div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — a diferença em código</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// ❌ NÃO faça em microservice — lança HttpException</span>
+<span class="kw">throw new</span> <span class="cn">UnauthorizedException</span>(<span class="st">'Token inválido'</span>);
+
+<span class="cm">// ✅ FAÇA em microservice — lança RpcException</span>
+<span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Token inválido'</span>);
+
+<span class="cm">// ✅ Com objeto estruturado — mais informações para o producer</span>
+<span class="kw">throw new</span> <span class="cn">RpcException</span>({
+  status: <span class="st">'UNAUTHORIZED'</span>,
+  message: <span class="st">'Token inválido ou expirado'</span>,
+});
+
+<span class="cm">// ✅ Se retornar false — Nest lança automaticamente:</span>
+<span class="cm">// new RpcException('Forbidden resource')</span>
+<span class="kw">return false</span>;</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div>
+      <strong>Retornar <code>false</code> vs lançar exceção:</strong> Retornar <code>false</code> é conveniente, mas o producer recebe apenas "Forbidden resource" — sem detalhes. Para mensagens mais ricas (qual token falhou, qual permissão faltou), lance <code>RpcException</code> explicitamente.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 3 — EXECUTION CONTEXT
+══════════════════════════════════════ -->
+<section id="s-context">
+  <h2><span class="s-icon">🔍</span> ExecutionContext e switchToRpc()</h2>
+  <p class="section-lead">
+    O <code>ExecutionContext</code> passado ao <code>canActivate()</code> em microservices tem os mesmos métodos base, mas o contexto RPC é acessado via <code>switchToRpc()</code> — que retorna um <code>RpcArgumentsHost</code> com métodos específicos para dados e contexto de transporte.
+  </p>
+
+  <!-- Hierarquia de contexto -->
+  <h3>Hierarquia: ArgumentsHost → ExecutionContext</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🌐</div>
+      <div class="card-title">switchToHttp()</div>
+      <div class="card-desc">Para contexto HTTP. Retorna <code>HttpArgumentsHost</code> com <code>getRequest()</code> e <code>getResponse()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔌</div>
+      <div class="card-title">switchToRpc()</div>
+      <div class="card-desc">Para contexto de microservice. Retorna <code>RpcArgumentsHost</code> com <code>getData()</code> e <code>getContext()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔗</div>
+      <div class="card-title">switchToWs()</div>
+      <div class="card-desc">Para contexto WebSocket. Retorna <code>WsArgumentsHost</code> com <code>getClient()</code> e <code>getData()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏷️</div>
+      <div class="card-title">getType()</div>
+      <div class="card-desc">Retorna <code>'http'</code>, <code>'rpc'</code> ou <code>'ws'</code> — útil para guards que precisam agir diferente por contexto.</div>
+    </div>
+  </div>
+
+  <!-- Métodos do RpcArgumentsHost -->
+  <h3>Métodos do <code>RpcArgumentsHost</code></h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th>Retorna</th>
+          <th>O que contém</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>getData&lt;T&gt;()</code></td>
+          <td><code>T</code></td>
+          <td>O payload da mensagem — o dado enviado pelo producer. Equivale ao <code>@Payload()</code> do handler.</td>
+        </tr>
+        <tr>
+          <td><code>getContext&lt;T&gt;()</code></td>
+          <td><code>T</code></td>
+          <td>O objeto de contexto do transporte. Contém metadata como headers Kafka, propriedades AMQP, contexto NATS, etc. Equivale ao <code>@Ctx()</code> do handler.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tabs com exemplos de código -->
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="ctx-basico">Uso básico</button>
+      <button class="tab-btn" data-tab="ctx-multicontext">Guard multi-contexto</button>
+      <button class="tab-btn" data-tab="ctx-kafka">Contexto Kafka</button>
+    </div>
+
+    <div id="ctx-basico" class="tab-content active">
+      <p>Acessando o payload e o contexto do transporte em um guard de microservice:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span>, <span class="cn">Injectable</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AuthGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="nm">boolean</span> {
+    <span class="cm">// Muda para o contexto RPC</span>
+    <span class="kw">const</span> rpcCtx = context.<span class="fn">switchToRpc</span>();
+
+    <span class="cm">// getData() — o payload enviado pelo producer</span>
+    <span class="kw">const</span> data = rpcCtx.<span class="fn">getData</span>&lt;{ token: <span class="nm">string</span>; userId: <span class="nm">number</span> }&gt;();
+
+    <span class="cm">// getContext() — metadata do transporte (varia por transport)</span>
+    <span class="kw">const</span> transportCtx = rpcCtx.<span class="fn">getContext</span>();
+
+    <span class="kw">if</span> (!data?.token) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>({
+        status: <span class="st">'UNAUTHORIZED'</span>,
+        message: <span class="st">'Token não fornecido no payload'</span>,
+      });
+    }
+
+    <span class="kw">const</span> isValid = <span class="kw">this</span>.<span class="fn">validateToken</span>(data.token);
+    <span class="kw">if</span> (!isValid) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Token inválido ou expirado'</span>);
+    }
+
+    <span class="kw">return true</span>;
+  }
+
+  <span class="kw">private</span> <span class="fn">validateToken</span>(token: <span class="nm">string</span>): <span class="nm">boolean</span> {
+    <span class="cm">// lógica de validação do token</span>
+    <span class="kw">return</span> token.startsWith(<span class="st">'Bearer '</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="ctx-multicontext" class="tab-content">
+      <p>Um guard que funciona tanto em HTTP quanto em microservices, usando <code>getType()</code> para adaptar o comportamento:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — guard multi-contexto</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">UniversalAuthGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="nm">boolean</span> {
+    <span class="kw">const</span> type = context.<span class="fn">getType</span>(); <span class="cm">// 'http' | 'rpc' | 'ws'</span>
+
+    <span class="kw">if</span> (type === <span class="st">'http'</span>) {
+      <span class="cm">// Contexto HTTP — lê o token do header Authorization</span>
+      <span class="kw">const</span> request = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+      <span class="kw">const</span> token = request.headers[<span class="st">'authorization'</span>];
+      <span class="kw">return this</span>.<span class="fn">validate</span>(token);
+    }
+
+    <span class="kw">if</span> (type === <span class="st">'rpc'</span>) {
+      <span class="cm">// Contexto RPC — lê o token do payload da mensagem</span>
+      <span class="kw">const</span> data = context.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>&lt;{ token: <span class="nm">string</span> }&gt;();
+      <span class="kw">if</span> (!<span class="kw">this</span>.<span class="fn">validate</span>(data?.token)) {
+        <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Acesso negado'</span>); <span class="cm">// RpcException em RPC</span>
+      }
+      <span class="kw">return true</span>;
+    }
+
+    <span class="kw">return false</span>;
+  }
+
+  <span class="kw">private</span> <span class="fn">validate</span>(token: <span class="nm">string</span> | <span class="kw">undefined</span>): <span class="nm">boolean</span> {
+    <span class="kw">return</span> Boolean(token) && token!.<span class="fn">startsWith</span>(<span class="st">'Bearer '</span>);
+  }
+}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Usar <code>getType()</code> para diferenciar o contexto é o padrão recomendado para guards reutilizáveis em apps híbridas. Em HTTP, lança <code>HttpException</code>; em RPC, lança <code>RpcException</code> — cada filtro reconhece sua própria exceção.
+        </div>
+      </div>
+    </div>
+
+    <div id="ctx-kafka" class="tab-content">
+      <p>Usando <code>getContext()</code> para acessar headers Kafka (metadata do transporte):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — guard com metadados Kafka</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">KafkaContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">KafkaAuthGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="nm">boolean</span> {
+    <span class="kw">const</span> rpc = context.<span class="fn">switchToRpc</span>();
+
+    <span class="cm">// getData() — o valor do payload da mensagem Kafka</span>
+    <span class="kw">const</span> data = rpc.<span class="fn">getData</span>();
+
+    <span class="cm">// getContext() — o KafkaContext com acesso ao record original</span>
+    <span class="kw">const</span> kafkaCtx = rpc.<span class="fn">getContext</span>&lt;<span class="tp">KafkaContext</span>&gt;();
+    <span class="kw">const</span> message = kafkaCtx.<span class="fn">getMessage</span>();
+    <span class="kw">const</span> headers = message.headers;
+
+    <span class="cm">// Lendo um header customizado enviado pelo producer</span>
+    <span class="kw">const</span> apiKey = headers[<span class="st">'x-api-key'</span>]?.toString();
+
+    <span class="kw">if</span> (!apiKey || apiKey !== process.env.INTERNAL_API_KEY) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>({
+        status: <span class="st">'FORBIDDEN'</span>,
+        message: <span class="st">'API key inválida ou ausente'</span>,
+      });
+    }
+
+    <span class="kw">return true</span>;
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>Tipos de contexto por transporte:</strong> <code>KafkaContext</code>, <code>RmqContext</code>, <code>NatsContext</code>, <code>RedisContext</code>... cada um expõe métodos específicos do broker. O tipo genérico <code>getContext&lt;T&gt;()</code> aceita o tipo correto para type safety.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 4 — CRIANDO GUARDS
+══════════════════════════════════════ -->
+<section id="s-criando">
+  <h2><span class="s-icon">🔨</span> Criando Guards para Microservices</h2>
+  <p class="section-lead">
+    Um guard de microservice implementa <code>CanActivate</code> e usa <code>switchToRpc()</code> para acessar o contexto. Veja exemplos completos em TypeScript e JavaScript.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="cri-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="cri-js">JavaScript</button>
+      <button class="tab-btn" data-tab="cri-roles">Com @Roles (Reflector)</button>
+      <button class="tab-btn" data-tab="cri-async">Assíncrono (JWT)</button>
+    </div>
+
+    <div id="cri-ts" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — auth.guard.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span>, <span class="cn">Injectable</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span> } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AuthGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="fn">canActivate</span>(
+    context: <span class="cn">ExecutionContext</span>,
+  ): <span class="nm">boolean</span> | <span class="cn">Promise</span>&lt;<span class="nm">boolean</span>&gt; | <span class="cn">Observable</span>&lt;<span class="nm">boolean</span>&gt; {
+    <span class="kw">const</span> data = context.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>&lt;{ token: <span class="nm">string</span> }&gt;();
+
+    <span class="kw">if</span> (!data?.token) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Token não fornecido'</span>);
+    }
+
+    <span class="kw">return this</span>.<span class="fn">isValidToken</span>(data.token);
+  }
+
+  <span class="kw">private</span> <span class="fn">isValidToken</span>(token: <span class="nm">string</span>): <span class="nm">boolean</span> {
+    <span class="kw">return</span> token.<span class="fn">startsWith</span>(<span class="st">'Bearer '</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="cri-js" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript — auth.guard.js</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { <span class="cn">Injectable</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/common'</span>);
+<span class="kw">const</span> { <span class="cn">RpcException</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/microservices'</span>);
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AuthGuard</span> {
+  <span class="fn">canActivate</span>(context) {
+    <span class="kw">const</span> data = context.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>();
+
+    <span class="kw">if</span> (!data?.token) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Token não fornecido'</span>);
+    }
+
+    <span class="kw">return this</span>.<span class="fn">isValidToken</span>(data.token);
+  }
+
+  <span class="fn">isValidToken</span>(token) {
+    <span class="kw">return</span> token.<span class="fn">startsWith</span>(<span class="st">'Bearer '</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="cri-roles" class="tab-content">
+      <p>Usando <code>Reflector</code> para ler metadados de um decorador <code>@Roles()</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — roles.guard.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span>, <span class="cn">Injectable</span>, <span class="cn">SetMetadata</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">Reflector</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// Decorador customizado para marcar roles necessárias</span>
+<span class="kw">export const</span> <span class="cn">Roles</span> = (...roles: <span class="nm">string</span>[]) => <span class="cn">SetMetadata</span>(<span class="st">'roles'</span>, roles);
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">RolesGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> reflector: <span class="cn">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="nm">boolean</span> {
+    <span class="cm">// Lê @Roles() do handler ou do controller</span>
+    <span class="kw">const</span> requiredRoles = <span class="kw">this</span>.reflector.<span class="fn">getAllAndOverride</span>&lt;<span class="nm">string</span>[]&gt;(<span class="st">'roles'</span>, [
+      context.<span class="fn">getHandler</span>(),
+      context.<span class="fn">getClass</span>(),
+    ]);
+
+    <span class="cm">// Sem @Roles() — acesso liberado</span>
+    <span class="kw">if</span> (!requiredRoles || requiredRoles.length === <span class="nm">0</span>) <span class="kw">return true</span>;
+
+    <span class="cm">// Lê o usuário do payload (assumindo token já validado por outro guard)</span>
+    <span class="kw">const</span> data = context.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>&lt;{ user: { roles: <span class="nm">string</span>[] } }&gt;();
+    <span class="kw">const</span> userRoles = data?.user?.roles ?? [];
+
+    <span class="kw">const</span> hasRole = requiredRoles.<span class="fn">some</span>((r) => userRoles.<span class="fn">includes</span>(r));
+    <span class="kw">if</span> (!hasRole) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>({
+        status: <span class="st">'FORBIDDEN'</span>,
+        message: <span class="st">`Requer role: ${requiredRoles.join(', ')}`</span>,
+      });
+    }
+
+    <span class="kw">return true</span>;
+  }
+}
+
+<span class="cm">// Uso no handler:</span>
+<span class="cm">// @Roles('admin', 'operator')</span>
+<span class="cm">// @MessagePattern({ cmd: 'deleteUser' })</span>
+<span class="cm">// deleteUser(@Payload() data: DeleteUserDto) { ... }</span></code></pre>
+      </div>
+    </div>
+
+    <div id="cri-async" class="tab-content">
+      <p>Guard assíncrono que valida um JWT via serviço externo:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — jwt.guard.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span>, <span class="cn">Injectable</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">JwtService</span> } <span class="kw">from</span> <span class="st">'@nestjs/jwt'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">JwtGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> jwtService: <span class="cn">JwtService</span>) {}
+
+  <span class="cm">// Pode retornar Promise — o Nest aguarda</span>
+  <span class="kw">async</span> <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="cn">Promise</span>&lt;<span class="nm">boolean</span>&gt; {
+    <span class="kw">const</span> data = context.<span class="fn">switchToRpc</span>().<span class="fn">getData</span>&lt;{ token: <span class="nm">string</span> }&gt;();
+
+    <span class="kw">if</span> (!data?.token) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Token JWT ausente no payload'</span>);
+    }
+
+    <span class="kw">try</span> {
+      <span class="kw">const</span> payload = <span class="kw">await</span> <span class="kw">this</span>.jwtService.<span class="fn">verifyAsync</span>(data.token);
+      <span class="kw">return</span> Boolean(payload);
+    } <span class="kw">catch</span> (e) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>({
+        status: <span class="st">'UNAUTHORIZED'</span>,
+        message: <span class="st">'JWT inválido: '</span> + e.message,
+      });
+    }
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 5 — ESCOPOS
+══════════════════════════════════════ -->
+<section id="s-escopo">
+  <h2><span class="s-icon">📌</span> Escopos de Aplicação</h2>
+  <p class="section-lead">
+    Assim como no HTTP, <code>@UseGuards()</code> pode ser aplicado por handler, controller ou globalmente. Em apps híbridas, guards globais do app HTTP não valem para o microservice sem <code>inheritAppConfig: true</code>.
+  </p>
+
+  <div class="scope-grid">
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">1</div>
+        <div class="scope-title">Escopo de Handler</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o guard somente ao método decorado. Mais granular — útil quando handlers diferentes têm diferentes requisitos de autorização.</p>
+        <div class="scope-decorator">@UseGuards(AuthGuard)</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">2</div>
+        <div class="scope-title">Escopo de Controller</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o guard a todos os handlers do controller. Ideal quando um grupo de handlers compartilha as mesmas regras de autorização.</p>
+        <div class="scope-decorator">@UseGuards(AuthGuard)<br>export class MathController</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">3</div>
+        <div class="scope-title">Global</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica a todos os handlers. Registrado via <code>app.useGlobalGuards()</code> ou token <code>APP_GUARD</code> no módulo (com suporte a DI).</p>
+        <div class="scope-decorator">app.useGlobalGuards(new AuthGuard())</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="esc-handler">Handler</button>
+      <button class="tab-btn" data-tab="esc-controller">Controller</button>
+      <button class="tab-btn" data-tab="esc-global">Global (main.ts)</button>
+      <button class="tab-btn" data-tab="esc-di">Global com DI</button>
+      <button class="tab-btn" data-tab="esc-hybrid">App Híbrida</button>
+    </div>
+
+    <div id="esc-handler" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@UseGuards</span>(<span class="cn">AuthGuard</span>)   <span class="cm">// ← escopo de handler</span>
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(<span class="dc">@Payload</span>() data: <span class="nm">number</span>[]): <span class="nm">number</span> {
+    <span class="kw">return</span> data.reduce((a, b) => a + b, <span class="nm">0</span>);
+  }
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'ping'</span> })
+  <span class="fn">ping</span>() {
+    <span class="kw">return</span> <span class="st">'pong'</span>; <span class="cm">// sem guarda — acesso livre</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-controller" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@UseGuards</span>(<span class="cn">AuthGuard</span>)   <span class="cm">// ← escopo de controller</span>
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(<span class="dc">@Payload</span>() data: <span class="nm">number</span>[]): <span class="nm">number</span> {
+    <span class="kw">return</span> data.reduce((a, b) => a + b, <span class="nm">0</span>); <span class="cm">// protegido</span>
+  }
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'multiply'</span> })
+  <span class="fn">multiply</span>(<span class="dc">@Payload</span>() data: <span class="nm">number</span>[]): <span class="nm">number</span> {
+    <span class="kw">return</span> data.reduce((a, b) => a * b, <span class="nm">1</span>); <span class="cm">// também protegido</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-global" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="tp">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>, { transport: <span class="cn">Transport</span>.TCP }
+  );
+
+  <span class="cm">// Guard global — sem injeção de dependências</span>
+  app.<span class="fn">useGlobalGuards</span>(<span class="kw">new</span> <span class="cn">AuthGuard</span>());
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+
+    <div id="esc-di" class="tab-content">
+      <p>Use o token <code>APP_GUARD</code> para registrar globalmente com injeção de dependências:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Module</span>, <span class="cn">APP_GUARD</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">JwtGuard</span> } <span class="kw">from</span> <span class="st">'./jwt.guard'</span>;
+
+<span class="dc">@Module</span>({
+  providers: [
+    {
+      provide: <span class="cn">APP_GUARD</span>,
+      useClass: <span class="cn">JwtGuard</span>, <span class="cm">// JwtService é injetado automaticamente</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          <code>useClass</code> permite que o Nest instancie o guard com o injetor — ideal para guards que dependem de <code>JwtService</code>, <code>Reflector</code>, repositórios ou outros providers. <code>useValue</code> seria para instâncias prontas sem DI.
+        </div>
+      </div>
+    </div>
+
+    <div id="esc-hybrid" class="tab-content">
+      <p>Em apps híbridas, guards globais do app HTTP <strong>não</strong> valem para o microservice por padrão:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app híbrida</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+<span class="cm">// Guard global do app HTTP</span>
+app.<span class="fn">useGlobalGuards</span>(<span class="kw">new</span> <span class="cn">AuthGuard</span>());
+
+<span class="cm">// ❌ NÃO vale para o microservice abaixo por padrão</span>
+<span class="kw">const</span> microservice = app.<span class="fn">connectMicroservice</span>({
+  transport: <span class="cn">Transport</span>.TCP,
+});
+
+<span class="cm">// ✅ Com inheritAppConfig: true — herda os guards globais do HTTP</span>
+<span class="kw">const</span> microservice2 = app.<span class="fn">connectMicroservice</span>(
+  { transport: <span class="cn">Transport</span>.TCP },
+  { inheritAppConfig: <span class="kw">true</span> }  <span class="cm">// herda guards, pipes e filtros globais</span>
+);
+
+<span class="kw">await</span> app.<span class="fn">startAllMicroservices</span>();
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          <strong>Atenção ao <code>inheritAppConfig</code>:</strong> Guards HTTP geralmente lançam <code>HttpException</code>. Se herdados pelo microservice sem adaptação, o producer receberá "Internal server error". Certifique-se que guards herdados usam <code>getType()</code> para lançar a exceção correta por contexto.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 6 — QUIZ
+══════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Guards em Microservices</h2>
+  <p class="section-lead">Teste seu entendimento sobre Guards em Microservices do NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Qual é a única diferença obrigatória ao usar Guards em microservices em vez de HTTP?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Microservices usam <code>@GuardPattern()</code> ao invés de <code>@UseGuards()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Guards em microservices devem lançar <code>RpcException</code> em vez de <code>HttpException</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Guards em microservices retornam <code>Observable&lt;boolean&gt;</code> obrigatoriamente</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Guards não são suportados em microservices — apenas em aplicações HTTP</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">O que acontece quando um guard de microservice retorna <code>false</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>O Nest ignora e chama o handler normalmente</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>O Nest lança automaticamente uma <code>RpcException</code> com a mensagem "Forbidden resource"</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Nest lança uma <code>HttpException</code> com status 403</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>O producer recebe <code>null</code> como resposta sem nenhuma exceção</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">Qual método do <code>ExecutionContext</code> você usa para acessar o contexto de um microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>switchToHttp()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>switchToWs()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>switchToRpc()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>switchToMicroservice()</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O que o método <code>getContext()</code> do <code>RpcArgumentsHost</code> retorna?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>O payload da mensagem enviada pelo producer</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>O objeto de contexto do transporte — metadata do broker (headers Kafka, propriedades AMQP, etc.)</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O <code>ExecutionContext</code> original</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>O request HTTP subjacente da conexão</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Como registrar um guard globalmente em um microservice com suporte a injeção de dependências?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>app.useGlobalGuards(new MyGuard())</code> — passa instância diretamente</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Usar o token <code>APP_GUARD</code> com <code>useClass: MyGuard</code> no array <code>providers</code> do módulo</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>@Global() @UseGuards(MyGuard)</code> no módulo raiz</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não é possível ter guards globais com DI em microservices</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Em uma app híbrida, o que é necessário para que guards globais do app HTTP se apliquem ao microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Registrar os mesmos guards em <code>useGlobalGuards()</code> de ambas as instâncias</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Passar <code>{ inheritAppConfig: true }</code> como segundo argumento de <code>connectMicroservice()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Usar <code>APP_GUARD</code> no módulo — automaticamente vale para HTTP e microservice</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Guards globais nunca se propagam para microservices em apps híbridas</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Qual método do <code>ExecutionContext</code> retorna a string <code>'rpc'</code> quando o guard está em contexto de microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>getHandler()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>getClass()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>getType()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>getArgs()</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('ms-guards-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('ms-guards-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,1,2,1,1,1,2];
+const feedbacks=[
+  ["Errado. O decorador @UseGuards() é idêntico em HTTP e microservices.","Correto! 🎉 A única diferença obrigatória é a exceção lançada. Em microservices, use RpcException (de @nestjs/microservices) ao invés de UnauthorizedException, ForbiddenException ou qualquer HttpException. O Exception Filter de microservices do NestJS não reconhece HttpException — o producer receberia apenas 'Internal server error'.","Errado. Guards podem retornar boolean, Promise<boolean> ou Observable<boolean> — tanto em HTTP quanto em microservices. Nenhum é obrigatório.","Errado. Guards são totalmente suportados em microservices — fazem parte da pipeline junto com Pre-Request Hooks, Interceptors e Pipes."],
+  ["Errado. Retornar false não é ignorado — o Nest usa isso como sinal de acesso negado.","Correto! 🎉 Quando um guard retorna false, o NestJS lança automaticamente uma RpcException com a mensagem 'Forbidden resource'. É conveniente para casos simples, mas se você precisar de mais detalhes no erro (qual recurso foi negado, qual role é necessária), lance RpcException explicitamente com um objeto estruturado.","Errado. HttpException nunca é lançada em contexto de microservices pelo Nest — seria uma RpcException.","Errado. Retornar false nunca resulta em null silencioso — sempre gera uma exceção."],
+  ["Errado. switchToHttp() é para contexto HTTP — retorna HttpArgumentsHost com getRequest() e getResponse().","Errado. switchToWs() é para contexto WebSocket — retorna WsArgumentsHost com getClient() e getData().","Correto! 🎉 switchToRpc() muda para o contexto de microservices e retorna um RpcArgumentsHost. Ele expõe dois métodos específicos: getData<T>() — o payload da mensagem enviada pelo producer — e getContext<T>() — o objeto de contexto do transporte (KafkaContext, RmqContext, etc.) com metadata do broker.","Errado. Não existe switchToMicroservice() — o método correto é switchToRpc()."],
+  ["Errado. O payload é obtido com getData(), não getContext().","Correto! 🎉 getContext<T>() retorna o objeto de contexto específico do transporte — como KafkaContext (com getMessage(), getTopic(), getPartition()), RmqContext (com getMessage(), getChannelRef()), NatsContext, etc. É equivalente ao @Ctx() nos parâmetros do handler e contém metadata do broker que não faz parte do payload da mensagem.","Errado. getContext() não retorna o ExecutionContext — isso seria uma referência circular.","Errado. Não há request HTTP subjacente em um microservice standalone."],
+  ["Errado. app.useGlobalGuards(new MyGuard()) não suporta injeção de dependências — a instância é criada fora do injetor.","Correto! 🎉 APP_GUARD com useClass permite que o NestJS instancie o guard através do seu injetor de dependências, habilitando a injeção de serviços como JwtService, Reflector, repositórios, etc. É análogo ao APP_FILTER e APP_PIPE — o padrão recomendado para guards globais que dependem de outros providers.","Errado. @Global() @UseGuards() não é um padrão válido para guards globais.","Errado. Guards globais com DI são perfeitamente suportados via APP_GUARD."],
+  ["Errado. Registrar os guards duas vezes tem o mesmo efeito, mas é mais verboso — inheritAppConfig é mais elegante.","Correto! 🎉 Por padrão, os contextos HTTP e microservice em uma app híbrida são separados. Passando { inheritAppConfig: true } como segundo argumento de connectMicroservice(), o microservice herda guards, pipes e filtros globais do app HTTP. Mas atenção: guards HTTP que lançam HttpException precisam ser adaptados para usar getType() e lançar RpcException no contexto rpc.","Errado. APP_GUARD funciona para o contexto onde o módulo é carregado — em uma app híbrida, pode não cobrir os dois contextos sem inheritAppConfig.","Errado. inheritAppConfig permite exatamente essa propagação."],
+  ["Errado. getHandler() retorna a referência ao método do handler (a função decorada com @MessagePattern), não o tipo de contexto.","Errado. getClass() retorna a classe do controller, não o tipo de contexto.","Correto! 🎉 getType() retorna uma string indicando o contexto atual: 'http' para requisições HTTP, 'rpc' para microservices e 'ws' para WebSockets. É o método ideal para guards multi-contexto que precisam adaptar seu comportamento dependendo de onde estão sendo executados — incluindo lançar a exceção correta para cada contexto.","Errado. getArgs() retorna o array de argumentos brutos, não o tipo de contexto."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou Guards em Microservices!':p>=0.7?'🎉 Muito bem! Você entende bem RpcException, switchToRpc() e os escopos de aplicação.':p>=0.5?'📚 Bom progresso! Revise especialmente getData() vs getContext() e inheritAppConfig.':'💪 Continue estudando! O ponto central: RpcException em vez de HttpException, e switchToRpc() para acessar o contexto.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

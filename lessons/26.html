@@ -1,0 +1,1274 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Queues</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (slate/indigo frio — filas, redis, workers, jobs) ── */
+:root {
+  --bg:     #05080f;
+  --bg2:    #090d1a;
+  --bg3:    #0e1326;
+  --border: #151e38;
+  --muted:  #2a3b6e;
+  --fg:     #d8e0f8;
+  --fg2:    #6b82cc;
+  --accent: #818cf8;
+  --accent2:#6366f1;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #c084fc;
+  --rose:   #fb7185;
+  --sky:    #38bdf8;
+  --teal:   #2dd4bf;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0f1ff;
+    --bg2:    #ffffff;
+    --bg3:    #e0e3ff;
+    --border: #c4c8f8;
+    --muted:  #4338ca;
+    --fg:     #0f0a3c;
+    --fg2:    #3730a3;
+    --accent: #4f46e5;
+    --accent2:#4338ca;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --rose:   #e11d48;
+    --sky:    #0284c7;
+    --teal:   #0d9488;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0f1ff;
+  --bg2:    #ffffff;
+  --bg3:    #e0e3ff;
+  --border: #c4c8f8;
+  --muted:  #4338ca;
+  --fg:     #0f0a3c;
+  --fg2:    #3730a3;
+  --accent: #4f46e5;
+  --accent2:#4338ca;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --rose:   #e11d48;
+  --sky:    #0284c7;
+  --teal:   #0d9488;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--sky)   10%, transparent); border: 1px solid color-mix(in srgb, var(--sky)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--sky); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.fb-prod   { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-redis  { background: color-mix(in srgb, var(--red)    14%, transparent); border: 1px solid var(--red);    color: var(--red); }
+.fb-work   { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.fb-event  { background: color-mix(in srgb, var(--sky)    14%, transparent); border: 1px solid var(--sky);    color: var(--sky); }
+.fb-flow   { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── option table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-table-head { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-table-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key     { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-default { font-family: 'JetBrains Mono', monospace; color: var(--violet); font-size: .75rem; }
+.opt-desc    { color: var(--fg2); }
+@media (max-width: 640px) {
+  .opt-table-head { display: none; }
+  .opt-row { grid-template-columns: 1fr; }
+  .opt-key  { padding-bottom: 2px; border-bottom: none; }
+  .opt-default { padding-top: 0; }
+  .opt-desc { padding-top: 2px; }
+}
+
+/* ── job state machine ── */
+.state-machine { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 1.4rem 0; }
+.sm-title { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+.sm-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.sm-state {
+  border-radius: 8px; padding: 7px 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 600;
+  border: 1px solid;
+}
+.ss-wait     { background: color-mix(in srgb, var(--sky)    10%, transparent); border-color: var(--sky);    color: var(--sky); }
+.ss-active   { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: var(--accent); color: var(--accent); }
+.ss-complete { background: color-mix(in srgb, var(--green)  10%, transparent); border-color: var(--green);  color: var(--green); }
+.ss-failed   { background: color-mix(in srgb, var(--red)    10%, transparent); border-color: var(--red);    color: var(--red); }
+.ss-delayed  { background: color-mix(in srgb, var(--amber)  10%, transparent); border-color: var(--amber);  color: var(--amber); }
+.ss-stalled  { background: color-mix(in srgb, var(--rose)   10%, transparent); border-color: var(--rose);   color: var(--rose); }
+.sm-arrow { color: var(--muted); flex-shrink: 0; }
+.sm-label { font-size: .72rem; color: var(--fg2); flex: 1; min-width: 120px; }
+
+/* ── event decorator grid ── */
+.event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 1.4rem 0; }
+.event-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.event-dec  { font-family: 'JetBrains Mono', monospace; font-size: .76rem; font-weight: 600; color: var(--sky); margin-bottom: 3px; }
+.event-sig  { font-family: 'JetBrains Mono', monospace; font-size: .68rem; color: var(--violet); margin-bottom: 5px; }
+.event-desc { font-size: .78rem; color: var(--fg2); }
+
+/* ── card grid ── */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-title { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.card-sub   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── tabs (Bull vs BullMQ) ── */
+.tab-bar { display: flex; gap: 4px; margin-bottom: -1px; position: relative; z-index: 1; }
+.tab-btn {
+  border: 1px solid var(--border); border-bottom: none;
+  border-radius: 8px 8px 0 0; padding: 8px 20px;
+  font-size: .78rem; font-weight: 600; cursor: pointer;
+  background: var(--bg3); color: var(--fg2);
+  transition: background .15s, color .15s;
+}
+.tab-btn.active { background: var(--bg2); color: var(--accent); border-color: var(--accent); }
+.tab-content { background: var(--bg2); border: 1px solid var(--border); border-radius: 0 10px 10px 10px; overflow: hidden; }
+.tab-panel { display: none; padding: 20px; }
+.tab-panel.active { display: block; }
+.tab-panel pre { padding: 0; border: none; background: none; }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #f0f1ff; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 25</div>
+  <h1>Queues</h1>
+  <p class="header-sub">
+    Como processar trabalho em background com filas persistidas no Redis usando
+    <code>@nestjs/bullmq</code> (ativo) e <code>@nestjs/bull</code> (legado):
+    producers, consumers, workers, eventos de ciclo de vida, jobs com retry,
+    flows pai-filho e configuração assíncrona.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#">Serialization</a><span>›</span>
+    <a href="#">Logger</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Task Scheduling</a><span>›</span>
+    <a href="#" class="active">Queues</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#producers">Producers</a>
+    <a href="#job-options">Opções de Job</a>
+    <a href="#consumers">Consumers</a>
+    <a href="#eventos">Eventos</a>
+    <a href="#flows">Flows</a>
+    <a href="#async-config">Config Async</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Por que usar filas? O padrão producer/consumer</h2>
+  <p>
+    Filas permitem <strong>desacoplar produção de consumo</strong> — um endpoint HTTP aceita o
+    request e encfileira o trabalho pesado (<em>producer</em>), enquanto um worker independente
+    o processa em background (<em>consumer</em>). Jobs persistem no Redis: sobrevivem a restarts
+    e retomam automaticamente.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-prod">HTTP Request</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>queue.add('transcode', { file: 'video.mp4' })</code> — enfileira o job e responde imediatamente ao cliente (202 Accepted)</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-redis">Redis</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">persiste o job com payload, opções e estado (waiting → active → completed/failed). Sobrevive a restarts.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-work">Worker/Consumer</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-desc">puxa o job, executa <code>process(job)</code>, atualiza progresso, retorna resultado. Pode rodar em outro processo ou servidor.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-event">Event Listeners</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-desc"><code>@OnWorkerEvent('completed')</code> / <code>@OnQueueEvent('failed')</code> — reage ao ciclo de vida do job: notifica, loga, enfileira próximo passo.</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">@nestjs/bullmq</div>
+      <div class="card-sub">Recomendado</div>
+      <div class="card-desc">Wrapper do BullMQ (ativamente desenvolvido). Usa <code>Queue</code> + <code>Worker</code> separados. Requer <code>bullmq</code> + <code>ioredis</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">@nestjs/bull</div>
+      <div class="card-sub">Legado (manutenção)</div>
+      <div class="card-desc">Wrapper do Bull clássico. Recebe apenas bug fixes. Mantido para compatibilidade. Use BullMQ para novos projetos.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Redis</div>
+      <div class="card-sub">Obrigatório</div>
+      <div class="card-desc">Ambos requerem Redis rodando. Jobs persistem no Redis — se o worker cair durante o processamento, o job pode ser retomado.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Backends alternativos</div>
+      <div class="card-sub">BullMQ 5+</div>
+      <div class="card-desc">BullMQ suporta PostgreSQL como backend via <code>backendFactory</code>. Útil quando Redis não está disponível.</div>
+    </div>
+  </div>
+
+  <!-- Estado do job -->
+  <div class="state-machine">
+    <div class="sm-title">Ciclo de vida de um Job</div>
+    <div class="sm-row">
+      <div class="sm-state ss-delayed">delayed</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-wait">waiting</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-active">active</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-complete">completed</div>
+      <div class="sm-label">— caminho feliz</div>
+    </div>
+    <div class="sm-row">
+      <div class="sm-state ss-active">active</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-failed">failed</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-wait">waiting</div>
+      <div class="sm-label">— retry com backoff (se attempts &gt; 1)</div>
+    </div>
+    <div class="sm-row">
+      <div class="sm-state ss-active">active</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-stalled">stalled</div>
+      <div class="sm-arrow">→</div>
+      <div class="sm-state ss-wait">waiting</div>
+      <div class="sm-label">— worker travado / event loop bloqueado</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e configuração do BullModule</h2>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'bullmq-setup','tab-setup')">BullMQ (recomendado)</button>
+    <button class="tab-btn" onclick="switchTab(this,'bull-setup','tab-setup')">Bull (legado)</button>
+  </div>
+  <div class="tab-content" id="tab-setup">
+    <div class="tab-panel active" id="bullmq-setup">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Shell</span>
+          <span class="code-label">Instalação BullMQ</span>
+        </div>
+        <pre><code>npm install --save @nestjs/bullmq bullmq ioredis</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">app.module.ts</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">BullModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">BullModule</span>.<span class="fn">forRoot</span>({
+      <span class="prop">connection</span>: { <span class="prop">host</span>: <span class="str">'localhost'</span>, <span class="prop">port</span>: <span class="num">6379</span> },
+      <span class="prop">defaultJobOptions</span>: { <span class="prop">attempts</span>: <span class="num">3</span>, <span class="prop">removeOnComplete</span>: <span class="bool">true</span> },
+    }),
+    <span class="tp">BullModule</span>.<span class="fn">registerQueue</span>(
+      { <span class="prop">name</span>: <span class="str">'audio'</span> },   <span class="cm">// registra queue 'audio'</span>
+      { <span class="prop">name</span>: <span class="str">'email'</span> },   <span class="cm">// registra queue 'email'</span>
+    ),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// Configuração nomeada (segunda instância Redis)</span>
+<span class="tp">BullModule</span>.<span class="fn">forRoot</span>(<span class="str">'cache-connection'</span>, {
+  <span class="prop">connection</span>: { <span class="prop">host</span>: <span class="str">'redis-cache.internal'</span>, <span class="prop">port</span>: <span class="num">6379</span> },
+});
+<span class="cm">// Usar: BullModule.registerQueue({ name: 'jobs', configKey: 'cache-connection' })</span></code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="bull-setup">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Shell</span>
+          <span class="code-label">Instalação Bull</span>
+        </div>
+        <pre><code>npm install --save @nestjs/bull bull</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">app.module.ts (Bull legado)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">BullModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/bull'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">BullModule</span>.<span class="fn">forRoot</span>({
+      <span class="prop">redis</span>: { <span class="prop">host</span>: <span class="str">'localhost'</span>, <span class="prop">port</span>: <span class="num">6379</span> },
+      <span class="prop">defaultJobOptions</span>: { <span class="prop">attempts</span>: <span class="num">3</span> },
+    }),
+    <span class="tp">BullModule</span>.<span class="fn">registerQueue</span>({ <span class="prop">name</span>: <span class="str">'audio'</span> }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+<span class="cm">// Diferença principal: usa 'redis' em vez de 'connection'</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong><code>registerQueue()</code> deve ser chamado em cada módulo que usa a fila.</strong> Se <code>AudioModule</code> registrou a queue <code>'audio'</code>, qualquer outro módulo que precise injetar essa mesma queue deve também chamar <code>BullModule.registerQueue({ name: 'audio' })</code> nas suas importações. O NestJS reutiliza a conexão Redis já configurada — não cria uma nova.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PRODUCERS -->
+<section id="producers">
+  <div class="section-num">03 — Producers</div>
+  <h2>Enfileirando jobs com @InjectQueue()</h2>
+  <p>
+    Um producer é qualquer provider que injeta a fila e chama <code>add()</code>.
+    Use <code>@InjectQueue('nome-da-fila')</code> no construtor.
+  </p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'bullmq-prod','tab-prod')">BullMQ</button>
+    <button class="tab-btn" onclick="switchTab(this,'bull-prod','tab-prod')">Bull</button>
+  </div>
+  <div class="tab-content" id="tab-prod">
+    <div class="tab-panel active" id="bullmq-prod">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">audio.service.ts (BullMQ producer)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">InjectQueue</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+<span class="kw">import</span> { <span class="tp">Queue</span> } <span class="kw">from</span> <span class="str">'bullmq'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AudioService</span> {
+  <span class="kw">constructor</span>(<span class="dec">@InjectQueue</span>(<span class="str">'audio'</span>) <span class="kw">private</span> <span class="prop">audioQueue</span>: <span class="tp">Queue</span>) {}
+
+  <span class="kw">async</span> <span class="fn">transcode</span>(<span class="prop">file</span>: <span class="kw">string</span>) {
+    <span class="cm">// add(nome_do_job, payload, opcoes)</span>
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">add</span>(<span class="str">'transcode'</span>, {
+      <span class="prop">file</span>,
+      <span class="prop">format</span>: <span class="str">'mp3'</span>,
+      <span class="prop">bitrate</span>: <span class="num">192</span>,
+    });
+    <span class="kw">return</span> { <span class="prop">jobId</span>: <span class="prop">job</span>.<span class="prop">id</span> };
+  }
+
+  <span class="kw">async</span> <span class="fn">scheduleTranscode</span>(<span class="prop">file</span>: <span class="kw">string</span>, <span class="prop">delayMs</span>: <span class="kw">number</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">add</span>(
+      <span class="str">'transcode'</span>,
+      { <span class="prop">file</span> },
+      {
+        <span class="prop">delay</span>: <span class="prop">delayMs</span>,      <span class="cm">// processa depois de N ms</span>
+        <span class="prop">attempts</span>: <span class="num">5</span>,        <span class="cm">// até 5 tentativas em caso de falha</span>
+        <span class="prop">backoff</span>: { <span class="prop">type</span>: <span class="str">'exponential'</span>, <span class="prop">delay</span>: <span class="num">1000</span> },
+        <span class="prop">removeOnComplete</span>: <span class="bool">true</span>,
+        <span class="prop">removeOnFail</span>: <span class="num">100</span>,   <span class="cm">// mantém as últimas 100 falhas</span>
+      },
+    );
+  }
+
+  <span class="kw">async</span> <span class="fn">pauseQueue</span>()  { <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">pause</span>(); }
+  <span class="kw">async</span> <span class="fn">resumeQueue</span>() { <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">resume</span>(); }
+}</code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="bull-prod">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">audio.service.ts (Bull producer)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">InjectQueue</span> } <span class="kw">from</span> <span class="str">'@nestjs/bull'</span>;
+<span class="kw">import</span> { <span class="tp">Queue</span> } <span class="kw">from</span> <span class="str">'bull'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AudioService</span> {
+  <span class="kw">constructor</span>(<span class="dec">@InjectQueue</span>(<span class="str">'audio'</span>) <span class="kw">private</span> <span class="prop">audioQueue</span>: <span class="tp">Queue</span>) {}
+
+  <span class="kw">async</span> <span class="fn">transcode</span>(<span class="prop">file</span>: <span class="kw">string</span>) {
+    <span class="cm">// Bull: add(name?, data, options?) - nome é opcional</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">add</span>(<span class="str">'transcode'</span>, { <span class="prop">file</span> }, {
+      <span class="prop">attempts</span>: <span class="num">3</span>,
+      <span class="prop">backoff</span>: { <span class="prop">type</span>: <span class="str">'exponential'</span>, <span class="prop">delay</span>: <span class="num">2000</span> },
+      <span class="prop">timeout</span>: <span class="num">30000</span>,  <span class="cm">// falha após 30s (só no Bull)</span>
+      <span class="prop">repeat</span>: { <span class="prop">cron</span>: <span class="str">'0 0 * * *'</span> }, <span class="cm">// repetição cron (só no Bull)</span>
+    });
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. JOB OPTIONS -->
+<section id="job-options">
+  <div class="section-num">04 — Opções de Job</div>
+  <h2>Controlando comportamento, retry e persistência</h2>
+
+  <div class="opt-table">
+    <div class="opt-table-head">
+      <span>Opção</span>
+      <span>Padrão</span>
+      <span>Descrição</span>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">priority</div>
+      <div class="opt-default">0</div>
+      <div class="opt-desc"><strong>BullMQ:</strong> 0 = sem prioridade (roda primeiro). 1–2.097.151: menor número = maior prioridade. <strong>Bull:</strong> 1 = máxima prioridade. Use com moderação — impacta performance.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">delay</div>
+      <div class="opt-default">0</div>
+      <div class="opt-desc">Milissegundos antes de o job ficar disponível para processamento. O job fica em estado <code>delayed</code> até o momento chegar. Exige sincronização de relógios em ambientes distribuídos.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">attempts</div>
+      <div class="opt-default">1</div>
+      <div class="opt-desc">Número total de tentativas (incluindo a primeira). Com <code>attempts: 3</code>, o job pode falhar 2 vezes e ainda ter uma última chance. Combinado com <code>backoff</code> para evitar sobrecarga.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">backoff</div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Estratégia de espera entre tentativas. <code>{ type: 'fixed', delay: 1000 }</code> espera 1s sempre. <code>{ type: 'exponential', delay: 1000 }</code> dobra a cada tentativa: 1s, 2s, 4s, 8s…</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">lifo</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Last-In-First-Out: insere o job no início da fila em vez do final. O job mais recente é processado primeiro. Útil para cancelar trabalho antigo quando um novo chega.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">jobId</div>
+      <div class="opt-default">auto</div>
+      <div class="opt-desc">ID customizado. Dois jobs com o mesmo <code>jobId</code> na mesma fila: o segundo <strong>não é adicionado</strong>. Use para deduplicação — garante que a mesma operação não entre em fila duas vezes.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">removeOnComplete</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc"><code>true</code>: remove imediatamente. <code>number</code>: mantém apenas N jobs completados (os mais recentes). <code>{ age: 86400, count: 100 }</code>: mantém por 24h e no máximo 100. Libera memória no Redis.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">removeOnFail</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Mesmo comportamento de <code>removeOnComplete</code>, mas para jobs com falha final. Mantenha algumas falhas para debug (<code>removeOnFail: 50</code>) em vez de remover tudo.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">stackTraceLimit</div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Limita o número de linhas de stack trace salvas no Redis para jobs com falha. Economiza memória em aplicações com muitas falhas.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">timeout <span style="font-size:.7em;color:var(--amber)">(Bull only)</span></div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Milissegundos antes de o job falhar com timeout. Apenas no Bull clássico — BullMQ não tem essa opção na mesma forma.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">repeat <span style="font-size:.7em;color:var(--amber)">(Bull only)</span></div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Repetição via cron no Bull. No BullMQ, use <code>queue.upsertJobScheduler()</code> em vez de <code>repeat</code> em <code>add()</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. CONSUMERS -->
+<section id="consumers">
+  <div class="section-num">05 — Consumers e Workers</div>
+  <h2>Processando jobs com @Processor()</h2>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'bullmq-cons','tab-cons')">BullMQ</button>
+    <button class="tab-btn" onclick="switchTab(this,'bull-cons','tab-cons')">Bull</button>
+  </div>
+  <div class="tab-content" id="tab-cons">
+    <div class="tab-panel active" id="bullmq-cons">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">audio.processor.ts (BullMQ)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Processor</span>, <span class="tp">WorkerHost</span>, <span class="tp">OnWorkerEvent</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+<span class="kw">import</span> { <span class="tp">Job</span> } <span class="kw">from</span> <span class="str">'bullmq'</span>;
+
+<span class="dec">@Processor</span>(<span class="str">'audio'</span>)             <span class="cm">// nome da fila registrada</span>
+<span class="kw">export class</span> <span class="tp">AudioProcessor</span> <span class="kw">extends</span> <span class="tp">WorkerHost</span> {
+  <span class="cm">// BullMQ: um único método process() para todos os jobs</span>
+  <span class="cm">// Use switch(job.name) para diferenciar tipos</span>
+  <span class="kw">async</span> <span class="fn">process</span>(<span class="prop">job</span>: <span class="tp">Job</span>&lt;<span class="kw">any</span>, <span class="kw">any</span>, <span class="kw">string</span>&gt;): <span class="tp">Promise</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">switch</span> (<span class="prop">job</span>.<span class="prop">name</span>) {
+      <span class="kw">case</span> <span class="str">'transcode'</span>:
+        <span class="kw">return</span> <span class="kw">this</span>.<span class="fn">handleTranscode</span>(<span class="prop">job</span>);
+      <span class="kw">case</span> <span class="str">'normalize'</span>:
+        <span class="kw">return</span> <span class="kw">this</span>.<span class="fn">handleNormalize</span>(<span class="prop">job</span>);
+      <span class="kw">default</span>:
+        <span class="kw">throw new</span> <span class="tp">Error</span>(<span class="str">`Unknown job name: <span class="env">${job.name}</span>`</span>);
+    }
+  }
+
+  <span class="kw">private async</span> <span class="fn">handleTranscode</span>(<span class="prop">job</span>: <span class="tp">Job</span>) {
+    <span class="kw">const</span> { <span class="prop">file</span>, <span class="prop">format</span> } = <span class="prop">job</span>.<span class="prop">data</span>;
+
+    <span class="kw">for</span> (<span class="kw">let</span> <span class="prop">i</span> = <span class="num">0</span>; <span class="prop">i</span> <= <span class="num">100</span>; <span class="prop">i</span> += <span class="num">10</span>) {
+      <span class="kw">await</span> <span class="prop">job</span>.<span class="fn">updateProgress</span>(<span class="prop">i</span>); <span class="cm">// notifica o progresso</span>
+    }
+
+    <span class="kw">return</span> { <span class="prop">outputFile</span>: <span class="str">`<span class="env">${file}</span>.<span class="env">${format}</span>`</span> }; <span class="cm">// valor disponível no 'completed'</span>
+  }
+
+  <span class="kw">private async</span> <span class="fn">handleNormalize</span>(<span class="prop">job</span>: <span class="tp">Job</span>) {
+    <span class="cm">// processa normalização...</span>
+  }
+
+  <span class="cm">// Eventos do worker (dentro do mesmo @Processor)</span>
+  <span class="dec">@OnWorkerEvent</span>(<span class="str">'completed'</span>)
+  <span class="fn">onCompleted</span>(<span class="prop">job</span>: <span class="tp">Job</span>) {
+    console.<span class="fn">log</span>(<span class="str">`Job <span class="env">${job.id}</span> completed`</span>, <span class="prop">job</span>.<span class="prop">returnvalue</span>);
+  }
+
+  <span class="dec">@OnWorkerEvent</span>(<span class="str">'failed'</span>)
+  <span class="fn">onFailed</span>(<span class="prop">job</span>: <span class="tp">Job</span>, <span class="prop">err</span>: <span class="tp">Error</span>) {
+    console.<span class="fn">error</span>(<span class="str">`Job <span class="env">${job.id}</span> failed: <span class="env">${err.message}</span>`</span>);
+  }
+}
+<span class="cm">// Registrar como provider no módulo!</span></code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="bull-cons">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">audio.processor.ts (Bull)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Process</span>, <span class="tp">Processor</span>, <span class="tp">OnQueueFailed</span>, <span class="tp">OnQueueCompleted</span> } <span class="kw">from</span> <span class="str">'@nestjs/bull'</span>;
+<span class="kw">import</span> { <span class="tp">Job</span> } <span class="kw">from</span> <span class="str">'bull'</span>;
+
+<span class="dec">@Processor</span>(<span class="str">'audio'</span>)
+<span class="kw">export class</span> <span class="tp">AudioProcessor</span> {
+  <span class="cm">// Bull suporta handlers por nome com @Process('nome')</span>
+  <span class="dec">@Process</span>(<span class="str">'transcode'</span>)
+  <span class="kw">async</span> <span class="fn">handleTranscode</span>(<span class="prop">job</span>: <span class="tp">Job</span>&lt;{ <span class="prop">file</span>: <span class="kw">string</span> }&gt;) {
+    <span class="kw">const</span> { <span class="prop">file</span> } = <span class="prop">job</span>.<span class="prop">data</span>;
+    <span class="kw">await</span> <span class="prop">job</span>.<span class="fn">progress</span>(<span class="num">50</span>); <span class="cm">// no Bull, chama job.progress() (não updateProgress)</span>
+    <span class="kw">return</span> { <span class="prop">outputFile</span>: <span class="str">`<span class="env">${file}</span>.mp3`</span> };
+  }
+
+  <span class="dec">@Process</span>(<span class="str">'normalize'</span>)
+  <span class="kw">async</span> <span class="fn">handleNormalize</span>(<span class="prop">job</span>: <span class="tp">Job</span>) { <span class="cm">/* ... */</span> }
+
+  <span class="cm">// Handler padrão (jobs sem nome específico)</span>
+  <span class="dec">@Process</span>()
+  <span class="kw">async</span> <span class="fn">handleDefault</span>(<span class="prop">job</span>: <span class="tp">Job</span>) { <span class="cm">/* ... */</span> }
+
+  <span class="cm">// Eventos locais do Bull</span>
+  <span class="dec">@OnQueueCompleted</span>()
+  <span class="fn">onCompleted</span>(<span class="prop">job</span>: <span class="tp">Job</span>, <span class="prop">result</span>: <span class="kw">any</span>) {
+    console.<span class="fn">log</span>(<span class="str">`Completed: <span class="env">${job.id}</span>`</span>, <span class="prop">result</span>);
+  }
+
+  <span class="dec">@OnQueueFailed</span>()
+  <span class="fn">onFailed</span>(<span class="prop">job</span>: <span class="tp">Job</span>, <span class="prop">err</span>: <span class="tp">Error</span>) {
+    console.<span class="fn">error</span>(<span class="str">`Failed: <span class="env">${job.id}</span> → <span class="env">${err.message}</span>`</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>BullMQ não suporta <code>@Process('nome')</code></strong> para handlers por tipo de job. Use <code>switch(job.name)</code> dentro do único método <code>process()</code>. No Bull, <code>@Process('transcode')</code> cria um handler dedicado para jobs com aquele nome — arquitetura diferente entre os dois.</p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Consumer com escopo de requisição:</strong> <code>@Processor({ name: 'audio', scope: Scope.REQUEST })</code> cria uma nova instância do processor por job. Injete o job atual com <code>@Inject(JOB_REF)</code> importado de <code>@nestjs/bullmq</code>. Útil quando o processamento precisa de contexto isolado por job (ex: multi-tenancy).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. EVENTOS -->
+<section id="eventos">
+  <div class="section-num">06 — Eventos e Listeners</div>
+  <h2>Reagindo ao ciclo de vida dos jobs</h2>
+  <p>
+    O BullMQ separa eventos em dois tipos: <strong>Worker events</strong> (dentro do <code>@Processor</code>,
+    via <code>@OnWorkerEvent()</code>) e <strong>Queue events</strong> (classe separada que estende
+    <code>QueueEventsHost</code>, via <code>@OnQueueEvent()</code>). O Bull usa apenas decorators
+    locais e globais diretamente no <code>@Processor</code>.
+  </p>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'bullmq-ev','tab-ev')">BullMQ — Queue Events</button>
+    <button class="tab-btn" onclick="switchTab(this,'bull-ev','tab-ev')">Bull — Global Events</button>
+  </div>
+  <div class="tab-content" id="tab-ev">
+    <div class="tab-panel active" id="bullmq-ev">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">audio.queue-events.ts (BullMQ — listener de fila separado)</span>
+        </div>
+        <pre><code><span class="kw">import</span> { <span class="tp">QueueEventsListener</span>, <span class="tp">QueueEventsHost</span>, <span class="tp">OnQueueEvent</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+<span class="kw">import</span> { <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@QueueEventsListener</span>(<span class="str">'audio'</span>)       <span class="cm">// nome da fila</span>
+<span class="kw">export class</span> <span class="tp">AudioQueueEvents</span> <span class="kw">extends</span> <span class="tp">QueueEventsHost</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">AudioQueueEvents</span>.<span class="prop">name</span>);
+
+  <span class="dec">@OnQueueEvent</span>(<span class="str">'completed'</span>)
+  <span class="fn">onCompleted</span>({ <span class="prop">jobId</span>, <span class="prop">returnvalue</span> }: { <span class="prop">jobId</span>: <span class="kw">string</span>; <span class="prop">returnvalue</span>: <span class="kw">string</span> }) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Job <span class="env">${jobId}</span> completed. Result: <span class="env">${returnvalue}</span>`</span>);
+  }
+
+  <span class="dec">@OnQueueEvent</span>(<span class="str">'failed'</span>)
+  <span class="fn">onFailed</span>({ <span class="prop">jobId</span>, <span class="prop">failedReason</span> }: { <span class="prop">jobId</span>: <span class="kw">string</span>; <span class="prop">failedReason</span>: <span class="kw">string</span> }) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">error</span>(<span class="str">`Job <span class="env">${jobId}</span> failed: <span class="env">${failedReason}</span>`</span>);
+  }
+
+  <span class="dec">@OnQueueEvent</span>(<span class="str">'progress'</span>)
+  <span class="fn">onProgress</span>({ <span class="prop">jobId</span>, <span class="prop">data</span> }: { <span class="prop">jobId</span>: <span class="kw">string</span>; <span class="prop">data</span>: <span class="kw">number</span> | <span class="kw">object</span> }) {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Job <span class="env">${jobId}</span> progress: <span class="env">${data}</span>%`</span>);
+  }
+}
+<span class="cm">// Registrar como provider no módulo!</span></code></pre>
+      </div>
+    </div>
+    <div class="tab-panel" id="bull-ev">
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">TypeScript</span>
+          <span class="code-label">Bull — eventos globais (cross-process)</span>
+        </div>
+        <pre><code><span class="kw">import</span> {
+  <span class="tp">Processor</span>, <span class="tp">OnGlobalQueueCompleted</span>, <span class="tp">OnGlobalQueueFailed</span>,
+  <span class="tp">OnGlobalQueueProgress</span>, <span class="tp">OnGlobalQueueStalled</span>
+} <span class="kw">from</span> <span class="str">'@nestjs/bull'</span>;
+<span class="kw">import</span> { <span class="tp">InjectQueue</span> } <span class="kw">from</span> <span class="str">'@nestjs/bull'</span>;
+<span class="kw">import</span> { <span class="tp">Queue</span>, <span class="tp">Job</span> } <span class="kw">from</span> <span class="str">'bull'</span>;
+
+<span class="dec">@Processor</span>(<span class="str">'audio'</span>)
+<span class="kw">export class</span> <span class="tp">AudioProcessor</span> {
+  <span class="kw">constructor</span>(<span class="dec">@InjectQueue</span>(<span class="str">'audio'</span>) <span class="kw">private</span> <span class="prop">audioQueue</span>: <span class="tp">Queue</span>) {}
+
+  <span class="cm">// Eventos GLOBAIS: recebem jobId (string), não o Job completo</span>
+  <span class="dec">@OnGlobalQueueCompleted</span>()
+  <span class="kw">async</span> <span class="fn">onGlobalCompleted</span>(<span class="prop">jobId</span>: <span class="kw">number</span>, <span class="prop">result</span>: <span class="kw">any</span>) {
+    <span class="cm">// precisa buscar o job para acessar seus dados</span>
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">audioQueue</span>.<span class="fn">getJob</span>(<span class="prop">jobId</span>);
+    console.<span class="fn">log</span>(<span class="str">`Job <span class="env">${jobId}</span> done. Data: <span class="env">${job?.data?.file}</span>`</span>);
+  }
+
+  <span class="dec">@OnGlobalQueueFailed</span>()
+  <span class="fn">onGlobalFailed</span>(<span class="prop">jobId</span>: <span class="kw">number</span>, <span class="prop">err</span>: <span class="tp">Error</span>) {
+    console.<span class="fn">error</span>(<span class="str">`Job <span class="env">${jobId}</span> failed: <span class="env">${err.message}</span>`</span>);
+  }
+
+  <span class="dec">@OnGlobalQueueStalled</span>()
+  <span class="fn">onGlobalStalled</span>(<span class="prop">jobId</span>: <span class="kw">number</span>) {
+    console.<span class="fn">warn</span>(<span class="str">`Job <span class="env">${jobId}</span> stalled! Worker may have crashed.`</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.5rem; margin-bottom: .5rem; color: var(--fg);">Eventos disponíveis no Bull (local vs global)</h3>
+  <div class="event-grid">
+    <div class="event-card">
+      <div class="event-dec">@OnQueueError()</div>
+      <div class="event-sig">handler(error: Error)</div>
+      <div class="event-desc">Erro na fila (conexão Redis, etc.)</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueWaiting()</div>
+      <div class="event-sig">handler(jobId: number)</div>
+      <div class="event-desc">Job entrou na fila de espera</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueActive()</div>
+      <div class="event-sig">handler(job: Job)</div>
+      <div class="event-desc">Job começou a ser processado</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueStalled()</div>
+      <div class="event-sig">handler(job: Job)</div>
+      <div class="event-desc">Worker travou / event loop bloqueado. Job será re-processado.</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueProgress()</div>
+      <div class="event-sig">handler(job, progress)</div>
+      <div class="event-desc">Progresso atualizado via <code>job.progress(n)</code></div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueCompleted()</div>
+      <div class="event-sig">handler(job, result)</div>
+      <div class="event-desc">Job completado com sucesso. <code>result</code> = valor retornado pelo handler.</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueFailed()</div>
+      <div class="event-sig">handler(job, err)</div>
+      <div class="event-desc">Job falhou em todas as tentativas</div>
+    </div>
+    <div class="event-card">
+      <div class="event-dec">@OnQueueDrained()</div>
+      <div class="event-sig">handler()</div>
+      <div class="event-desc">Fila esvaziou — todos os jobs em espera foram processados</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. FLOWS -->
+<section id="flows">
+  <div class="section-num">07 — Flows (BullMQ)</div>
+  <h2>Jobs pai-filho com dependências</h2>
+  <p>
+    Flows permitem criar <strong>árvores de jobs</strong> com dependências — um job pai só é processado
+    quando todos os seus filhos completam. Útil para pipelines de processamento em etapas
+    onde cada etapa depende do resultado da anterior.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-flow">FlowProducer</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">cria a árvore de jobs em uma única chamada <code>flowProducer.add({ name, queueName, children: [...] })</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-work">Filhos</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">processados primeiro, em paralelo — podem estar em filas diferentes com workers diferentes</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-prod">Pai</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-desc">entra em <code>waiting-children</code> até todos os filhos completarem, então move para <code>waiting</code> e é processado</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Registrando e usando FlowProducer</span>
+    </div>
+    <pre><code><span class="cm">// No módulo:</span>
+<span class="tp">BullModule</span>.<span class="fn">registerFlowProducer</span>({ <span class="prop">name</span>: <span class="str">'video-pipeline'</span> });
+
+<span class="cm">// No service:</span>
+<span class="kw">import</span> { <span class="tp">InjectFlowProducer</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+<span class="kw">import</span> { <span class="tp">FlowProducer</span> } <span class="kw">from</span> <span class="str">'bullmq'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">VideoService</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@InjectFlowProducer</span>(<span class="str">'video-pipeline'</span>)
+    <span class="kw">private readonly</span> <span class="prop">flowProducer</span>: <span class="tp">FlowProducer</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">processVideo</span>(<span class="prop">videoId</span>: <span class="kw">string</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">flowProducer</span>.<span class="fn">add</span>({
+      <span class="prop">name</span>: <span class="str">'finalize-video'</span>,   <span class="cm">// pai — processado por último</span>
+      <span class="prop">queueName</span>: <span class="str">'video'</span>,
+      <span class="prop">data</span>: { <span class="prop">videoId</span> },
+      <span class="prop">children</span>: [
+        {
+          <span class="prop">name</span>: <span class="str">'extract-audio'</span>,
+          <span class="prop">queueName</span>: <span class="str">'audio'</span>,
+          <span class="prop">data</span>: { <span class="prop">videoId</span> },
+        },
+        {
+          <span class="prop">name</span>: <span class="str">'generate-thumbnail'</span>,
+          <span class="prop">queueName</span>: <span class="str">'image'</span>,
+          <span class="prop">data</span>: { <span class="prop">videoId</span> },
+        },
+      ],
+    });
+    <span class="cm">// extract-audio e generate-thumbnail rodam em paralelo</span>
+    <span class="cm">// finalize-video só começa quando ambos completam</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong><code>defaultJobOptions</code> do <code>forRoot()</code> não se aplica a jobs adicionados via <code>FlowProducer</code></strong>. Configure opções dos jobs do flow diretamente em cada nó da árvore (propriedade <code>opts</code>). Essa é uma limitação documentada do BullMQ.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. ASYNC CONFIG -->
+<section id="async-config">
+  <div class="section-num">08 — Configuração Assíncrona</div>
+  <h2>forRootAsync() e registerQueueAsync()</h2>
+  <p>
+    Quando a configuração do Redis vem de um <code>ConfigService</code> ou variável de ambiente,
+    use as variantes <code>forRootAsync()</code> e <code>registerQueueAsync()</code> que aceitam
+    um factory assíncrono.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">BullMQ — configuração via ConfigService</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">BullModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/bullmq'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigModule</span>, <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">BullModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="fn">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => ({
+        <span class="prop">connection</span>: {
+          <span class="prop">host</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'REDIS_HOST'</span>),
+          <span class="prop">port</span>: <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'REDIS_PORT'</span>),
+          <span class="prop">password</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'REDIS_PASSWORD'</span>),
+        },
+        <span class="prop">defaultJobOptions</span>: {
+          <span class="prop">attempts</span>: <span class="prop">config</span>.<span class="fn">get</span>&lt;<span class="kw">number</span>&gt;(<span class="str">'QUEUE_MAX_ATTEMPTS'</span>),
+          <span class="prop">removeOnComplete</span>: <span class="bool">true</span>,
+        },
+      }),
+    }),
+    <span class="cm">// Queue com config assíncrona individual</span>
+    <span class="tp">BullModule</span>.<span class="fn">registerQueueAsync</span>({
+      <span class="prop">name</span>: <span class="str">'audio'</span>,             <span class="cm">// nome FORA do factory</span>
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="fn">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => ({
+        <span class="prop">defaultJobOptions</span>: {
+          <span class="prop">priority</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'AUDIO_QUEUE_PRIORITY'</span>),
+        },
+      }),
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// Usando useClass (implementa SharedBullConfigurationFactory):</span>
+<span class="kw">export class</span> <span class="tp">BullConfigService</span> {
+  <span class="fn">createSharedConfiguration</span>() {
+    <span class="kw">return</span> { <span class="prop">connection</span>: { <span class="prop">host</span>: <span class="str">'localhost'</span> } };
+  }
+}
+<span class="cm">// BullModule.forRootAsync({ useClass: BullConfigService })</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Registração manual com <code>manualRegistration: true</code>:</strong> defina <code>extraOptions: { manualRegistration: true }</code> no <code>forRoot()</code> para desativar o registro automático no <code>onModuleInit</code>. Injete <code>BullRegistrar</code> e chame <code>register()</code> manualmente no momento certo (ex: após migrações de banco). Nenhum consumer processa jobs até <code>register()</code> ser chamado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Queues no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Queues Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Por que usar filas em vez de processar diretamente no controller quando o usuário envia um vídeo para transcodificação?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Filas são mais rápidas — processam em threads paralelas do Node.js</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Sem fila, o request HTTP fica pendurado até a transcodificação terminar (minutos), bloqueando o event loop e deixando o cliente esperando. Com fila: (1) o controller enfileira o job e responde imediatamente com 202 Accepted; (2) o worker processa em background, sem bloquear requisições de outros usuários; (3) se o worker cair, o job persiste no Redis e retoma na reinicialização; (4) você pode escalar workers independentemente sem mexer na API. É o padrão fire-and-forget para trabalho pesado</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Filas garantem processamento em ordem FIFO estrita, impossível de fazer no controller</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Sem filas, o NestJS não tem como lidar com erros e retries automáticos</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. No BullMQ, como você lida com dois tipos diferentes de jobs na mesma fila: <code>'transcode'</code> e <code>'normalize'</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Use <code>@Process('transcode')</code> e <code>@Process('normalize')</code> — o mesmo padrão do Bull</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>No BullMQ, <strong>não existe <code>@Process('nome')</code></strong>. O <code>@Processor</code> expõe um único método <code>process(job)</code> que recebe todos os jobs. Diferencie usando <code>switch(job.name)</code> ou <code>if/else</code> dentro dele. Cada branch trata um tipo de job. Essa diferença de API é uma das mais confusas para quem vem do Bull — a documentação do BullMQ não tem o conceito de "named processors" como o Bull tem</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Crie dois <code>@Processor</code> diferentes na mesma fila — um para cada tipo</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Passe o tipo como prefixo no nome da fila: <code>registerQueue({ name: 'audio:transcode' })</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Um job tem <code>attempts: 3</code> e <code>backoff: { type: 'exponential', delay: 1000 }</code>. O handler lança erro nas 3 tentativas. Qual a sequência de esperas entre as tentativas?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">1s, 1s, 1s — fixed delay (backoff exponential só funciona com Redis Cluster)</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Tentativa 1 falha → espera 1s → Tentativa 2 falha → espera 2s → Tentativa 3 falha → job vai para <code>failed</code>. O backoff exponencial dobra o delay a cada tentativa: 1s × 2⁰=1s, 1s × 2¹=2s, 1s × 2²=4s (mas como são só 3 tentativas, a 4ª nunca ocorre). O delay inicial de 1000ms é a base. Com <code>attempts: 5</code> e delay 1000ms, seria: 1s, 2s, 4s, 8s. Use backoff exponencial para erros transitórios (timeout de API, indisponibilidade momentânea) — evita sobrecarregar o serviço com retries imediatos</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">1s, 2s, 4s — mas o job tenta uma 4ª vez com 8s de espera antes de ir para failed</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">2s, 4s — a primeira tentativa não tem backoff porque é a inicial</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Qual a diferença entre <code>@OnWorkerEvent()</code> e <code>@OnQueueEvent()</code> no BullMQ?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">São sinônimos — apenas nomes diferentes para a mesma funcionalidade</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>@OnWorkerEvent()</code> vai dentro do próprio <code>@Processor</code> (que estende <code>WorkerHost</code>) e recebe o objeto <code>Job</code> completo — ideal para reações imediatas no mesmo processo do worker. <code>@OnQueueEvent()</code> vai em uma classe separada que estende <code>QueueEventsHost</code> e é decorada com <code>@QueueEventsListener('nome')</code> — essa classe escuta eventos via pub/sub do Redis e funciona mesmo em processos diferentes do worker. Use <code>@OnQueueEvent</code> para monitoramento centralizado, logging, notificações, ou quando o listener está em um serviço separado do processor</button>
+        <button class="quiz-opt" data-q="q4" data-i="2"><code>@OnWorkerEvent()</code> é assíncrono; <code>@OnQueueEvent()</code> é síncrono</button>
+        <button class="quiz-opt" data-q="q4" data-i="3"><code>@OnQueueEvent()</code> só funciona para eventos de erro; <code>@OnWorkerEvent()</code> para todos os outros</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Você usa <code>jobId: 'user-123-report'</code> ao chamar <code>queue.add()</code>. O usuário clica duas vezes no botão antes do primeiro job ser processado. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Dois jobs com o mesmo ID entram na fila — apenas o primeiro a executar vence</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>O <strong>segundo job não é adicionado</strong>. O BullMQ/Bull não enfileira jobs com ID duplicado quando o ID já existe na fila (waiting, delayed ou active). Isso é deduplicação automática — garante que a operação só entre uma vez. É o caso de uso ideal para: relatórios únicos por usuário, operações que não devem ser executadas em paralelo para o mesmo recurso, ou botões que o usuário pode clicar várias vezes. O <code>jobId</code> customizado é uma das ferramentas mais poderosas para evitar processamento duplicado sem locks adicionais</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">O NestJS lança um erro duplicateJobId — você precisa tratar no catch</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">O segundo job sobrescreve o primeiro — apenas o mais recente permanece</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. No Bull, um evento marcado com <code>@OnGlobalQueueCompleted()</code> recebe <code>jobId: number</code> em vez do objeto <code>Job</code>. Por que?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Por performance — passar o objeto Job completo seria muito pesado no Redis pub/sub</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Eventos globais funcionam via Redis pub/sub e podem vir de <strong>outros processos ou servidores</strong> — o objeto <code>Job</code> completo não está disponível na memória do receptor. Apenas o <code>jobId</code> é transmitido pela mensagem pub/sub. Para acessar o Job, você precisa injetar a fila e chamar <code>await queue.getJob(jobId)</code>. Eventos locais (<code>@OnQueueCompleted</code>, sem o "Global") ficam no mesmo processo e passam o objeto Job diretamente. Essa é a diferença fundamental entre local e global no Bull.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">É um bug antigo do Bull que nunca foi corrigido</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">O objeto Job seria mutável entre processos, então apenas o ID imutável é transmitido</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Você tem um pipeline: extrair áudio, gerar thumbnail (em paralelo), depois finalizar o vídeo. Qual recurso do BullMQ usar?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0"><code>@OnWorkerEvent('completed')</code> no processor de áudio para enfileirar o próximo job</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct><strong>Flows com FlowProducer</strong>. Registre com <code>BullModule.registerFlowProducer()</code>, injete com <code>@InjectFlowProducer</code>, e chame <code>flowProducer.add({ name: 'finalize', queueName: 'video', children: [{ name: 'extract-audio', queueName: 'audio' }, { name: 'thumbnail', queueName: 'image' }] })</code>. O BullMQ gerencia as dependências automaticamente: os filhos rodam em paralelo, e o pai (finalize) só entra em <code>waiting</code> quando ambos os filhos completam. Sem flows, você precisaria de lógica manual com contadores no Redis para saber quando os dois filhos terminaram — complexo e propenso a erros de concorrência</button>
+        <button class="quiz-opt" data-q="q7" data-i="2"><code>priority</code> negativo no job "finalize" para garantir que ele rode por último</button>
+        <button class="quiz-opt" data-q="q7" data-i="3"><code>delay</code> suficientemente grande no job "finalize" para aguardar os outros terminarem</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId, containerId) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — Node.js é single-threaded; filas não criam threads paralelas.',
+    'Correto! As vantagens são múltiplas: responsividade (o usuário não espera), resiliência (jobs sobrevivem a crashes), escalabilidade independente (adicione workers sem mudar a API), e controle de carga (você define quantos workers processam simultaneamente, evitando sobrecarregar recursos como CPU ou APIs externas com rate limit). É o padrão arquitetural correto para qualquer operação que dura mais de alguns segundos.',
+    'Não — FIFO é o padrão, mas pode ser invertido com lifo: true ou prioridades.',
+    'Não — erros e retries podem ser implementados manualmente no controller também.',
+  ],
+  q2: [
+    'Não — @Process("nome") é do Bull clássico; BullMQ não tem esse decorator.',
+    'Correto! Essa é uma das principais diferenças de API entre Bull e BullMQ. No Bull, @Process("transcode") age como um roteador de jobs por nome. No BullMQ, a arquitetura é mais simples mas menos "mágica": o método process() recebe tudo e você decide como rotear. O switch(job.name) é a abordagem recomendada. Vantagem: o TypeScript pode tipar o switch com um tipo union de nomes de jobs, tornando-o exaustivo e type-safe.',
+    'Não — um único @Processor deve lidar com todos os jobs de uma fila; dois @Processors na mesma fila causam comportamento imprevisível.',
+    'Não — o nome da fila e o nome do job são conceitos separados; o nome do job é passado em queue.add("transcode", data).',
+  ],
+  q3: [
+    'Não — fixed seria { type: "fixed", delay: 1000 }, não exponential.',
+    'Correto! Com backoff exponencial e delay 1000ms: após a 1ª falha espera 1s × 2⁰=1s, após a 2ª falha espera 1s × 2¹=2s. Com attempts: 3, não há 4ª tentativa. O job vai para o estado "failed" após a 3ª tentativa falhar, disparando @OnQueueFailed ou @OnWorkerEvent("failed"). O backoff exponencial é a estratégia mais comum para erros transitórios — começa conservador e espaça as tentativas, dando tempo para o serviço externo se recuperar sem sobrecarregá-lo com retries imediatos.',
+    'Não — attempts: 3 significa exatamente 3 tentativas no total. Não há 4ª.',
+    'Não — a primeira tentativa não tem delay de backoff (roda imediatamente ou após o delay inicial do job). O backoff é a espera ENTRE falhas.',
+  ],
+  q4: [
+    'Não — eles têm arquiteturas e casos de uso diferentes.',
+    'Correto! A distinção é importante em arquiteturas distribuídas. @OnWorkerEvent() fica acoplado ao worker — se o worker em produção tem 5 instâncias, cada uma dispara seus próprios eventos para seus próprios jobs. @OnQueueEvent() com QueueEventsHost usa pub/sub do Redis como intermediário: mesmo um serviço de monitoramento em um servidor completamente diferente pode escutar todos os eventos de uma fila. É a base para sistemas de observabilidade, webhooks e dashboards de filas.',
+    'Não — ambos podem ser assíncronos.',
+    'Não — @OnQueueEvent() suporta todos os eventos: active, completed, failed, progress, stalled, etc.',
+  ],
+  q5: [
+    'Não — sem jobId customizado seria assim, mas com jobId o segundo simplesmente não entra.',
+    'Correto! Essa é uma feature de idempotência muito útil. O jobId age como uma chave única na fila. Se um job com aquele ID já existe (waiting, delayed, ou active), um novo add() com o mesmo ID é silenciosamente ignorado — retorna o job existente sem criar um duplicado. Quando o job termina (completed ou failed) e é removido, um novo add() com o mesmo ID funcionará normalmente. Isso elimina a necessidade de checks "já existe esse job na fila?" antes de enfileirar.',
+    'Não — não há exceção; o add() retorna silenciosamente sem adicionar o duplicado.',
+    'Não — o job existente não é substituído; o novo é descartado.',
+  ],
+  q6: [
+    'Não — performance não é a razão principal; a razão é arquitetural.',
+    'Correto! Eventos globais do Bull cruzam fronteiras de processo via Redis pub/sub. O receptor pode ser um processo completamente diferente, rodando em outro servidor — ele não tem o objeto Job em memória. O que trafega pelo pub/sub é apenas o jobId (um número pequeno). Por isso os handlers globais recebem jobId: number e precisam chamar queue.getJob(jobId) para buscar os dados do Redis caso precisem. Já os eventos locais (sem "Global") ficam no mesmo processo Node.js, onde o objeto Job está na memória — então o handler recebe o Job diretamente.',
+    'Não — é um design intencional para suporte a arquiteturas distribuídas.',
+    'Não — a mutabilidade não é o problema; é a fronteira de processo e serialização.',
+  ],
+  q7: [
+    'Não — encadear jobs manualmente via eventos é frágil: e se "finalizar" for enfileirado antes do thumbnail terminar?',
+    'Correto! Flows são a solução elegante para DAGs (directed acyclic graphs) de jobs. O BullMQ gerencia automaticamente o estado "waiting-children" do pai — ele só avança para "waiting" (e é processado) quando todos os filhos completam com sucesso. Se um filho falhar e esgotar suas tentativas, o pai também é marcado como failed. Você pode ter árvores de profundidade arbitrária, e cada nó pode estar em uma fila diferente com seu próprio worker. É poderoso para pipelines de processamento de mídia, ETL, workflows multi-etapa e orquestração de jobs.',
+    'Não — priority controla qual job roda primeiro entre jobs do mesmo estado (waiting), não ordena por dependências.',
+    'Não — usar delay é um hack frágil que quebra se os jobs de áudio/thumbnail demorarem mais que o esperado.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

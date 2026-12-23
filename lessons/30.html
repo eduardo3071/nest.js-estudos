@@ -1,0 +1,1267 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS File Storage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens — emerald/jade: storage, files, dados ── */
+:root {
+  --bg:     #021a0f;
+  --bg2:    #061f13;
+  --bg3:    #0a2e1a;
+  --border: #0f4426;
+  --muted:  #1a6b40;
+  --fg:     #d1fae5;
+  --fg2:    #6ee7b7;
+  --accent: #34d399;
+  --accent2:#059669;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --sky:    #38bdf8;
+  --rose:   #fb7185;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0fdf4;
+    --bg2:    #ffffff;
+    --bg3:    #dcfce7;
+    --border: #bbf7d0;
+    --muted:  #15803d;
+    --fg:     #052e16;
+    --fg2:    #166534;
+    --accent: #059669;
+    --accent2:#047857;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --sky:    #0284c7;
+    --rose:   #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0fdf4;
+  --bg2:    #ffffff;
+  --bg3:    #dcfce7;
+  --border: #bbf7d0;
+  --muted:  #15803d;
+  --fg:     #052e16;
+  --fg2:    #166534;
+  --accent: #059669;
+  --accent2:#047857;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --sky:    #0284c7;
+  --rose:   #e11d48;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+.key  { color: var(--rose); }
+.tag  { color: #f97316; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--accent); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0; }
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box { border-radius: 8px; padding: 8px 16px; font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.fb-a  { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-b  { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-c  { background: color-mix(in srgb, var(--sky)    14%, transparent); border: 1px solid var(--sky);    color: var(--sky); }
+.fb-d  { background: color-mix(in srgb, var(--amber)  14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.fb-e  { background: color-mix(in srgb, var(--rose)   14%, transparent); border: 1px solid var(--rose);   color: var(--rose); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── disk table ── */
+.disk-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.dt-head { display: grid; grid-template-columns: 160px 1fr 110px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.dt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dt-row { display: grid; grid-template-columns: 160px 1fr 110px; border-bottom: 1px solid var(--border); align-items: start; }
+.dt-row:last-child { border-bottom: none; }
+.dt-row > * { padding: 10px 14px; font-size: .82rem; }
+.dt-name { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; font-weight: 600; }
+.dt-desc { color: var(--fg2); }
+.dt-env  { font-family: 'JetBrains Mono', monospace; font-size: .72rem; }
+.env-prod { color: var(--green); }
+.env-dev  { color: var(--amber); }
+.env-test { color: var(--violet); }
+@media (max-width: 640px) { .dt-head { display: none; } .dt-row { grid-template-columns: 1fr; } }
+
+/* ── methods table ── */
+.meth-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.mt-head { display: grid; grid-template-columns: 190px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.mt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.mt-row { display: grid; grid-template-columns: 190px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.mt-row:last-child { border-bottom: none; }
+.mt-row > * { padding: 10px 14px; font-size: .82rem; }
+.mt-name { font-family: 'JetBrains Mono', monospace; color: var(--sky); font-size: .77rem; font-weight: 600; }
+.mt-desc { color: var(--fg2); }
+@media (max-width: 640px) { .mt-head { display: none; } .mt-row { grid-template-columns: 1fr; } }
+
+/* ── opt table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-head { display: grid; grid-template-columns: 200px 160px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 200px 160px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key  { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-type { font-family: 'JetBrains Mono', monospace; color: #c084fc; font-size: .75rem; }
+.opt-desc { color: var(--fg2); }
+@media (max-width: 640px) { .opt-head { display: none; } .opt-row { grid-template-columns: 1fr; } }
+
+/* ── error table ── */
+.err-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.err-head { display: grid; grid-template-columns: 230px 60px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.err-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.err-row { display: grid; grid-template-columns: 230px 60px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.err-row:last-child { border-bottom: none; }
+.err-row > * { padding: 10px 14px; font-size: .82rem; }
+.err-name { font-family: 'JetBrains Mono', monospace; color: var(--red); font-size: .77rem; }
+.err-status { font-family: 'JetBrains Mono', monospace; font-size: .78rem; color: var(--amber); text-align: center; }
+.err-desc { color: var(--fg2); }
+@media (max-width: 640px) { .err-head { display: none; } .err-row { grid-template-columns: 1fr; } }
+
+/* ── card grid ── */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-title { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.card-sub   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── tabs ── */
+.tabs { margin: 1.4rem 0; }
+.tab-buttons { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+.tab-btn {
+  font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+  color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 8px 14px; cursor: pointer; margin-bottom: -1px; transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--fg2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #021a0f; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 29</div>
+  <h1>File Storage</h1>
+  <p class="header-sub">
+    Armazenamento de arquivos unificado com <code>@nestjs/storage</code> —
+    discos locais, S3, R2, MinIO, B2 e GCS via endpoint S3-compatível,
+    upload direto do browser, URLs assinadas, streaming, multipart e testes com <code>InMemoryDisk</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Task Scheduling</a><span>›</span>
+    <a href="#">Queues</a><span>›</span>
+    <a href="#">HTTP Client</a><span>›</span>
+    <a href="#">i18n</a><span>›</span>
+    <a href="#">Mail</a><span>›</span>
+    <a href="#" class="active">File Storage</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#discos">Discos</a>
+    <a href="#metodos">Métodos</a>
+    <a href="#uploads">Uploads HTTP</a>
+    <a href="#urls-assinadas">URLs Assinadas</a>
+    <a href="#erros">Erros</a>
+    <a href="#producao">Produção</a>
+    <a href="#testing">Testing</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>@nestjs/storage — API única para qualquer backend de arquivos</h2>
+  <p>
+    O <code>@nestjs/storage</code> abstrai o armazenamento de arquivos atrás de uma interface
+    de disco (<code>StorageDisk</code>) que funciona igual com sistema de arquivos local,
+    Amazon S3, Cloudflare R2, MinIO, Backblaze B2 e Google Cloud Storage (via endpoint S3-compatível).
+    Troque o disco em produção sem alterar o código da aplicação — apenas a configuração muda.
+    Sem AWS SDK: requisições S3 usam <code>fetch</code> + Signature Version 4 nativos do Node.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-b">Controller / Service</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>@InjectDisk('photos')</code> ou <code>StorageDisk</code> (default) — DI resolve o disco correto</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">StorageDisk</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Interface unificada: <code>put()</code>, <code>get()</code>, <code>delete()</code>, <code>list()</code>, <code>signedUrl()</code>, <code>signedUpload()</code></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">LocalDisk</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">Sistema de arquivos local (<code>storage/photos/</code>). Escrita atômica via arquivo temporário. Aviso em <code>NODE_ENV=production</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">S3Disk</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">AWS S3, Cloudflare R2, MinIO, B2, GCS via endpoint S3. Multipart automático, retry com backoff, Sig V4 sem AWS SDK.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">InMemoryDisk</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">Em memória. Mesmas regras de key, ranges, listings e URLs assinadas. <code>keys()</code> + <code>clear()</code> para testes. Nunca usa disco real.</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Múltiplos discos</div>
+      <div class="card-sub">por nome</div>
+      <div class="card-desc">Configure <code>photos</code>, <code>private</code>, <code>backups</code> separados. Inject com <code>@InjectDisk('photos')</code> ou selecione em runtime com <code>storage.disk('photos')</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Escrita atômica</div>
+      <div class="card-sub">sem parciais</div>
+      <div class="card-desc">Falhas de escrita não deixam arquivo corrompido. No LocalDisk, usa arquivo temporário. No S3Disk, aborta o upload multipart. Mismatch de size lança <code>StorageBodyLengthError</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">URLs assinadas</div>
+      <div class="card-sub">download + upload</div>
+      <div class="card-desc"><code>signedUrl()</code> para download privado. <code>signedUpload()</code> para upload direto do browser — sem passar pelo servidor. Rotação de chaves com múltiplas chaves de verificação.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sem AWS SDK</div>
+      <div class="card-sub">fetch + Sig V4</div>
+      <div class="card-desc">Signature Version 4 implementado sobre <code>node:crypto</code> e <code>fetch</code> nativos. Suporte a credenciais dinâmicas (função chamada antes de cada request).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e registro do StorageModule</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Shell</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/storage @nestjs/config</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">storage.config.ts — factory de opções</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">StorageModuleOptions</span>, <span class="tp">LocalDisk</span>, <span class="tp">S3Disk</span> } <span class="kw">from</span> <span class="str">'@nestjs/storage'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="fn">randomBytes</span> } <span class="kw">from</span> <span class="str">'node:crypto'</span>;
+
+<span class="cm">// Chave de assinatura para URLs assinadas (mínimo 32 chars)</span>
+<span class="kw">const</span> <span class="prop">signingKey</span> = process.<span class="prop">env</span>.<span class="env">STORAGE_SIGNING_KEY</span> ?? <span class="fn">randomBytes</span>(<span class="num">32</span>).<span class="fn">toString</span>(<span class="str">'hex'</span>);
+
+<span class="kw">export function</span> <span class="fn">createStorageOptions</span>(<span class="prop">config</span>: <span class="tp">ConfigService</span>): <span class="tp">StorageModuleOptions</span> {
+  <span class="kw">const</span> <span class="prop">isProd</span> = <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'NODE_ENV'</span>) === <span class="str">'production'</span>;
+
+  <span class="kw">return</span> {
+    <span class="cm">// Disco usado quando injetado como "StorageDisk" (sem nome)</span>
+    <span class="prop">default</span>: <span class="str">'private'</span>,
+
+    <span class="prop">disks</span>: {
+      <span class="cm">// Disco público — fotos de perfil, assets públicos</span>
+      <span class="prop">photos</span>: <span class="prop">isProd</span>
+        ? <span class="kw">new</span> <span class="tp">S3Disk</span>({
+            <span class="prop">bucket</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'PHOTOS_BUCKET'</span>),
+            <span class="prop">region</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'AWS_REGION'</span>),
+            <span class="prop">publicUrl</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'PHOTOS_CDN_URL'</span>),
+          })
+        : <span class="kw">new</span> <span class="tp">LocalDisk</span>({
+            <span class="prop">root</span>: <span class="str">'storage/photos'</span>,
+            <span class="prop">publicUrl</span>: <span class="str">'http://localhost:3000/photos'</span>,
+          }),
+
+      <span class="cm">// Disco privado — documentos, faturas, dados sensíveis</span>
+      <span class="prop">private</span>: <span class="prop">isProd</span>
+        ? <span class="kw">new</span> <span class="tp">S3Disk</span>({
+            <span class="prop">bucket</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'PRIVATE_BUCKET'</span>),
+            <span class="prop">region</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'AWS_REGION'</span>),
+            <span class="prop">serverSideEncryption</span>: <span class="str">'aws:kms'</span>,
+            <span class="prop">kmsKeyId</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'KMS_KEY_ID'</span>),
+          })
+        : <span class="kw">new</span> <span class="tp">LocalDisk</span>({
+            <span class="prop">root</span>: <span class="str">'storage/private'</span>,
+            <span class="cm">// Habilita URLs assinadas para downloads controlados</span>
+            <span class="prop">signedUrls</span>: {
+              <span class="prop">baseUrl</span>: <span class="str">'http://localhost:3000/files'</span>,
+              <span class="prop">keys</span>: [<span class="prop">signingKey</span>],  <span class="cm">// array permite rotação de chave</span>
+            },
+          }),
+    },
+  };
+}
+
+<span class="cm">// Opções globais do módulo:</span>
+<span class="cm">// isGlobal: true (padrão) → StorageDisk, Storage e @InjectDisk disponíveis em todo o app</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — registrando o StorageModule</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">StorageModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/storage'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigModule</span>, <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="fn">createStorageOptions</span> } <span class="kw">from</span> <span class="str">'./storage.config'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({ <span class="prop">isGlobal</span>: <span class="bool">true</span> }),
+    <span class="tp">StorageModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="fn">useFactory</span>: <span class="fn">createStorageOptions</span>,
+      <span class="cm">// imports: [] caso a factory precise de outros módulos</span>
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// Injeção em um service:</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DocumentsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private readonly</span> <span class="prop">disk</span>: <span class="tp">StorageDisk</span>,              <span class="cm">// disco default ('private')</span>
+    <span class="dec">@InjectDisk</span>(<span class="str">'photos'</span>) <span class="kw">private readonly</span> <span class="prop">photos</span>: <span class="tp">StorageDisk</span>,  <span class="cm">// disco nomeado</span>
+    <span class="kw">private readonly</span> <span class="prop">storage</span>: <span class="tp">Storage</span>,               <span class="cm">// acesso a todos os discos</span>
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">uploadUserPhoto</span>(<span class="prop">userId</span>: <span class="kw">string</span>, <span class="prop">buffer</span>: <span class="tp">Buffer</span>) {
+    <span class="kw">const</span> <span class="prop">key</span> = <span class="str">`users/<span class="env">${userId}</span>/avatar.jpg`</span>;
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">photos</span>.<span class="fn">put</span>(<span class="prop">key</span>, <span class="prop">buffer</span>, { <span class="prop">contentType</span>: <span class="str">'image/jpeg'</span> });
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">photos</span>.<span class="fn">url</span>(<span class="prop">key</span>);  <span class="cm">// URL pública via publicUrl</span>
+  }
+
+  <span class="kw">async</span> <span class="fn">selectDiskAtRuntime</span>(<span class="prop">diskName</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">storage</span>.<span class="fn">disk</span>(<span class="prop">diskName</span>);  <span class="cm">// Storage.disk() para seleção dinâmica</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="opt-table">
+    <div class="opt-head"><span>Opção do módulo</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="opt-row"><div class="opt-key">disks</div><div class="opt-type">Record&lt;string, StorageDisk&gt;</div><div class="opt-desc">Obrigatório. Instâncias de disco ou classes que o Nest instancia via DI.</div></div>
+    <div class="opt-row"><div class="opt-key">default</div><div class="opt-type">string</div><div class="opt-desc">Obrigatório quando há mais de um disco. Nome do disco injetado como <code>StorageDisk</code>.</div></div>
+    <div class="opt-row"><div class="opt-key">imports</div><div class="opt-type">Module[]</div><div class="opt-desc">Módulos cujos exports são disponibilizados para classes de disco injetadas.</div></div>
+    <div class="opt-row"><div class="opt-key">isGlobal</div><div class="opt-type">boolean</div><div class="opt-desc">Padrão <code>true</code>. Registra <code>Storage</code>, <code>StorageDisk</code> e discos nomeados globalmente.</div></div>
+  </div>
+</section>
+
+<!-- 3. DISCOS -->
+<section id="discos">
+  <div class="section-num">03 — Discos</div>
+  <h2>LocalDisk, S3Disk e InMemoryDisk</h2>
+
+  <div class="disk-table">
+    <div class="dt-head"><span>Disco</span><span>Descrição e opções-chave</span><span>Uso</span></div>
+    <div class="dt-row">
+      <div class="dt-name">LocalDisk</div>
+      <div class="dt-desc">Sistema de arquivos local. <code>root</code> criado no startup. Escrita atômica via temp file. <code>publicUrl</code> para URL pública. <code>signedUrls.baseUrl + keys</code> para downloads controlados. <code>path(key)</code> retorna caminho absoluto.</div>
+      <div class="dt-env env-dev">dev</div>
+    </div>
+    <div class="dt-row">
+      <div class="dt-name">S3Disk</div>
+      <div class="dt-desc">AWS S3 e compatíveis. Sem AWS SDK — apenas <code>fetch</code> + Sig V4. Multipart automático (8 MiB, concurrency 4). Retry 3x com backoff exponencial. <code>batchDelete</code> para deletar múltiplos eficientemente.</div>
+      <div class="dt-env env-prod">produção</div>
+    </div>
+    <div class="dt-row">
+      <div class="dt-name">InMemoryDisk</div>
+      <div class="dt-desc">Armazenamento em RAM. Mesmas regras de key, ranges, paginação e URLs assinadas dos outros discos. <code>keys()</code> lista tudo. <code>clear()</code> reseta entre testes. Permite <code>a</code> e <code>a/b</code> como chaves simultâneas.</div>
+      <div class="dt-env env-test">test</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-s3')">AWS S3</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-r2')">Cloudflare R2</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-minio')">MinIO</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-gcs')">GCS</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-s3">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">S3Disk — AWS S3 com KMS e multipart</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">S3Disk</span>({
+  <span class="prop">bucket</span>: <span class="str">'my-private-bucket'</span>,
+  <span class="prop">region</span>: <span class="str">'us-east-1'</span>,
+
+  <span class="cm">// Credenciais: variáveis de ambiente AWS_* ou objeto explícito ou função dinâmica</span>
+  <span class="cm">// credentials: { accessKeyId: '...', secretAccessKey: '...' }</span>
+  <span class="cm">// credentials: async () => fetchTemporaryCredentials() ← chamada antes de cada request</span>
+
+  <span class="cm">// KMS: criptografia gerenciada por chave própria</span>
+  <span class="prop">serverSideEncryption</span>: <span class="str">'aws:kms'</span>,
+  <span class="prop">kmsKeyId</span>: process.<span class="prop">env</span>.<span class="env">KMS_KEY_ID</span>,
+
+  <span class="cm">// Multipart: padrão 8 MiB por parte, concurrency 4</span>
+  <span class="prop">multipart</span>: { <span class="prop">partSize</span>: <span class="num">16</span> * <span class="num">1024</span> * <span class="num">1024</span>, <span class="prop">concurrency</span>: <span class="num">8</span> },
+
+  <span class="cm">// Retry: 3 tentativas, backoff 100ms→200ms→400ms, max 20s, full jitter</span>
+  <span class="prop">retry</span>: { <span class="prop">attempts</span>: <span class="num">3</span>, <span class="prop">backoff</span>: { <span class="prop">delay</span>: <span class="num">100</span>, <span class="prop">factor</span>: <span class="num">2</span>, <span class="prop">maxDelay</span>: <span class="num">20_000</span> } },
+
+  <span class="cm">// batchDelete: true (padrão) — delete eficiente de múltiplas chaves</span>
+  <span class="prop">timeout</span>: <span class="num">30_000</span>,  <span class="cm">// timeout por request HTTP</span>
+
+  <span class="cm">// prefix: 'tenant-123/' — isola namespace sem bucket dedicado</span>
+})</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-r2">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">S3Disk — Cloudflare R2</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">S3Disk</span>({
+  <span class="prop">bucket</span>: <span class="str">'my-r2-bucket'</span>,
+  <span class="prop">region</span>: <span class="str">'auto'</span>,  <span class="cm">// obrigatório para R2</span>
+  <span class="prop">endpoint</span>: <span class="str">`https://<span class="env">${ACCOUNT_ID}</span>.r2.cloudflarestorage.com`</span>,
+  <span class="prop">credentials</span>: {
+    <span class="prop">accessKeyId</span>: process.<span class="prop">env</span>.<span class="env">R2_ACCESS_KEY_ID</span>,
+    <span class="prop">secretAccessKey</span>: process.<span class="prop">env</span>.<span class="env">R2_SECRET_ACCESS_KEY</span>,
+  },
+  <span class="cm">// publicUrl: 'https://pub-xxx.r2.dev' se o bucket for público</span>
+})
+
+<span class="cm">// R2 não suporta batchDelete — defina batchDelete: false se usar delete em massa</span>
+<span class="cm">// R2 não tem KMS — sem serverSideEncryption</span>
+<span class="cm">// R2 não tem taxa de egress para a internet — zero custo de saída</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-minio">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">S3Disk — MinIO (self-hosted ou cloud)</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">S3Disk</span>({
+  <span class="prop">bucket</span>: <span class="str">'my-bucket'</span>,
+  <span class="prop">region</span>: <span class="str">'us-east-1'</span>,  <span class="cm">// qualquer valor — MinIO ignora</span>
+  <span class="prop">endpoint</span>: <span class="str">'http://localhost:9000'</span>,  <span class="cm">// ou seu servidor MinIO</span>
+  <span class="prop">forcePathStyle</span>: <span class="bool">true</span>,  <span class="cm">// OBRIGATÓRIO para MinIO — evita DNS virtual-hosted</span>
+  <span class="prop">credentials</span>: {
+    <span class="prop">accessKeyId</span>: process.<span class="prop">env</span>.<span class="env">MINIO_ACCESS_KEY</span>,
+    <span class="prop">secretAccessKey</span>: process.<span class="prop">env</span>.<span class="env">MINIO_SECRET_KEY</span>,
+  },
+})
+
+<span class="cm">// MinIO é excelente para dev/staging local:</span>
+<span class="cm">// docker run -p 9000:9000 -p 9001:9001 minio/minio server /data --console-address ':9001'</span>
+<span class="cm">// Comportamento idêntico ao S3 — incluindo URLs pré-assinadas</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-gcs">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">S3Disk — Google Cloud Storage via endpoint S3</span></div>
+        <pre><code><span class="cm">// GCS expõe endpoint S3-compatível com chaves HMAC</span>
+<span class="kw">new</span> <span class="tp">S3Disk</span>({
+  <span class="prop">bucket</span>: <span class="str">'my-gcs-bucket'</span>,
+  <span class="prop">region</span>: <span class="str">'auto'</span>,
+  <span class="prop">endpoint</span>: <span class="str">'https://storage.googleapis.com'</span>,
+  <span class="prop">credentials</span>: {
+    <span class="prop">accessKeyId</span>: process.<span class="prop">env</span>.<span class="env">GCS_HMAC_ACCESS_KEY</span>,      <span class="cm">// HMAC key ID</span>
+    <span class="prop">secretAccessKey</span>: process.<span class="prop">env</span>.<span class="env">GCS_HMAC_SECRET</span>,        <span class="cm">// HMAC secret</span>
+  },
+  <span class="prop">batchDelete</span>: <span class="bool">false</span>,  <span class="cm">// GCS não suporta Multi-Object Delete do S3</span>
+})
+
+<span class="cm">// Crie as chaves HMAC no console GCS ou via gcloud:</span>
+<span class="cm">// gcloud storage hmac create SERVICE_ACCOUNT_EMAIL --project=PROJECT_ID</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Regras de key:</strong> uma key é um caminho relativo separado por <code>/</code> de até 1024 bytes UTF-8. Não pode conter segmentos vazios, <code>.</code>, <code>..</code>, backslashes ou caracteres de controle. O motor bloqueia escapes de path — mas isso não impede acesso a outros arquivos no mesmo disco. <strong>Sempre construa keys a partir de IDs que você controla</strong>, não de input do usuário diretamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. MÉTODOS -->
+<section id="metodos">
+  <div class="section-num">04 — Métodos do Disco</div>
+  <h2>API de I/O — mesma interface em todos os discos</h2>
+
+  <div class="meth-table">
+    <div class="mt-head"><span>Método</span><span>Descrição</span></div>
+    <div class="mt-row"><div class="mt-name">put(key, body, opts)</div><div class="mt-desc">Escrita atômica. Aceita <code>Buffer</code>, <code>string</code>, <code>Uint8Array</code>, Node stream, Web <code>ReadableStream</code> ou async iterable. Retorna <code>{key, size, contentType, etag}</code>. <code>contentType</code> inferido da extensão por padrão.</div></div>
+    <div class="mt-row"><div class="mt-name">get(key, opts)</div><div class="mt-desc">Retorna metadados + body como Node stream. <code>range: {start, end}</code> ou <code>{suffix}</code> para download parcial.</div></div>
+    <div class="mt-row"><div class="mt-name">getBuffer(key)</div><div class="mt-desc">Retorna o arquivo inteiro como <code>Buffer</code>. Conveniente para arquivos pequenos.</div></div>
+    <div class="mt-row"><div class="mt-name">getText(key)</div><div class="mt-desc">Retorna o arquivo inteiro como <code>string</code>. Útil para JSON, CSV, templates.</div></div>
+    <div class="mt-row"><div class="mt-name">stat(key)</div><div class="mt-desc">Metadados sem body: <code>size</code>, <code>contentType</code>, <code>etag</code>, <code>lastModified</code>, <code>metadata</code>.</div></div>
+    <div class="mt-row"><div class="mt-name">exists(key)</div><div class="mt-desc">Retorna <code>boolean</code>. Chama <code>stat()</code> internamente — evite duplicar.</div></div>
+    <div class="mt-row"><div class="mt-name">delete(keys)</div><div class="mt-desc">Aceita uma key ou array. Chaves ausentes são ignoradas (não lança erro). S3: usa batch delete quando <code>batchDelete: true</code>.</div></div>
+    <div class="mt-row"><div class="mt-name">list(opts)</div><div class="mt-desc">Página de <code>{key, size, lastModified, etag}</code> em ordem UTF-8. Opções: <code>prefix</code>, <code>cursor</code>, <code>limit</code> (até 1000).</div></div>
+    <div class="mt-row"><div class="mt-name">listAll(opts)</div><div class="mt-desc">Itera todas as páginas automaticamente. Retorna async iterable.</div></div>
+    <div class="mt-row"><div class="mt-name">copy(from, to)</div><div class="mt-desc">Copia dentro do mesmo disco, incluindo metadados. Atômico no S3.</div></div>
+    <div class="mt-row"><div class="mt-name">move(from, to)</div><div class="mt-desc">Copia depois deleta a origem. Dentro do mesmo disco.</div></div>
+    <div class="mt-row"><div class="mt-name">url(key)</div><div class="mt-desc">URL pública sob <code>publicUrl</code>. Lança se nenhuma <code>publicUrl</code> configurada.</div></div>
+    <div class="mt-row"><div class="mt-name">signedUrl(key, opts)</div><div class="mt-desc">URL de download com expiração. <code>expiresIn</code>: string (<code>'5m'</code>, <code>'1h'</code>) ou ms. Padrão 15min, máx 7 dias. Opts: <code>filename</code>, <code>disposition</code>.</div></div>
+    <div class="mt-row"><div class="mt-name">signedUpload(key, opts)</div><div class="mt-desc">Info para upload direto do browser: <code>{url, method: 'PUT', headers, expiresAt}</code>. <code>contentType</code> obrigatório. Opts: <code>contentLength</code>, <code>expiresIn</code>.</div></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Exemplos de uso comum</span></div>
+    <pre><code><span class="cm">// 1. Salvar PDF gerado dinamicamente com metadados</span>
+<span class="kw">const</span> { <span class="prop">key</span>, <span class="prop">size</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">put</span>(
+  <span class="str">`invoices/<span class="env">${order.id}</span>.pdf`</span>,
+  <span class="kw">await</span> <span class="fn">renderInvoice</span>(<span class="prop">order</span>),
+  {
+    <span class="prop">contentType</span>: <span class="str">'application/pdf'</span>,
+    <span class="prop">metadata</span>: { <span class="prop">orderId</span>: <span class="prop">order</span>.<span class="prop">id</span>, <span class="prop">customerId</span>: <span class="prop">order</span>.<span class="prop">customerId</span> },
+    <span class="prop">cacheControl</span>: <span class="str">'private, max-age=3600'</span>,
+  },
+);
+<span class="fn">console</span>.<span class="fn">log</span>(<span class="str">`Saved <span class="env">${size}</span> bytes at <span class="env">${key}</span>`</span>);
+
+<span class="cm">// 2. URL assinada para download privado (5 minutos)</span>
+<span class="kw">const</span> <span class="prop">downloadUrl</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">signedUrl</span>(
+  <span class="str">`invoices/<span class="env">${order.id}</span>.pdf`</span>,
+  { <span class="prop">expiresIn</span>: <span class="str">'5m'</span>, <span class="prop">filename</span>: <span class="str">`invoice-<span class="env">${order.number}</span>.pdf`</span> },
+);
+
+<span class="cm">// 3. Streaming de arquivo grande como resposta HTTP</span>
+<span class="kw">const</span> { <span class="prop">body</span>, <span class="prop">contentType</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">get</span>(<span class="str">'videos/intro.mp4'</span>);
+<span class="prop">res</span>.<span class="fn">setHeader</span>(<span class="str">'Content-Type'</span>, <span class="prop">contentType</span>);
+<span class="prop">body</span>.<span class="fn">pipe</span>(<span class="prop">res</span>);
+
+<span class="cm">// 4. Download parcial com range (stream de vídeo)</span>
+<span class="kw">const</span> { <span class="prop">body</span>: <span class="prop">chunk</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">get</span>(<span class="str">'videos/intro.mp4'</span>, {
+  <span class="prop">range</span>: { <span class="prop">start</span>: <span class="num">0</span>, <span class="prop">end</span>: <span class="num">1_000_000</span> },  <span class="cm">// bytes 0–1MB (inclusive)</span>
+});
+
+<span class="cm">// 5. Listar todos os arquivos de um usuário</span>
+<span class="kw">const</span> <span class="prop">files</span> = [];
+<span class="kw">for await</span> (<span class="kw">const</span> <span class="prop">file</span> <span class="kw">of</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">listAll</span>({ <span class="prop">prefix</span>: <span class="str">`users/<span class="env">${userId}</span>/`</span> })) {
+  <span class="prop">files</span>.<span class="fn">push</span>(<span class="prop">file</span>);
+}
+
+<span class="cm">// 6. Cancelar operação longa com AbortSignal</span>
+<span class="kw">const</span> <span class="prop">controller</span> = <span class="kw">new</span> <span class="tp">AbortController</span>();
+<span class="fn">setTimeout</span>(() => <span class="prop">controller</span>.<span class="fn">abort</span>(), <span class="num">5000</span>);  <span class="cm">// cancela após 5s</span>
+<span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">put</span>(<span class="prop">key</span>, <span class="prop">largeStream</span>, { <span class="prop">signal</span>: <span class="prop">controller</span>.<span class="prop">signal</span> });</code></pre>
+  </div>
+</section>
+
+<!-- 5. UPLOADS HTTP -->
+<section id="uploads">
+  <div class="section-num">05 — Uploads HTTP</div>
+  <h2>uploadToDisk(), serveFile() e detecção de content type</h2>
+  <p>
+    Os helpers HTTP integram o módulo com o pipeline de request do NestJS —
+    upload via Multer, download com suporte a <code>Range</code> e <code>If-None-Match</code>,
+    e detecção de tipo por magic bytes (não pelo header <code>Content-Type</code> do cliente).
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Controller — upload com FileInterceptor + uploadToDisk</span></div>
+    <pre><code><span class="kw">import</span> { <span class="fn">uploadToDisk</span>, <span class="fn">serveFile</span>, <span class="fn">detectContentType</span>, <span class="tp">StoredUpload</span> } <span class="kw">from</span> <span class="str">'@nestjs/storage'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'documents'</span>)
+<span class="kw">export class</span> <span class="tp">DocumentsController</span> {
+  <span class="kw">constructor</span>(
+    <span class="dec">@InjectDisk</span>(<span class="str">'private'</span>) <span class="kw">private readonly</span> <span class="prop">disk</span>: <span class="tp">StorageDisk</span>,
+  ) {}
+
+  <span class="dec">@Post</span>(<span class="str">'upload'</span>)
+  <span class="dec">@UseInterceptors</span>(
+    <span class="fn">FileInterceptor</span>(<span class="str">'file'</span>, {
+      <span class="prop">storage</span>: <span class="fn">uploadToDisk</span>({
+        <span class="prop">disk</span>: <span class="str">'private'</span>,  <span class="cm">// ou instância de StorageDisk</span>
+
+        <span class="cm">// Content types permitidos — outros retornam 415 antes de gravar</span>
+        <span class="prop">contentTypes</span>: [<span class="str">'application/pdf'</span>, <span class="str">'image/jpeg'</span>, <span class="str">'image/png'</span>],
+
+        <span class="cm">// Detecta por magic bytes (primeiros 4 KiB por padrão)</span>
+        <span class="cm">// — ignora o Content-Type mentiroso do cliente</span>
+        <span class="fn">detectContentType</span>(<span class="prop">bytes</span>) {
+          <span class="kw">return</span> <span class="fn">detectContentType</span>(<span class="prop">bytes</span>);  <span class="cm">// JPEG/PNG/GIF/WebP/AVIF/HEIC/PDF</span>
+        },
+
+        <span class="cm">// Key dinâmica baseada no request (evita colisões e traversal)</span>
+        <span class="fn">key</span>(<span class="prop">file</span>, <span class="prop">req</span>) {
+          <span class="kw">const</span> <span class="prop">ext</span> = <span class="prop">file</span>.<span class="prop">contentType</span>?.<span class="fn">split</span>(<span class="str">'/'</span>)[<span class="num">1</span>] ?? <span class="str">'bin'</span>;
+          <span class="kw">return</span> <span class="str">`users/<span class="env">${req.user.id}</span>/docs/<span class="env">${Date.now()}</span>.<span class="env">${ext}</span>`</span>;
+        },
+
+        <span class="cm">// Metadados associados ao arquivo</span>
+        <span class="fn">metadata</span>(<span class="prop">file</span>, <span class="prop">req</span>) {
+          <span class="kw">return</span> { <span class="prop">uploadedBy</span>: <span class="prop">req</span>.<span class="prop">user</span>.<span class="prop">id</span>, <span class="prop">originalName</span>: <span class="prop">file</span>.<span class="prop">originalname</span> };
+        },
+      }),
+    }),
+  )
+  <span class="kw">async</span> <span class="fn">upload</span>(<span class="dec">@UploadedFile</span>() <span class="prop">file</span>: <span class="tp">StoredUpload</span>) {
+    <span class="cm">// StoredUpload adiciona: key, disk, contentType, etag</span>
+    <span class="kw">return</span> { <span class="prop">key</span>: <span class="prop">file</span>.<span class="prop">key</span>, <span class="prop">contentType</span>: <span class="prop">file</span>.<span class="prop">contentType</span>, <span class="prop">size</span>: <span class="prop">file</span>.<span class="prop">size</span> };
+  }
+
+  <span class="dec">@Get</span>(<span class="str">':key(*)'</span>)
+  <span class="kw">async</span> <span class="fn">download</span>(
+    <span class="dec">@Param</span>(<span class="str">'key'</span>) <span class="prop">key</span>: <span class="kw">string</span>,
+    <span class="dec">@Req</span>() <span class="prop">req</span>: <span class="tp">Request</span>,
+    <span class="dec">@Res</span>() <span class="prop">res</span>: <span class="tp">Response</span>,
+  ) {
+    <span class="cm">// serveFile: suporte automático a Range e If-None-Match (304)</span>
+    <span class="kw">await</span> <span class="fn">serveFile</span>(<span class="kw">this</span>.<span class="prop">disk</span>, <span class="prop">key</span>, {
+      <span class="prop">res</span>,
+      <span class="prop">req</span>,
+      <span class="prop">disposition</span>: <span class="str">'attachment'</span>,   <span class="cm">// 'inline' para preview no browser</span>
+      <span class="prop">filename</span>: <span class="str">`document-<span class="env">${key.split('/').pop()}</span>`</span>,
+      <span class="prop">cacheControl</span>: <span class="str">'private, max-age=300'</span>,
+    });
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>413 e 415 automáticos:</strong> o <code>uploadToDisk</code> rejeita arquivos acima do limite de tamanho com <code>413</code> e tipos não permitidos com <code>415</code> <em>antes</em> de qualquer escrita no disco. O <code>contentType</code> armazenado é o detectado por magic bytes, nunca o <code>Content-Type</code> enviado pelo cliente — mesmo que o cliente minta, o arquivo correto é armazenado com o tipo real.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. URLS ASSINADAS -->
+<section id="urls-assinadas">
+  <div class="section-num">06 — URLs Assinadas</div>
+  <h2>Downloads privados e upload direto do browser</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">signedUrl + signedUpload — fluxos completos</span></div>
+    <pre><code><span class="cm">// ─── Download privado ───────────────────────────────────────</span>
+<span class="dec">@Get</span>(<span class="str">'invoices/:id/download'</span>)
+<span class="kw">async</span> <span class="fn">getDownloadLink</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) <span class="prop">id</span>: <span class="kw">string</span>) {
+  <span class="kw">const</span> <span class="prop">key</span> = <span class="str">`invoices/<span class="env">${id}</span>.pdf`</span>;
+  <span class="kw">const</span> <span class="prop">url</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">signedUrl</span>(<span class="prop">key</span>, {
+    <span class="prop">expiresIn</span>: <span class="str">'10m'</span>,                       <span class="cm">// ou 600_000 (ms)</span>
+    <span class="prop">filename</span>: <span class="str">`invoice-<span class="env">${id}</span>.pdf`</span>,          <span class="cm">// Content-Disposition filename</span>
+    <span class="prop">disposition</span>: <span class="str">'attachment'</span>,              <span class="cm">// 'inline' abre no browser</span>
+  });
+  <span class="kw">return</span> { <span class="prop">url</span> };
+}
+
+<span class="cm">// ─── Servindo URLs assinadas via app (LocalDisk) ─────────────</span>
+<span class="dec">@Get</span>(<span class="str">'files'</span>)  <span class="cm">// baseUrl: 'http://localhost:3000/files'</span>
+<span class="kw">async</span> <span class="fn">servePrivate</span>(<span class="dec">@Req</span>() <span class="prop">req</span>: <span class="tp">Request</span>, <span class="dec">@Res</span>() <span class="prop">res</span>: <span class="tp">Response</span>) {
+  <span class="kw">await</span> <span class="fn">serveSignedUrl</span>(<span class="kw">this</span>.<span class="prop">disk</span>, { <span class="prop">req</span>, <span class="prop">res</span> });
+  <span class="cm">// Verifica assinatura: rota + key + expiração + filename</span>
+  <span class="cm">// Link adulterado ou rota errada → 403 StorageSignedUrlError</span>
+}
+
+<span class="cm">// ─── Upload direto do browser (sem trafegar pelo servidor) ───</span>
+<span class="dec">@Post</span>(<span class="str">'presign'</span>)
+<span class="kw">async</span> <span class="fn">getUploadUrl</span>(<span class="dec">@Body</span>() <span class="prop">body</span>: { <span class="prop">filename</span>: <span class="kw">string</span>; <span class="prop">contentType</span>: <span class="kw">string</span> }) {
+  <span class="kw">const</span> <span class="prop">key</span> = <span class="str">`incoming/<span class="env">${Date.now()}</span>-<span class="env">${body.filename}</span>`</span>;
+  <span class="kw">const</span> { <span class="prop">url</span>, <span class="prop">method</span>, <span class="prop">headers</span>, <span class="prop">expiresAt</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">disk</span>.<span class="fn">signedUpload</span>(<span class="prop">key</span>, {
+    <span class="prop">contentType</span>: <span class="prop">body</span>.<span class="prop">contentType</span>,  <span class="cm">// obrigatório — validado na assinatura</span>
+    <span class="prop">expiresIn</span>: <span class="str">'15m'</span>,
+    <span class="cm">// contentLength: 1024 * 1024 — limita tamanho quando informado</span>
+  });
+  <span class="kw">return</span> { <span class="prop">key</span>, <span class="prop">url</span>, <span class="prop">method</span>, <span class="prop">headers</span>, <span class="prop">expiresAt</span> };
+}
+
+<span class="cm">// No frontend — upload direto com fetch (sem passar pelo NestJS):</span>
+<span class="cm">// await fetch(url, { method, headers: { ...headers, 'Content-Type': contentType }, body: file })</span>
+
+<span class="cm">// Recebendo o upload assinado (LocalDisk — equivalente ao PUT direto no S3):</span>
+<span class="dec">@Put</span>(<span class="str">'upload/:key(*)'</span>)
+<span class="kw">async</span> <span class="fn">receiveUpload</span>(<span class="dec">@Req</span>() <span class="prop">req</span>: <span class="tp">Request</span>, <span class="dec">@Res</span>() <span class="prop">res</span>: <span class="tp">Response</span>) {
+  <span class="kw">await</span> <span class="fn">receiveSignedUpload</span>(<span class="kw">this</span>.<span class="prop">disk</span>, {
+    <span class="prop">req</span>, <span class="prop">res</span>,
+    <span class="prop">maxSize</span>: <span class="num">10</span> * <span class="num">1024</span> * <span class="num">1024</span>,  <span class="cm">// 10 MiB — para uploads sem contentLength</span>
+  });
+}
+
+<span class="cm">// Rotação de chave de assinatura (zero downtime):</span>
+<span class="cm">// signedUrls: { keys: [novaChave, chaveAntiga] }</span>
+<span class="cm">// A primeira chave assina. Todas as chaves verificam. Remova a antiga depois.</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Upload direto do browser (S3Disk):</strong> <code>signedUpload()</code> retorna a URL pré-assinada do S3/R2 — o cliente faz <code>PUT</code> direto sem passar pelo NestJS. Configure CORS no bucket para permitir <code>PUT</code> e o header <code>Content-Type</code> do seu domínio. No LocalDisk, o upload passa pelo helper <code>receiveSignedUpload()</code> no servidor. URLs assinadas não podem ser revogadas antes do vencimento — mantenha-as de vida curta.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ERROS -->
+<section id="erros">
+  <div class="section-num">07 — Erros</div>
+  <h2>Hierarquia StorageError — mapeie para HTTP no seu código</h2>
+  <p>
+    Todos os erros estendem <code>StorageError</code>. Nenhum é <code>HttpException</code> —
+    mapeie-os em um filtro de exceção ou diretamente no catch do seu service.
+  </p>
+
+  <div class="err-table">
+    <div class="err-head"><span>Erro</span><span>HTTP</span><span>Quando ocorre</span></div>
+    <div class="err-row">
+      <div class="err-name">StorageFileNotFoundError</div>
+      <div class="err-status">404</div>
+      <div class="err-desc">Key ausente em <code>get()</code>, <code>stat()</code>, <code>copy()</code> ou <code>move()</code>. No S3 sem <code>ListBucket</code>, arquivos ausentes retornam <code>403</code> — configure a IAM corretamente.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageInvalidKeyError</div>
+      <div class="err-status">400</div>
+      <div class="err-desc">Key com segmento vazio, <code>..</code>, <code>.</code>, backslash ou caractere de controle. Lançado antes de qualquer I/O.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageBodyLengthError</div>
+      <div class="err-status">400</div>
+      <div class="err-desc">O body escrito tem tamanho diferente do <code>contentLength</code> informado. Indica upload interrompido ou truncado.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageRangeNotSatisfiableError</div>
+      <div class="err-status">416</div>
+      <div class="err-desc">Range começa além do fim do arquivo. Responda com <code>Content-Range: bytes */&lt;total&gt;</code>.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageKeyConflictError</div>
+      <div class="err-status">409</div>
+      <div class="err-desc">LocalDisk: impossível ter <code>a</code> (arquivo) e <code>a/b</code> (diretório) simultaneamente. No InMemoryDisk não ocorre.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageSignedUrlError</div>
+      <div class="err-status">403</div>
+      <div class="err-desc">Assinatura inválida, expirada, rota errada ou método errado. Propriedade <code>reason</code>: <code>'missing'</code>, <code>'invalid'</code>, <code>'expired'</code> ou <code>'method'</code>.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">StorageServiceError</div>
+      <div class="err-status">—</div>
+      <div class="err-desc">Falha do object store (S3, R2...). Propriedades: <code>code</code>, <code>upstreamStatus</code>, <code>requestId</code>, <code>operation</code>. Não mapeado para HTTP — depende do contexto.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Filtro de exceção — mapeando StorageError para HTTP</span></div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">StorageError</span>, <span class="tp">StorageFileNotFoundError</span>, <span class="tp">StorageInvalidKeyError</span>,
+  <span class="tp">StorageSignedUrlError</span>, <span class="tp">StorageRangeNotSatisfiableError</span>
+} <span class="kw">from</span> <span class="str">'@nestjs/storage'</span>;
+
+<span class="dec">@Catch</span>(<span class="tp">StorageError</span>)
+<span class="kw">export class</span> <span class="tp">StorageExceptionFilter</span> <span class="kw">implements</span> <span class="tp">ExceptionFilter</span> {
+  <span class="fn">catch</span>(<span class="prop">error</span>: <span class="tp">StorageError</span>, <span class="prop">host</span>: <span class="tp">ArgumentsHost</span>) {
+    <span class="kw">const</span> <span class="prop">res</span> = <span class="prop">host</span>.<span class="fn">switchToHttp</span>().<span class="fn">getResponse</span>();
+    <span class="kw">const</span> <span class="prop">status</span> =
+      <span class="prop">error</span> <span class="kw">instanceof</span> <span class="tp">StorageFileNotFoundError</span>       ? <span class="num">404</span> :
+      <span class="prop">error</span> <span class="kw">instanceof</span> <span class="tp">StorageInvalidKeyError</span>           ? <span class="num">400</span> :
+      <span class="prop">error</span> <span class="kw">instanceof</span> <span class="tp">StorageSignedUrlError</span>            ? <span class="num">403</span> :
+      <span class="prop">error</span> <span class="kw">instanceof</span> <span class="tp">StorageRangeNotSatisfiableError</span>  ? <span class="num">416</span> : <span class="num">500</span>;
+    <span class="prop">res</span>.<span class="fn">status</span>(<span class="prop">status</span>).<span class="fn">json</span>({ <span class="prop">error</span>: <span class="prop">error</span>.<span class="prop">message</span> });
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 8. PRODUÇÃO -->
+<section id="producao">
+  <div class="section-num">08 — Produção</div>
+  <h2>Checklist para deploy seguro</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Buckets separados</div>
+      <div class="card-sub">público vs privado</div>
+      <div class="card-desc">Fotos públicas em um bucket com CDN na frente. Documentos privados em outro, sem <code>publicUrl</code>. Nunca misture visibilidades no mesmo bucket.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">IAM mínimo</div>
+      <div class="card-sub">least privilege</div>
+      <div class="card-desc"><code>GetObject</code>, <code>PutObject</code>, <code>DeleteObject</code>, <code>ListBucket</code>. Sem <code>ListBucket</code>, arquivos ausentes retornam <code>403</code> em vez de <code>404</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Lifecycle rules</div>
+      <div class="card-sub">limpeza automática</div>
+      <div class="card-desc">Delete objetos <code>incoming/</code> abandonados e multipart incompletos após 1 dia. Evita acúmulo de dados órfãos e custos desnecessários.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">CORS para upload</div>
+      <div class="card-sub">browser PUT direto</div>
+      <div class="card-desc">Configure CORS no bucket: <code>AllowedMethods: PUT</code>, <code>AllowedHeaders: Content-Type</code>, <code>AllowedOrigins</code> somente seus domínios.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">S3Disk — configuração de produção completa</span></div>
+    <pre><code><span class="kw">new</span> <span class="tp">S3Disk</span>({
+  <span class="prop">bucket</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'PRIVATE_BUCKET'</span>),
+  <span class="prop">region</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'AWS_REGION'</span>),
+
+  <span class="cm">// Credenciais dinâmicas — STS AssumeRole para rotação automática</span>
+  <span class="prop">credentials</span>: <span class="kw">async</span> () => <span class="fn">assumeRole</span>(<span class="prop">roleArn</span>),
+
+  <span class="cm">// KMS: criptografia gerenciada com chave própria</span>
+  <span class="prop">serverSideEncryption</span>: <span class="str">'aws:kms'</span>,
+  <span class="prop">kmsKeyId</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'KMS_KEY_ID'</span>),
+
+  <span class="cm">// Namespace por tenant sem bucket dedicado</span>
+  <span class="prop">prefix</span>: <span class="str">`tenants/<span class="env">${tenantId}</span>/`</span>,
+
+  <span class="cm">// Multipart para arquivos grandes (vídeos, dumps)</span>
+  <span class="prop">multipart</span>: { <span class="prop">partSize</span>: <span class="num">16</span> * <span class="num">1024</span> * <span class="num">1024</span>, <span class="prop">concurrency</span>: <span class="num">8</span> },
+
+  <span class="cm">// Retry robusto</span>
+  <span class="prop">retry</span>: { <span class="prop">attempts</span>: <span class="num">5</span>, <span class="prop">backoff</span>: { <span class="prop">delay</span>: <span class="num">200</span>, <span class="prop">factor</span>: <span class="num">2</span>, <span class="prop">maxDelay</span>: <span class="num">30_000</span> } },
+})
+
+<span class="cm">// LocalDisk em produção → módulo loga aviso em NODE_ENV=production</span>
+<span class="cm">// NUNCA use LocalDisk em produção com múltiplas instâncias (não compartilha arquivos)</span></code></pre>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Nunca use LocalDisk em produção com múltiplas instâncias.</strong> Cada instância tem seu próprio sistema de arquivos — uploads em uma instância ficam invisíveis para as outras. Use S3 ou GCS em produção. O módulo loga um aviso quando detecta <code>NODE_ENV=production</code> com LocalDisk configurado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9. TESTING -->
+<section id="testing">
+  <div class="section-num">09 — Testing</div>
+  <h2>InMemoryDisk — testes sem disco real ou S3</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Override com InMemoryDisk no TestingModule</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">InMemoryDisk</span>, <span class="tp">STORAGE_MODULE_OPTIONS</span> } <span class="kw">from</span> <span class="str">'@nestjs/storage'</span>;
+
+<span class="kw">let</span> <span class="prop">privateDisk</span>: <span class="tp">InMemoryDisk</span>;
+<span class="kw">let</span> <span class="prop">photosDisk</span>: <span class="tp">InMemoryDisk</span>;
+
+<span class="fn">beforeEach</span>(<span class="kw">async</span> () => {
+  <span class="prop">privateDisk</span> = <span class="kw">new</span> <span class="tp">InMemoryDisk</span>();
+  <span class="prop">photosDisk</span>  = <span class="kw">new</span> <span class="tp">InMemoryDisk</span>({ <span class="prop">publicUrl</span>: <span class="str">'https://cdn.test'</span> });
+
+  <span class="kw">const</span> <span class="prop">module</span> = <span class="kw">await</span> <span class="tp">Test</span>.<span class="fn">createTestingModule</span>({
+    <span class="prop">imports</span>: [<span class="tp">AppModule</span>],
+  })
+    .<span class="fn">overrideProvider</span>(<span class="tp">STORAGE_MODULE_OPTIONS</span>)
+    .<span class="fn">useValue</span>({
+      <span class="prop">default</span>: <span class="str">'private'</span>,
+      <span class="prop">disks</span>: { <span class="prop">private</span>: <span class="prop">privateDisk</span>, <span class="prop">photos</span>: <span class="prop">photosDisk</span> },
+    })
+    .<span class="fn">compile</span>();
+
+  <span class="prop">app</span> = <span class="prop">module</span>.<span class="fn">createNestApplication</span>();
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">init</span>();
+});
+
+<span class="fn">afterEach</span>(() => {
+  <span class="prop">privateDisk</span>.<span class="fn">clear</span>();  <span class="cm">// limpa entre testes</span>
+  <span class="prop">photosDisk</span>.<span class="fn">clear</span>();
+});
+
+<span class="cm">// ─── Testando upload ───────────────────────────────────────</span>
+<span class="fn">it</span>(<span class="str">'stores invoice after order completion'</span>, <span class="kw">async</span> () => {
+  <span class="kw">await</span> <span class="prop">request</span>(<span class="prop">app</span>.<span class="fn">getHttpServer</span>())
+    .<span class="fn">post</span>(<span class="str">'/orders/1/complete'</span>)
+    .<span class="fn">expect</span>(<span class="num">200</span>);
+
+  <span class="cm">// Verificar que o arquivo foi salvo</span>
+  <span class="kw">const</span> <span class="prop">keys</span> = [...<span class="kw">await</span> <span class="prop">privateDisk</span>.<span class="fn">keys</span>()];
+  <span class="fn">expect</span>(<span class="prop">keys</span>).<span class="fn">toContain</span>(<span class="str">'invoices/1.pdf'</span>);
+
+  <span class="cm">// Verificar conteúdo</span>
+  <span class="kw">const</span> <span class="prop">buffer</span> = <span class="kw">await</span> <span class="prop">privateDisk</span>.<span class="fn">getBuffer</span>(<span class="str">'invoices/1.pdf'</span>);
+  <span class="fn">expect</span>(<span class="prop">buffer</span>.<span class="prop">length</span>).<span class="fn">toBeGreaterThan</span>(<span class="num">0</span>);
+
+  <span class="cm">// Verificar metadados</span>
+  <span class="kw">const</span> <span class="prop">meta</span> = <span class="kw">await</span> <span class="prop">privateDisk</span>.<span class="fn">stat</span>(<span class="str">'invoices/1.pdf'</span>);
+  <span class="fn">expect</span>(<span class="prop">meta</span>.<span class="prop">contentType</span>).<span class="fn">toBe</span>(<span class="str">'application/pdf'</span>);
+  <span class="fn">expect</span>(<span class="prop">meta</span>.<span class="prop">metadata</span>?.<span class="prop">orderId</span>).<span class="fn">toBe</span>(<span class="str">'1'</span>);
+});
+
+<span class="cm">// ─── LocalDisk em dir temporário para testar FS real ──────</span>
+<span class="kw">import</span> { <span class="fn">mkdtemp</span>, <span class="fn">rm</span> } <span class="kw">from</span> <span class="str">'node:fs/promises'</span>;
+<span class="kw">import</span> { <span class="fn">tmpdir</span> } <span class="kw">from</span> <span class="str">'node:os'</span>;
+
+<span class="fn">it</span>(<span class="str">'writes atomically to local fs'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> <span class="prop">tmpDir</span> = <span class="kw">await</span> <span class="fn">mkdtemp</span>(<span class="prop">tmpdir</span>() + <span class="str">'/test-'</span>);
+  <span class="kw">const</span> <span class="prop">disk</span> = <span class="kw">new</span> <span class="tp">LocalDisk</span>({ <span class="prop">root</span>: <span class="prop">tmpDir</span> });
+  <span class="kw">await</span> <span class="prop">disk</span>.<span class="fn">put</span>(<span class="str">'test.txt'</span>, <span class="str">'hello'</span>);
+  <span class="fn">expect</span>(<span class="kw">await</span> <span class="prop">disk</span>.<span class="fn">getText</span>(<span class="str">'test.txt'</span>)).<span class="fn">toBe</span>(<span class="str">'hello'</span>);
+  <span class="kw">await</span> <span class="fn">rm</span>(<span class="prop">tmpDir</span>, { <span class="prop">recursive</span>: <span class="bool">true</span> });
+});</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>InMemoryDisk vs LocalDisk vs S3Disk nos testes:</strong> <code>InMemoryDisk</code> para e2e unitários (rápido, sem I/O). <code>LocalDisk</code> em diretório temporário para testar comportamento real do sistema de arquivos (escrita atômica, conflitos de key). <code>S3Disk</code> apontando para MinIO local para testar URLs pré-assinadas e multipart — comportamento idêntico ao S3 real.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre o módulo File Storage do NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">File Storage Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Você tem dois discos configurados: <code>photos</code> (S3, público) e <code>private</code> (S3, default). Em um service, você injeta <code>private StorageDisk</code> sem decorator. Qual disco é injetado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">O disco <code>photos</code> — é o primeiro na ordem de declaração</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>O disco <code>private</code>, pois foi configurado como <code>default</code> em <code>StorageModuleOptions</code>. <code>StorageDisk</code> (sem <code>@InjectDisk()</code>) sempre resolve o disco marcado como <code>default</code>. Para o disco <code>photos</code>, use <code>@InjectDisk('photos') private readonly photos: StorageDisk</code>. Para seleção em runtime com nome dinâmico, use <code>Storage</code> (a classe que gerencia todos os discos) com <code>storage.disk('photos')</code>.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Lança erro — com múltiplos discos é obrigatório sempre usar <code>@InjectDisk()</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Lança erro no startup — ter dois discos sem <code>default</code> explícito é inválido</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Um usuário envia um arquivo com <code>Content-Type: image/png</code>, mas o arquivo é na verdade um PDF. O <code>uploadToDisk</code> está configurado com <code>contentTypes: ['image/jpeg', 'image/png']</code> e <code>detectContentType</code>. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O arquivo é salvo como PNG — o módulo usa o <code>Content-Type</code> enviado pelo cliente</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>O upload é rejeitado com <code>415 Unsupported Media Type</code> antes de gravar qualquer byte no disco. O <code>detectContentType</code> lê os magic bytes iniciais (padrão 4 KiB) e detecta o tipo real: PDF. Como PDF não está em <code>contentTypes</code>, o upload é bloqueado. O tipo salvo é sempre o detectado por magic bytes, nunca o <code>Content-Type</code> enviado pelo cliente — mesmo que o cliente não minta, é o magic byte que define o tipo no storage.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">O arquivo é salvo como PDF — o módulo detecta o tipo correto e salva normalmente</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O upload falha com <code>400 Bad Request</code> indicando inconsistência de Content-Type</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Você configura um <code>LocalDisk</code> com <code>signedUrls: { baseUrl: 'http://localhost:3000/files', keys: [chaveA] }</code> e gera uma URL assinada. Depois, para rotação, adiciona <code>chaveB</code> como primeira chave: <code>keys: [chaveB, chaveA]</code>. O que acontece com as URLs assinadas com <code>chaveA</code> que ainda não expiraram?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">São invalidadas imediatamente — apenas a primeira chave do array verifica</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Continuam funcionando. A primeira chave do array é usada para <em>assinar</em> novas URLs; <em>todas</em> as chaves do array são usadas para <em>verificar</em>. Com <code>[chaveB, chaveA]</code>: novas URLs são assinadas com <code>chaveB</code>, e URLs antigas assinadas com <code>chaveA</code> ainda passam na verificação. Quando todas as URLs assinadas com <code>chaveA</code> expirarem (ou o prazo máximo de 7 dias passar), remova <code>chaveA</code> do array com segurança.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">São inválidas até que chaveA seja colocada de volta como primeira do array</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">O módulo usa a chave que consta na URL — a ordem do array não importa para verificação</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Você chama <code>await this.disk.put('invoices/123.pdf', buffer, { contentLength: 50000 })</code>, mas o buffer tem 49000 bytes. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">O arquivo é salvo normalmente com 49000 bytes — <code>contentLength</code> é uma dica, não uma restrição</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Lança <code>StorageBodyLengthError</code> e nenhum arquivo é criado (ou o arquivo anterior é preservado no LocalDisk). A escrita é <strong>atômica</strong>: o módulo verifica o tamanho real do body contra <code>contentLength</code> e, se diferir, aborta sem deixar arquivo parcial. No LocalDisk, usa um arquivo temporário e só move para o destino após verificação. No S3Disk, aborta o upload multipart. Use <code>contentLength</code> quando souber o tamanho exato para detecção de uploads truncados.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">O arquivo é salvo com padding de zeros até 50000 bytes</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Lança <code>StorageInvalidKeyError</code> — contentLength inválido é tratado como key inválida</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Você configura um <code>S3Disk</code> para Google Cloud Storage. Qual combinação de opções é necessária e por quê <code>batchDelete: false</code> é importante?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Apenas <code>endpoint</code> e credenciais normais de service account — GCS é totalmente compatível com S3</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>Precisa de: <code>endpoint: 'https://storage.googleapis.com'</code>, credenciais HMAC (não service account), e <code>batchDelete: false</code>. O GCS expõe um endpoint S3-compatível, mas não implementa o Multi-Object Delete do S3 (a operação de batch delete). Com <code>batchDelete: true</code> (padrão), o módulo tentaria essa operação e falharia. Com <code>batchDelete: false</code>, cada chave é deletada individualmente. As credenciais devem ser HMAC keys do GCS — o módulo usa Signature V4 do S3, incompatível com chaves de service account JSON.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Apenas <code>batchDelete: false</code> — o resto é idêntico ao S3</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">GCS não tem endpoint S3-compatível — use o SDK nativo do GCS com um driver customizado</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Qual a diferença prática entre usar <code>signedUrl(key)</code> e <code>url(key)</code> para servir um arquivo privado?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Nenhuma — ambos requerem autenticação via header no request do cliente</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct><code>url(key)</code> retorna a URL pública permanente (<code>publicUrl + '/' + key</code>) — qualquer um com o link pode acessar sem restrição. <code>signedUrl(key)</code> retorna uma URL temporária com expiração e assinatura — válida apenas pelo período configurado (<code>expiresIn</code>), não pode ser compartilhada indefinidamente. Use <code>url(key)</code> apenas para arquivos genuinamente públicos (CDN, assets). Use <code>signedUrl(key)</code> para downloads controlados: o usuário só recebe acesso após autenticação no seu servidor, e o link expira automaticamente.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2"><code>url(key)</code> é mais rápida — não precisa calcular assinatura</button>
+        <button class="quiz-opt" data-q="q6" data-i="3"><code>signedUrl(key)</code> só funciona com S3 — <code>url(key)</code> funciona em qualquer disco</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Em um teste e2e, você usa <code>InMemoryDisk</code>. Depois de fazer um upload, chama <code>disk.keys()</code> e encontra um arquivo inesperado de um teste anterior. O que você deveria ter feito?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Criar uma nova instância de <code>InMemoryDisk</code> em cada <code>it()</code></button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>Chamar <code>disk.clear()</code> no <code>afterEach()</code>. O <code>InMemoryDisk</code> persiste entre testes na mesma instância — se a instância é criada no <code>beforeEach()</code> do módulo mas não limpa entre testes, dados acumulam. <code>clear()</code> reseta todos os arquivos em memória. Criar uma nova instância no <code>beforeEach()</code> também funciona, mas exige recriar o módulo de teste inteiro (caro). O padrão recomendado: crie a instância uma vez, registre no módulo, e chame <code>clear()</code> no <code>afterEach()</code>.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2"><code>InMemoryDisk</code> não persiste entre testes — isso indica um bug no código da aplicação</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Usar <code>LocalDisk</code> em diretório temporário — <code>InMemoryDisk</code> não é confiável para testes</div>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — a ordem de declaração no objeto disks não determina o default.',
+    'Correto! StorageDisk sem @InjectDisk() sempre resolve o disco configurado como default. Com um único disco, ele é automaticamente o default. Com múltiplos discos, omitir default lança erro no startup — não em runtime. A classe Storage (injetável) dá acesso a todos os discos pelo nome: storage.disk("photos").',
+    'Não — com múltiplos discos você pode injetar o default sem decorator, desde que ele esteja configurado como default.',
+    'Não — falta de default com múltiplos discos lança erro, mas neste cenário o default está configurado como "private".',
+  ],
+  q2: [
+    'Não — o módulo nunca confia no Content-Type do cliente quando detectContentType está configurado.',
+    'Correto! A detecção por magic bytes é o mecanismo de segurança central do uploadToDisk. Clientes podem mentir o Content-Type; os magic bytes não. PDF começa com %PDF — detectContentType identifica isso e compara com contentTypes. Como PDF não está na lista, retorna 415 antes de qualquer escrita. Isso previne bypass de validação por renomear extensão.',
+    'Não — o arquivo seria salvo se PDF estivesse em contentTypes, mas não está.',
+    'Não — o status é 415 (Unsupported Media Type), não 400.',
+  ],
+  q3: [
+    'Não — todas as chaves do array verificam, não apenas a primeira.',
+    'Correto! Este é o mecanismo de rotação zero-downtime: a primeira chave assina novas URLs, todas as chaves verificam URLs existentes. Isso permite que você introduza chaveB e remova chaveA gradualmente, apenas após garantir que nenhuma URL assinada com chaveA ainda está ativa. O prazo máximo de uma URL assinada é 7 dias — então após 7 dias do início da rotação, você pode remover com segurança a chave antiga.',
+    'Não — a verificação funciona com qualquer chave do array, independente da posição.',
+    'Não — a URL não contém a chave de assinatura. O array define quais chaves são aceitas para verificação.',
+  ],
+  q4: [
+    'Não — contentLength é uma garantia de integridade, não uma dica ignorável.',
+    'Correto! A escrita atômica garante que nunca haverá arquivo parcial ou corrompido no storage. O mismatch de tamanho indica upload interrompido (rede caída, cliente desconectado). Sem contentLength, o módulo não pode detectar truncamento — o arquivo seria salvo com tamanho incorreto silenciosamente. Use contentLength quando conhecer o tamanho do buffer/stream antecipadamente, especialmente em contextos de integração com outros sistemas.',
+    'Não — o módulo não faz padding. Ele é rigoroso com integridade de dados.',
+    'Não — StorageInvalidKeyError é para chaves malformadas, não para problemas de tamanho.',
+  ],
+  q5: [
+    'Não — service account JSON é incompatível com Signature V4 do S3. É necessário usar HMAC keys.',
+    'Correto! O endpoint S3-compatível do GCS é uma camada de compatibilidade — não é 100% idêntico ao S3. A operação Multi-Object Delete (DeleteObjects) do S3 não é suportada. O módulo usa essa operação quando batchDelete: true para eficiência. Com batchDelete: false, o módulo deleta cada objeto individualmente — mais lento mas compatível. As HMAC keys são geradas no console do GCS ou via gcloud e funcionam com Sig V4.',
+    'Não — endpoint e credenciais HMAC também são necessários, não apenas batchDelete: false.',
+    'Não — o GCS tem endpoint S3-compatível em storage.googleapis.com e funciona com @nestjs/storage.',
+  ],
+  q6: [
+    'Não — url() retorna uma URL permanentemente pública sem autenticação alguma.',
+    'Correto! url() e signedUrl() têm propósitos completamente diferentes. url() é para CDN público: o arquivo fica acessível para qualquer pessoa com o link, sem expiração. signedUrl() é para controle de acesso: o usuário se autentica no seu servidor, recebe um link temporário, e após expiration não pode mais baixar sem nova autorização. URLs assinadas não podem ser revogadas antes do vencimento — por isso devem ser de vida curta (minutos). Para revogação imediata, delete o arquivo.',
+    'A velocidade é irrelevante para a escolha. url() é para público; signedUrl() é para privado.',
+    'Não — signedUrl() funciona em qualquer disco configurado com signedUrls. LocalDisk com chaves de assinatura também suporta.',
+  ],
+  q7: [
+    'Não — criar nova instância no it() exigiria recriar o módulo inteiro, o que é muito mais custoso.',
+    'Correto! InMemoryDisk mantém estado em memória enquanto a instância existir. Se a instância é compartilhada entre testes (criada no beforeEach do módulo que cria uma única instância para toda a suíte), os dados de um teste vazam para o próximo. clear() reseta tudo — arquivos, metadados, estado interno. O padrão mais limpo: const disk = new InMemoryDisk() fora dos hooks, overrideProvider no beforeAll, e disk.clear() no afterEach.',
+    'Não — InMemoryDisk é perfeitamente confiável. O problema é a ausência do clear() entre testes.',
+    'Não — InMemoryDisk é a escolha recomendada para e2e unitários. LocalDisk em tmpdir é para testar comportamento de filesystem real.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

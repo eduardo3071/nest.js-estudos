@@ -1,0 +1,1172 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Microservices Redis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS — dark-first (violeta-redis)
+═══════════════════════════════════════════ */
+:root {
+  --bg:      #0d0a1f;
+  --bg2:     #160f2e;
+  --bg3:     #231a48;
+  --border:  #3b2b6b;
+  --muted:   #6d4fa8;
+  --fg:      #f5f3ff;
+  --fg2:     #ddd6fe;
+  --accent:  #a78bfa;
+  --accent2: #8b5cf6;
+  --info-bg:    #072033;
+  --info-bd:    #0ea5e9;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1500;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #f5f3ff;
+    --bg2:     #ffffff;
+    --bg3:     #ede9fe;
+    --border:  #ddd6fe;
+    --muted:   #5b21b6;
+    --fg:      #1e0a4a;
+    --fg2:     #4c1d95;
+    --accent:  #7c3aed;
+    --accent2: #6d28d9;
+    --info-bg:    #e0f2fe;
+    --info-bd:    #0284c7;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #f5f3ff;
+  --bg2:     #ffffff;
+  --bg3:     #ede9fe;
+  --border:  #ddd6fe;
+  --muted:   #5b21b6;
+  --fg:      #1e0a4a;
+  --fg2:     #4c1d95;
+  --accent:  #7c3aed;
+  --accent2: #6d28d9;
+  --info-bg:    #e0f2fe;
+  --info-bd:    #0284c7;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:580px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════════
+   MAIN
+═══════════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════════
+   FLOW
+═══════════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:100px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--fg)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd);color:var(--fg)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--fg)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd);color:var(--fg)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd);color:var(--fg)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════════
+   CODE
+═══════════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#3d2e6b;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+
+/* ═══════════════════════════════════════════
+   TABLES
+═══════════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+td .default{font-size:12px;color:var(--muted);font-style:italic}
+
+/* ═══════════════════════════════════════════
+   VS BLOCK
+═══════════════════════════════════════════ */
+.vs-block{display:grid;grid-template-columns:1fr auto 1fr;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vs-side{padding:20px;background:var(--bg2)}
+.vs-side:first-child{border-right:1px solid var(--border)}
+.vs-divider{display:flex;align-items:center;justify-content:center;background:var(--bg3);padding:0 14px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.05em}
+.vs-title{font-size:14px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.vs-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;display:block}
+.vs-side ul{padding-left:18px}
+.vs-side ul li{font-size:13px;color:var(--fg2);margin-bottom:6px}
+.vs-side ul li strong{color:var(--fg)}
+.vs-side ul code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px}
+
+/* ═══════════════════════════════════════════
+   PUBSUB DIAGRAM (inline SVG strip)
+═══════════════════════════════════════════ */
+.pubsub-row{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin:24px 0}
+.pubsub-col{flex:1 1 180px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.pubsub-col.broker{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--bg2))}
+.pubsub-col h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+.pubsub-col.broker h4{color:var(--accent)}
+.chan-pill{display:inline-block;background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:4px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--fg2);margin:4px 4px 0 0}
+.pubsub-col ul{padding-left:16px}
+.pubsub-col ul li{font-size:12.5px;color:var(--fg2);margin-bottom:4px}
+.pubsub-col ul li code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px}
+.arrow-col{display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--muted);flex:0 0 32px}
+
+/* ═══════════════════════════════════════════
+   STATUS BADGE ROW
+═══════════════════════════════════════════ */
+.status-row{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.status-badge{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;font-size:13px;flex:1 1 150px}
+.status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.status-dot.green{background:#22c55e}
+.status-dot.red{background:#ef4444}
+.status-dot.yellow{background:#f59e0b}
+.status-name{font-weight:600;color:var(--fg)}
+.status-desc{font-size:12px;color:var(--fg2);margin-top:2px}
+
+/* ═══════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════ */
+.desc{font-size:14px;color:var(--fg2);margin-bottom:20px;line-height:1.65}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+ul.plain{padding-left:20px;color:var(--fg2);font-size:13.5px;margin:12px 0}
+ul.plain li{margin-bottom:7px}
+ul.plain li strong{color:var(--fg)}
+ul.plain code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e;color:var(--fg)}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444;color:var(--fg)}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-setup">Setup</span>
+    <span class="nav-link" data-target="s-padroes">Padrões</span>
+    <span class="nav-link" data-target="s-wildcards">Wildcards</span>
+    <span class="nav-link" data-target="s-context">RedisContext</span>
+    <span class="nav-link" data-target="s-status">Status e Eventos</span>
+    <span class="nav-link" data-target="s-shutdown">Shutdown</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🔴 Microservices · Redis</div>
+  <h1>NestJS + <span>Redis</span></h1>
+  <p>Use o Pub/Sub do Redis como transporte de microservices — simples, rápido e ideal para cenários de fan-out com múltiplos consumers.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Transport.REDIS</span>
+    <span class="hero-tag">ioredis</span>
+    <span class="hero-tag">Pub/Sub</span>
+    <span class="hero-tag">Wildcards</span>
+    <span class="hero-tag">RedisContext</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">📡</span> Como o Redis Pub/Sub funciona</h2>
+  <p class="section-lead">
+    O transporte Redis do NestJS é baseado no modelo <strong>Pub/Sub</strong> do Redis. Mensagens são publicadas em <em>canais</em> e qualquer microservice subscrito ao canal as recebe — sem que o publicador saiba quem são os consumers. É <strong>fire-and-forget</strong>: se nenhum consumer estiver ativo, a mensagem é descartada.
+  </p>
+
+  <!-- Diagrama Pub/Sub -->
+  <div class="pubsub-row">
+    <div class="pubsub-col">
+      <h4>Publisher</h4>
+      <ul>
+        <li>Microservice cliente</li>
+        <li>Usa <code>ClientProxy</code></li>
+        <li>Não sabe quem consome</li>
+        <li><code>client.send()</code> ou <code>emit()</code></li>
+      </ul>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="pubsub-col broker">
+      <h4>Redis Broker</h4>
+      <span class="chan-pill">notifications</span>
+      <span class="chan-pill">notifications.*</span>
+      <span class="chan-pill">orders.created</span>
+    </div>
+    <div class="arrow-col">→</div>
+    <div class="pubsub-col">
+      <h4>Subscribers</h4>
+      <ul>
+        <li>Um ou <strong>vários</strong> microservices</li>
+        <li>Todos recebem a mesma mensagem</li>
+        <li>Fan-out nativo</li>
+        <li><code>@MessagePattern</code> / <code>@EventPattern</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Simplicidade</div>
+      <div class="card-desc">Redis Pub/Sub não requer configuração de filas ou exchanges. Um canal = um tópico. Zero overhead de setup.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📢</div>
+      <div class="card-title">Fan-out nativo</div>
+      <div class="card-desc">Uma mensagem publicada em um canal é entregue a <em>todos</em> os subscribers ativos simultaneamente. Ideal para notificações.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔥</div>
+      <div class="card-title">Fire-and-forget</div>
+      <div class="card-desc">Mensagens não são persistidas. Se não há subscriber ativo, a mensagem é descartada. Sem garantia de entrega.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔌</div>
+      <div class="card-title">ioredis</div>
+      <div class="card-desc">Usa a biblioteca <code>ioredis</code> internamente. Aceita todas as opções de configuração desta lib (TLS, Cluster, Sentinel…).</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div>
+      <strong>Redis Pub/Sub ≠ filas.</strong> Não há persistência de mensagens, sem dead-letter queue, sem confirmação de entrega. Para workloads que precisam de durabilidade, considere RabbitMQ, Kafka ou NATS com JetStream.
+    </div>
+  </div>
+
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install ioredis</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 2 — SETUP
+══════════════════════════════════════════ -->
+<section id="s-setup">
+  <h2><span class="s-icon">⚙️</span> Configuração</h2>
+  <p class="section-lead">
+    Use <code>Transport.REDIS</code> tanto no servidor (<code>createMicroservice</code>) quanto no cliente (<code>ClientsModule</code>). As opções espelham a API do <code>ioredis</code> — qualquer propriedade válida do cliente <code>ioredis</code> pode ser passada.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="setup-srv">Servidor</button>
+      <button class="tab-btn" data-tab="setup-cli">Cliente (ClientsModule)</button>
+      <button class="tab-btn" data-tab="setup-async">Async Config</button>
+      <button class="tab-btn" data-tab="setup-hybrid">App Híbrida</button>
+    </div>
+
+    <div id="setup-srv" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">Transport</span>, <span class="cn">MicroserviceOptions</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    {
+      transport: <span class="cn">Transport</span>.REDIS,
+      options: {
+        host: <span class="st">'localhost'</span>,
+        port: <span class="nm">6379</span>,
+      },
+    },
+  );
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+
+    <div id="setup-cli" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientsModule</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Module</span>({
+  imports: [
+    <span class="cn">ClientsModule</span>.<span class="fn">register</span>([
+      {
+        name: <span class="st">'NOTIFICATIONS_SERVICE'</span>,
+        transport: <span class="cn">Transport</span>.REDIS,
+        options: {
+          host: <span class="st">'localhost'</span>,
+          port: <span class="nm">6379</span>,
+          retryAttempts: <span class="nm">5</span>,
+          retryDelay: <span class="nm">3000</span>,
+        },
+      },
+    ]),
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — uso no service</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> <span class="kw">implements</span> <span class="cn">OnApplicationBootstrap</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="st">'NOTIFICATIONS_SERVICE'</span>)
+    <span class="kw">private</span> client: <span class="cn">ClientProxy</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>() {
+    <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();
+  }
+
+  <span class="fn">notify</span>(data: <span class="kw">any</span>) {
+    <span class="cm">// fire-and-forget</span>
+    <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">emit</span>(<span class="st">'notifications'</span>, data);
+  }
+
+  <span class="fn">ask</span>(data: <span class="kw">any</span>) {
+    <span class="cm">// request-response</span>
+    <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">send</span>(<span class="st">'notifications'</span>, data);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="setup-async" class="tab-content">
+      <p>Use <code>registerAsync()</code> para injetar <code>ConfigService</code> nas opções:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">ClientsModule</span>.<span class="fn">registerAsync</span>([
+  {
+    name: <span class="st">'NOTIFICATIONS_SERVICE'</span>,
+    <span class="fn">useFactory</span>: (config: <span class="cn">ConfigService</span>) => ({
+      transport: <span class="cn">Transport</span>.REDIS,
+      options: {
+        host: config.<span class="fn">get</span>(<span class="st">'REDIS_HOST'</span>),
+        port: config.<span class="fn">get</span>&lt;<span class="nm">number</span>&gt;(<span class="st">'REDIS_PORT'</span>),
+        retryAttempts: config.<span class="fn">get</span>&lt;<span class="nm">number</span>&gt;(<span class="st">'REDIS_RETRY_ATTEMPTS'</span>),
+        retryDelay:    config.<span class="fn">get</span>&lt;<span class="nm">number</span>&gt;(<span class="st">'REDIS_RETRY_DELAY'</span>),
+      },
+    }),
+    inject: [<span class="cn">ConfigService</span>],
+    imports: [<span class="cn">ConfigModule</span>],
+  },
+]),</code></pre>
+      </div>
+    </div>
+
+    <div id="setup-hybrid" class="tab-content">
+      <p>Uma aplicação HTTP e microservice Redis no mesmo processo:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts (hybrid)</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+  <span class="cm">// adiciona o microservice Redis à app HTTP</span>
+  app.<span class="fn">connectMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;({
+    transport: <span class="cn">Transport</span>.REDIS,
+    options: { host: <span class="st">'localhost'</span>, port: <span class="nm">6379</span> },
+  });
+
+  <span class="kw">await</span> app.<span class="fn">startAllMicroservices</span>();
+  <span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <h3>Tabela de opções</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Opção</th><th>Tipo</th><th>Padrão</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>host</code></td><td>string</td><td><span class="default">'localhost'</span></td><td>Hostname do servidor Redis</td></tr>
+        <tr><td><code>port</code></td><td>number</td><td><span class="default">6379</span></td><td>Porta do servidor Redis</td></tr>
+        <tr><td><code>retryAttempts</code></td><td>number</td><td><span class="default">0</span></td><td>Número de tentativas de reconexão após falha</td></tr>
+        <tr><td><code>retryDelay</code></td><td>number</td><td><span class="default">5000</span></td><td>Intervalo em ms entre tentativas de reconexão</td></tr>
+        <tr><td><code>wildcards</code></td><td>boolean</td><td><span class="default">false</span></td><td>Habilita subscrição com curingas via <code>psubscribe</code></td></tr>
+        <tr><td><code>maxWildcardChannelLength</code></td><td>number</td><td><span class="default">1024</span></td><td>Tamanho máximo de canal matched por curinga. <code>0</code> desativa o limite.</td></tr>
+        <tr><td><code>gracefulShutdown</code></td><td>boolean</td><td><span class="default">false</span></td><td>Aguarda requests em andamento antes de fechar conexões</td></tr>
+        <tr><td><code>gracePeriod</code></td><td>number</td><td><span class="default">10000</span></td><td>Tempo máximo de espera no shutdown gracioso (ms)</td></tr>
+        <tr><td><code>…ioredis</code></td><td>IORedisOptions</td><td>—</td><td>Qualquer outra opção válida do <code>ioredis</code> (TLS, auth, Cluster, Sentinel…)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 3 — PADRÕES
+══════════════════════════════════════════ -->
+<section id="s-padroes">
+  <h2><span class="s-icon">🎯</span> Padrões de Mensagem</h2>
+  <p class="section-lead">
+    Com Redis, o <strong>padrão do <code>@MessagePattern</code></strong> e <code>@EventPattern</code> é o <strong>nome do canal</strong> Redis. O NestJS suporta os dois modos de comunicação sobre o Pub/Sub.
+  </p>
+
+  <div class="vs-block">
+    <div class="vs-side">
+      <span class="vs-label">Request-Response</span>
+      <div class="vs-title">@MessagePattern + send()</div>
+      <ul>
+        <li><strong>Cold Observable</strong> — executa ao <code>subscribe()</code></li>
+        <li>O NestJS gerencia reply channels automaticamente</li>
+        <li>O producer espera a resposta do consumer</li>
+        <li><strong>Use:</strong> quando precisa do resultado</li>
+        <li>Ex: buscar um usuário, processar e retornar</li>
+      </ul>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="vs-side">
+      <span class="vs-label">Event-Based</span>
+      <div class="vs-title">@EventPattern + emit()</div>
+      <ul>
+        <li><strong>Hot Observable</strong> — envia imediatamente</li>
+        <li>Sem reply channel</li>
+        <li>Vários consumers podem escutar o mesmo canal</li>
+        <li><strong>Use:</strong> notificações, fan-out</li>
+        <li>Ex: broadcast de evento para múltiplos serviços</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="pat-srv">Handler (servidor)</button>
+      <button class="tab-btn" data-tab="pat-ev">EventPattern</button>
+    </div>
+    <div id="pat-srv" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — notifications.controller.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> {
+  <span class="cn">MessagePattern</span>,
+  <span class="cn">EventPattern</span>,
+  <span class="cn">Payload</span>,
+  <span class="cn">Ctx</span>,
+  <span class="cn">RedisContext</span>,
+} <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">NotificationsController</span> {
+
+  <span class="cm">// Request-response: o cliente espera o retorno</span>
+  <span class="dc">@MessagePattern</span>(<span class="st">'notifications'</span>)
+  <span class="fn">getNotifications</span>(
+    <span class="dc">@Payload</span>() data: <span class="nm">number</span>[],
+    <span class="dc">@Ctx</span>() context: <span class="cn">RedisContext</span>,
+  ) {
+    console.<span class="fn">log</span>(<span class="st">'Canal:'</span>, context.<span class="fn">getChannel</span>());
+    <span class="kw">return</span> data.map(id => ({ id, read: <span class="kw">true</span> }));
+  }
+}</code></pre>
+      </div>
+    </div>
+    <div id="pat-ev" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">EventsController</span> {
+
+  <span class="cm">// Event-based: fire-and-forget, múltiplos consumers possíveis</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'user.created'</span>)
+  <span class="fn">handleUserCreated</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+    console.<span class="fn">log</span>(<span class="st">'Novo usuário:'</span>, data);
+    <span class="cm">// qualquer outro serviço subscrito 'user.created'</span>
+    <span class="cm">// também recebe esta mensagem simultaneamente</span>
+  }
+
+  <span class="dc">@EventPattern</span>(<span class="st">'order.shipped'</span>)
+  <span class="fn">handleOrderShipped</span>(<span class="dc">@Payload</span>() order: <span class="kw">any</span>) {
+    <span class="cm">// notifica email, SMS, dashboard — todos ao mesmo tempo</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 4 — WILDCARDS
+══════════════════════════════════════════ -->
+<section id="s-wildcards">
+  <h2><span class="s-icon">🌐</span> Wildcards (Curingas)</h2>
+  <p class="section-lead">
+    Com <code>wildcards: true</code>, padrões de canal usam a sintaxe glob do Redis (<code>*</code>, <code>?</code>, <code>[ae]</code>). Internamente, o NestJS troca de <code>subscribe</code>/<code>message</code> para <code>psubscribe</code>/<code>pmessage</code>.
+  </p>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>Deve ser ativado em ambos os lados.</strong> Tanto o servidor quanto o cliente precisam de <code>wildcards: true</code> para que os padrões funcionem corretamente na publicação e subscrição.
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="wc-srv">Servidor com wildcard</button>
+      <button class="tab-btn" data-tab="wc-cli">Cliente com wildcard</button>
+      <button class="tab-btn" data-tab="wc-syntax">Sintaxe glob Redis</button>
+    </div>
+
+    <div id="wc-srv" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(<span class="cn">AppModule</span>, {
+  transport: <span class="cn">Transport</span>.REDIS,
+  options: {
+    host: <span class="st">'localhost'</span>,
+    port: <span class="nm">6379</span>,
+    wildcards: <span class="kw">true</span>,             <span class="cm">// ativa psubscribe</span>
+    maxWildcardChannelLength: <span class="nm">512</span>, <span class="cm">// limite de tamanho do canal</span>
+  },
+});</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — controller</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">EventsController</span> {
+
+  <span class="cm">// Captura: notifications.email, notifications.sms, notifications.push...</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'notifications.*'</span>)
+  <span class="fn">handleAllNotifications</span>(
+    <span class="dc">@Payload</span>() data: <span class="kw">any</span>,
+    <span class="dc">@Ctx</span>() ctx: <span class="cn">RedisContext</span>,
+  ) {
+    <span class="cm">// getChannel() retorna o canal REAL, ex: 'notifications.email'</span>
+    console.<span class="fn">log</span>(<span class="st">'Canal real:'</span>, ctx.<span class="fn">getChannel</span>());
+  }
+
+  <span class="cm">// Captura qualquer canal de um caractere: a, b, c...</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'order.?'</span>)
+  <span class="fn">handleOrderSingleChar</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+    <span class="cm">// captura: order.a, order.b (mas não: order.ab)</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="wc-cli" class="tab-content">
+      <p>O cliente também precisa de <code>wildcards: true</code> ao publicar em canais com padrões:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">ClientsModule</span>.<span class="fn">register</span>([{
+  name: <span class="st">'EVENTS_SERVICE'</span>,
+  transport: <span class="cn">Transport</span>.REDIS,
+  options: {
+    host: <span class="st">'localhost'</span>,
+    port: <span class="nm">6379</span>,
+    wildcards: <span class="kw">true</span>,  <span class="cm">// necessário no cliente também</span>
+  },
+}])
+
+<span class="cm">// Publicando em canais específicos (serão recebidos por handlers wildcard):</span>
+<span class="kw">this</span>.client.<span class="fn">emit</span>(<span class="st">'notifications.email'</span>, { userId: <span class="nm">1</span>, message: <span class="st">'Bem-vindo!'</span> });
+<span class="kw">this</span>.client.<span class="fn">emit</span>(<span class="st">'notifications.sms'</span>,   { userId: <span class="nm">1</span>, text: <span class="st">'Código: 123456'</span> });</code></pre>
+      </div>
+    </div>
+
+    <div id="wc-syntax" class="tab-content">
+      <h4>Caracteres especiais do glob Redis</h4>
+      <div class="table-wrap" style="margin-top:0">
+        <table>
+          <thead>
+            <tr><th>Padrão</th><th>Significado</th><th>Exemplos que casam</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>*</code></td><td>Zero ou mais caracteres</td><td><code>notifications.*</code> → <code>notifications.email</code>, <code>notifications.sms.brazil</code></td></tr>
+            <tr><td><code>?</code></td><td>Exatamente um caractere</td><td><code>order.?</code> → <code>order.a</code>, <code>order.b</code></td></tr>
+            <tr><td><code>[ae]</code></td><td>Um dos caracteres listados</td><td><code>h[ae]llo</code> → <code>hello</code>, <code>hallo</code></td></tr>
+            <tr><td><code>[a-z]</code></td><td>Um caractere no intervalo</td><td><code>user.[a-z]*</code> → <code>user.created</code>, <code>user.deleted</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          <strong>maxWildcardChannelLength:</strong> canais cujo nome exceda este limite (padrão 1024 chars) não são respondidos e um erro é registrado no log. Use <code>0</code> para desabilitar a verificação.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 5 — REDISCONTEXT
+══════════════════════════════════════════ -->
+<section id="s-context">
+  <h2><span class="s-icon">🔍</span> RedisContext</h2>
+  <p class="section-lead">
+    Injete o <code>RedisContext</code> via <code>@Ctx()</code> para acessar o metadado da mensagem recebida. Com Redis, o dado principal é o <strong>canal</strong> de onde a mensagem chegou.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Método</th><th>Retorno</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>getChannel()</code></td><td><code>string</code></td><td>Nome do canal Redis da mensagem. Com wildcards, retorna o canal <strong>real</strong> que disparou o evento (ex: <code>'notifications.email'</code> para o padrão <code>'notifications.*'</code>).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — uso do RedisContext</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">RedisContext</span>, <span class="cn">Ctx</span>, <span class="cn">Payload</span>, <span class="cn">MessagePattern</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">AppController</span> {
+
+  <span class="dc">@MessagePattern</span>(<span class="st">'notifications'</span>)
+  <span class="fn">getNotifications</span>(
+    <span class="dc">@Payload</span>() data: <span class="nm">number</span>[],
+    <span class="dc">@Ctx</span>() context: <span class="cn">RedisContext</span>,
+  ) {
+    <span class="kw">const</span> channel = context.<span class="fn">getChannel</span>();
+    console.<span class="fn">log</span>(<span class="st">`Mensagem recebida no canal: ${channel}`</span>);
+    <span class="cm">// → 'notifications'</span>
+
+    <span class="kw">return</span> data.map(id => ({ id, lida: <span class="kw">true</span> }));
+  }
+
+  <span class="cm">// Com wildcard: getChannel() retorna o canal real</span>
+  <span class="dc">@EventPattern</span>(<span class="st">'notif.*'</span>)
+  <span class="fn">handleWildcard</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>, <span class="dc">@Ctx</span>() ctx: <span class="cn">RedisContext</span>) {
+    <span class="kw">const</span> realChannel = ctx.<span class="fn">getChannel</span>();
+    <span class="cm">// → 'notif.email', 'notif.sms', etc.</span>
+    <span class="kw">const</span> tipo = realChannel.<span class="fn">split</span>(<span class="st">'.'</span>)[<span class="nm">1</span>];
+    console.<span class="fn">log</span>(<span class="st">`Tipo de notificação: ${tipo}`</span>);
+  }
+}</code></pre>
+  </div>
+
+  <h3>Acesso ao driver ioredis</h3>
+  <p class="desc">Para acesso direto às instâncias <code>ioredis</code>, use <code>unwrap()</code>. O Redis Pub/Sub usa duas conexões separadas — uma para publicar e outra para subscrever:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">const</span> [pub, sub] = <span class="kw">this</span>.client.<span class="fn">unwrap</span>&lt;[<span class="cn">Redis</span>, <span class="cn">Redis</span>]&gt;();
+<span class="cm">// pub → instância ioredis para publicar mensagens</span>
+<span class="cm">// sub → instância ioredis para subscrições ativas</span>
+
+<span class="cm">// uso avançado: publicar diretamente via driver</span>
+<span class="kw">await</span> pub.<span class="fn">publish</span>(<span class="st">'canal-direto'</span>, <span class="cn">JSON</span>.<span class="fn">stringify</span>({ data: <span class="st">'valor'</span> }));</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 6 — STATUS E EVENTOS
+══════════════════════════════════════════ -->
+<section id="s-status">
+  <h2><span class="s-icon">📊</span> Status da Conexão e Eventos</h2>
+  <p class="section-lead">
+    Monitore o estado da conexão Redis tanto no servidor quanto no cliente via observable <code>status</code>. Para eventos de baixo nível, use o método <code>on()</code>.
+  </p>
+
+  <h3>Status disponíveis</h3>
+  <div class="status-row">
+    <div class="status-badge">
+      <div class="status-dot green"></div>
+      <div>
+        <div class="status-name">connected</div>
+        <div class="status-desc">Conexão estabelecida com o Redis</div>
+      </div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot red"></div>
+      <div>
+        <div class="status-name">disconnected</div>
+        <div class="status-desc">Conexão perdida ou encerrada</div>
+      </div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot yellow"></div>
+      <div>
+        <div class="status-name">reconnecting</div>
+        <div class="status-desc">Tentativa de reconexão em andamento</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="stat-cli">Status no cliente</button>
+      <button class="tab-btn" data-tab="stat-srv">Status no servidor</button>
+      <button class="tab-btn" data-tab="stat-ev">Eventos internos</button>
+    </div>
+    <div id="stat-cli" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — service</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">RedisStatus</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">AppService</span> <span class="kw">implements</span> <span class="cn">OnApplicationBootstrap</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="st">'REDIS_SERVICE'</span>) <span class="kw">private</span> client: <span class="cn">ClientProxy</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>() {
+    <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();
+
+    <span class="kw">this</span>.client.status.<span class="fn">subscribe</span>((status: <span class="cn">RedisStatus</span>) => {
+      <span class="kw">if</span> (status === <span class="st">'connected'</span>)     console.<span class="fn">log</span>(<span class="st">'🟢 Redis conectado'</span>);
+      <span class="kw">if</span> (status === <span class="st">'disconnected'</span>) console.<span class="fn">log</span>(<span class="st">'🔴 Redis desconectado'</span>);
+      <span class="kw">if</span> (status === <span class="st">'reconnecting'</span>) console.<span class="fn">log</span>(<span class="st">'🟡 Reconectando…'</span>);
+    });
+  }
+}</code></pre>
+      </div>
+    </div>
+    <div id="stat-srv" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(<span class="cn">AppModule</span>, {
+  transport: <span class="cn">Transport</span>.REDIS,
+  options: { host: <span class="st">'localhost'</span>, port: <span class="nm">6379</span> },
+});
+
+<span class="cm">// acessa o servidor Redis do microservice</span>
+<span class="kw">const</span> server = app.<span class="fn">get</span>(<span class="cn">Server</span>);
+server.status.<span class="fn">subscribe</span>((status: <span class="cn">RedisStatus</span>) => {
+  console.<span class="fn">log</span>(<span class="st">'Server Redis status:'</span>, status);
+});
+
+<span class="kw">await</span> app.<span class="fn">listen</span>();</code></pre>
+      </div>
+    </div>
+    <div id="stat-ev" class="tab-content">
+      <p>Use <code>on()</code> para escutar eventos de baixo nível do <code>ioredis</code>. O primeiro argumento do callback é a conexão que emitiu o evento: <code>'pub'</code> ou <code>'sub'</code>.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">RedisEvents</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="cm">// No cliente:</span>
+<span class="kw">this</span>.client.<span class="fn">on</span>(<span class="st">'error'</span>, (connection: <span class="st">'pub'</span> | <span class="st">'sub'</span>, err: <span class="cn">Error</span>) => {
+  console.<span class="fn">error</span>(<span class="st">`Erro na conexão ${connection}:`</span>, err.message);
+});
+
+<span class="cm">// No servidor (tipagem com enum):</span>
+server.<span class="fn">on</span>&lt;<span class="cn">RedisEvents</span>&gt;(<span class="st">'error'</span>, (connection, err) => {
+  console.<span class="fn">error</span>(<span class="st">`Erro no server (${connection}):`</span>, err.message);
+});</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>Desde o NestJS v12.1:</strong> listeners registrados com <code>on()</code> persistem enquanto o serviço estiver ativo — incluindo em novas conexões criadas após uma queda. Os registros <strong>não são deduplicados</strong>: evite chamar <code>on()</code> múltiplas vezes para o mesmo evento.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 7 — SHUTDOWN GRACIOSO
+══════════════════════════════════════════ -->
+<section id="s-shutdown">
+  <h2><span class="s-icon">🛑</span> Shutdown Gracioso</h2>
+  <p class="section-lead">
+    Com <code>gracefulShutdown: true</code>, o servidor cancela subscrições, aguarda requests e eventos em andamento terminar antes de fechar as conexões Redis. Essencial para evitar perda de dados em produção.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="sd-config">Configuração</button>
+      <button class="tab-btn" data-tab="sd-hooks">Lifecycle hooks</button>
+    </div>
+    <div id="sd-config" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(<span class="cn">AppModule</span>, {
+  transport: <span class="cn">Transport</span>.REDIS,
+  options: {
+    host: <span class="st">'localhost'</span>,
+    port: <span class="nm">6379</span>,
+    gracefulShutdown: <span class="kw">true</span>,  <span class="cm">// aguarda requests em andamento</span>
+    gracePeriod: <span class="nm">15000</span>,       <span class="cm">// espera até 15s antes de forçar fechamento</span>
+  },
+});</code></pre>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Sem graceful shutdown</th><th>Com graceful shutdown</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Conexões fecham imediatamente</td>
+              <td>Desinscreve dos canais primeiro</td>
+            </tr>
+            <tr>
+              <td>Requests em andamento são perdidos</td>
+              <td>Aguarda completion de handlers ativos</td>
+            </tr>
+            <tr>
+              <td>Clientes podem receber erro</td>
+              <td>Clientes recebem resposta normalmente</td>
+            </tr>
+            <tr>
+              <td>Adequado para dev/teste</td>
+              <td>Recomendado para produção</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div id="sd-hooks" class="tab-content">
+      <p>Habilite shutdown hooks do NestJS para que o graceful shutdown funcione com sinais do sistema (<code>SIGTERM</code>, <code>SIGINT</code>):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    {
+      transport: <span class="cn">Transport</span>.REDIS,
+      options: {
+        host: <span class="st">'localhost'</span>,
+        port: <span class="nm">6379</span>,
+        gracefulShutdown: <span class="kw">true</span>,
+        gracePeriod: <span class="nm">10000</span>,
+      },
+    },
+  );
+
+  <span class="cm">// OBRIGATÓRIO para que SIGTERM acione o shutdown gracioso</span>
+  app.<span class="fn">enableShutdownHooks</span>();
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+  console.<span class="fn">log</span>(<span class="st">'Microservice Redis iniciado'</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Em Kubernetes, o <code>gracePeriod</code> deve ser menor que o <code>terminationGracePeriodSeconds</code> do pod (padrão: 30s). Assim o NestJS tem tempo de concluir o shutdown antes do K8s forçar o <code>SIGKILL</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 8 — QUIZ
+══════════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Redis no NestJS</h2>
+  <p class="section-lead">Teste seu entendimento sobre o transporte Redis em microservices NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">O que acontece com uma mensagem publicada no Redis Pub/Sub quando <strong>nenhum subscriber</strong> está ativo no momento da publicação?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>A mensagem fica em fila e é entregue quando um subscriber conectar</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>A mensagem é descartada permanentemente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Redis lança um erro e a publicação falha</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>A mensagem é armazenada em dead-letter queue</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">Qual biblioteca o NestJS usa internamente para o transporte Redis?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>redis (official npm package)</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>node-redis</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>ioredis</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>redis-client</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">Para ativar subscrições com wildcards (ex: <code>'notifications.*'</code>), o que é necessário?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Apenas ativar <code>wildcards: true</code> no servidor</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Ativar <code>wildcards: true</code> no servidor e no cliente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Apenas ativar <code>wildcards: true</code> no cliente</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não requer configuração — funciona automaticamente com o caractere <code>*</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O que o método <code>getChannel()</code> do <code>RedisContext</code> retorna quando um handler usa o padrão wildcard <code>'notifications.*'</code> e chega uma mensagem do canal <code>'notifications.email'</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>'notifications.*' — o padrão configurado no handler</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>'notifications.email' — o canal real da mensagem</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>'notifications' — apenas o prefixo sem curinga</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>'email' — apenas a parte depois do ponto</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">O que o método <code>unwrap()</code> retorna para o transporte Redis?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Uma única instância ioredis para todas as operações</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Uma tupla <code>[pub, sub]</code> com duas instâncias ioredis separadas</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O objeto de configuração utilizado na criação</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Um array com todos os canais subscritos</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Qual o valor padrão de <code>retryAttempts</code> e o que ele significa?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>3 — faz 3 tentativas de reconexão antes de desistir</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Infinity — tenta reconectar indefinidamente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>0 — não faz tentativas de reconexão por padrão</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>5 — faz 5 tentativas com delay de 1s entre elas</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">O que o <code>gracefulShutdown: true</code> garante durante o encerramento do microservice Redis?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Que o Redis persiste as mensagens em disco antes de desligar</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Que novos subscribers assumem os canais automaticamente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Que o serviço cancela subscrições e aguarda handlers em andamento antes de fechar conexões</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Que mensagens não entregues são reenviadas para outro subscriber</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('redis-ms-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('redis-ms-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{const s=window.getSelection(),r=document.createRange();r.selectNodeContents(code);s.removeAllRanges();s.addRange(r)});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,2,1,1,1,2,2];
+const feedbacks=[
+  ["Errado. Redis Pub/Sub não persiste mensagens. Não existe fila — se não há subscriber ativo, a mensagem é perdida.","Correto! 🎉 Redis Pub/Sub é fire-and-forget. Mensagens são entregues apenas a subscribers conectados no momento da publicação. Sem subscriber ativo = mensagem descartada. Para durabilidade, use Kafka, RabbitMQ ou Redis Streams.","Errado. O Redis publica com sucesso mesmo sem subscribers — simplesmente não entrega a ninguém.","Errado. Redis Pub/Sub não tem dead-letter queue. Mensagens sem destinatário são simplesmente descartadas."],
+  ["Errado. O pacote 'redis' (oficial) é uma opção popular mas não é o que o NestJS usa para este transporte.","Errado. 'node-redis' é outro nome do pacote oficial, mas o NestJS usa 'ioredis'.","Correto! 🎉 O NestJS usa a biblioteca 'ioredis' para o transporte Redis. Instale com: npm install ioredis. As opções de configuração espelham a API do ioredis, então qualquer opção válida desta biblioteca pode ser passada.","Errado. 'redis-client' não é uma biblioteca real usada pelo NestJS."],
+  ["Errado. Ativar apenas no servidor faz o servidor usar psubscribe, mas o cliente pode publicar no canal errado.","Correto! 🎉 wildcards: true deve ser ativado em AMBOS os lados — servidor e cliente. Sem isso, servidor e cliente usam protocolos diferentes (subscribe vs psubscribe / message vs pmessage) e a comunicação não funciona.","Errado. Ativar apenas no cliente não é suficiente — o servidor também precisa usar psubscribe para reconhecer os padrões.","Errado. O caractere * em nomes de canal não é interpretado como wildcard por padrão — é necessário ativar explicitamente via wildcards: true."],
+  ["Errado. getChannel() retorna o canal REAL da mensagem, não o padrão do handler.","Correto! 🎉 Com wildcards, getChannel() retorna o canal real que disparou o evento. Se o padrão é 'notifications.*' e chega uma mensagem de 'notifications.email', getChannel() retorna 'notifications.email'. Isso permite saber de qual canal específico a mensagem veio.","Errado. getChannel() não trunca o canal — retorna o nome completo.","Errado. getChannel() retorna o canal completo, não apenas parte dele."],
+  ["Errado. O Redis Pub/Sub usa duas conexões separadas — uma para pub, outra para sub. Não é uma única instância.","Correto! 🎉 unwrap() retorna uma tupla [pub, sub]: duas instâncias ioredis distintas. 'pub' é a conexão que publica mensagens, 'sub' é a conexão que gerencia subscrições. Isso é necessário porque o Redis não permite operações normais em uma conexão que está em modo de subscrição.","Errado. unwrap() retorna instâncias do driver, não configuração.","Errado. unwrap() retorna instâncias ioredis, não os canais subscritos."],
+  ["Errado. 3 é o valor de retryDelay (em segundos no contexto de outros frameworks), mas no NestJS a unidade é ms.","Errado. Infinity faria tentar indefinidamente — mas o padrão é 0, sem retentativas.","Correto! 🎉 retryAttempts padrão é 0, significando que por padrão o NestJS não tenta reconectar após uma falha. Configure um valor maior para produção: retryAttempts: 5 com retryDelay: 3000 (ms) faz 5 tentativas com 3s de intervalo.","Errado. 5 não é o padrão — o padrão é 0. E retryDelay padrão é 5000ms (5s), não 1s."],
+  ["Errado. gracefulShutdown não controla persistência do Redis — isso é uma característica do próprio Redis (AOF/RDB), independente do NestJS.","Errado. gracefulShutdown não redistribui canais para outros subscribers automaticamente.","Correto! 🎉 gracefulShutdown: true garante que ao receber sinal de encerramento, o servidor: (1) cancela as subscrições dos canais, (2) aguarda os handlers em andamento terminarem, (3) só então fecha as conexões Redis. O gracePeriod (padrão 10000ms) é o tempo máximo de espera antes de forçar o fechamento.","Errado. Redis Pub/Sub não reenvia mensagens — gracefulShutdown apenas aguarda os handlers atuais, não garante reenvio."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou o Redis como transporte NestJS!':p>=0.7?'🎉 Muito bem! Sólido entendimento do Pub/Sub com Redis.':p>=0.5?'📚 Bom progresso! Revise especialmente wildcards e fire-and-forget.':'💪 Continue estudando! Redis Pub/Sub tem diferenças importantes em relação a filas tradicionais.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

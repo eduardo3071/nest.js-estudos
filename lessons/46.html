@@ -1,0 +1,1117 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Microservices Kafka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS — dark-first (laranja-kafka)
+═══════════════════════════════════════════ */
+:root {
+  --bg:      #1c0d00;
+  --bg2:     #271500;
+  --bg3:     #3d2200;
+  --border:  #6b3800;
+  --muted:   #a05020;
+  --fg:      #fff7ed;
+  --fg2:     #fed7aa;
+  --accent:  #fb923c;
+  --accent2: #f97316;
+  --info-bg:    #072033;
+  --info-bd:    #0ea5e9;
+  --tip-bg:     #042314;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #2a1700;
+  --warn-bd:    #fb923c;
+  --danger-bg:  #2a0a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #042314;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #fff7ed;
+    --bg2:     #ffffff;
+    --bg3:     #ffedd5;
+    --border:  #fed7aa;
+    --muted:   #9a3412;
+    --fg:      #431407;
+    --fg2:     #9a3412;
+    --accent:  #c2410c;
+    --accent2: #9a3412;
+    --info-bg:    #e0f2fe;
+    --info-bd:    #0284c7;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #fff7ed;
+  --bg2:     #ffffff;
+  --bg3:     #ffedd5;
+  --border:  #fed7aa;
+  --muted:   #9a3412;
+  --fg:      #431407;
+  --fg2:     #9a3412;
+  --accent:  #c2410c;
+  --accent2: #9a3412;
+  --info-bg:    #e0f2fe;
+  --info-bd:    #0284c7;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ═══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:580px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════════
+   MAIN
+═══════════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════════
+   FLOW
+═══════════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:100px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd);color:var(--fg)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd);color:var(--fg)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--fg)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd);color:var(--fg)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd);color:var(--fg)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════════
+   CODE
+═══════════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#fdba74}.cn{color:#c4b5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#5a3f20;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════════
+   TABLES
+═══════════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:480px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════════
+   VS BLOCK
+═══════════════════════════════════════════ */
+.vs-block{display:grid;grid-template-columns:1fr auto 1fr;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vs-side{padding:20px;background:var(--bg2)}
+.vs-side:first-child{border-right:1px solid var(--border)}
+.vs-divider{display:flex;align-items:center;justify-content:center;background:var(--bg3);padding:0 14px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.05em}
+.vs-title{font-size:14px;font-weight:700;color:var(--accent);margin-bottom:10px}
+.vs-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;display:block}
+.vs-side ul{padding-left:18px}
+.vs-side ul li{font-size:13px;color:var(--fg2);margin-bottom:6px}
+.vs-side ul li strong{color:var(--fg)}
+.vs-side ul code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px}
+
+/* ═══════════════════════════════════════════
+   NAMING GRID (topic naming)
+═══════════════════════════════════════════ */
+.naming-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:20px 0}
+.naming-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center}
+.naming-box .nb-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px}
+.naming-box .nb-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);font-weight:600}
+.naming-box .nb-desc{font-size:11.5px;color:var(--fg2);margin-top:6px}
+.naming-arr{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:22px}
+
+/* ═══════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════ */
+.desc{font-size:14px;color:var(--fg2);margin-bottom:20px;line-height:1.65}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+ul.plain{padding-left:20px;color:var(--fg2);font-size:13.5px;margin:12px 0}
+ul.plain li{margin-bottom:7px}
+ul.plain li strong{color:var(--fg)}
+ul.plain code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e;color:var(--fg)}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444;color:var(--fg)}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-setup">Setup</span>
+    <span class="nav-link" data-target="s-padroes">Padrões</span>
+    <span class="nav-link" data-target="s-mensagens">Mensagens</span>
+    <span class="nav-link" data-target="s-context">KafkaContext</span>
+    <span class="nav-link" data-target="s-naming">Nomes e Tópicos</span>
+    <span class="nav-link" data-target="s-retries">Retries e Offsets</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">📊 Microservices · Kafka</div>
+  <h1>NestJS + <span>Apache Kafka</span></h1>
+  <p>Integre Kafka como transporte de microservices — streaming de eventos, request-response, consumer groups e muito mais com KafkaJS.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">Transport.KAFKA</span>
+    <span class="hero-tag">KafkaContext</span>
+    <span class="hero-tag">subscribeToResponseOf</span>
+    <span class="hero-tag">Consumer Groups</span>
+    <span class="hero-tag">Offsets Manuais</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">📊</span> Por que Kafka no NestJS?</h2>
+  <p class="section-lead">
+    O Apache Kafka é uma plataforma de streaming distribuído de alta performance. No NestJS, o <code>Transport.KAFKA</code> usa a biblioteca <strong>KafkaJS</strong> para integrar producers e consumers dentro do modelo de microservices — sem mudar a API de handlers (<code>@MessagePattern</code>, <code>@EventPattern</code>).
+  </p>
+
+  <div class="flow">
+    <div class="flow-box">
+      <div class="fb-label">Producer</div>
+      <div class="fb-name">ClientKafkaProxy</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <div class="fb-label">Broker</div>
+      <div class="fb-name">Apache Kafka</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <div class="fb-label">Consumer Group</div>
+      <div class="fb-name">Microservice</div>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <div class="fb-label">Handler</div>
+      <div class="fb-name">@MessagePattern</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Alta Throughput</div>
+      <div class="card-desc">Kafka processa milhões de mensagens por segundo com latência baixa. Ideal para pipelines de dados e eventos em tempo real.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔁</div>
+      <div class="card-title">Consumer Groups</div>
+      <div class="card-desc">Múltiplas instâncias consomem partições diferentes em paralelo. O Kafka distribui automaticamente a carga.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">↩️</div>
+      <div class="card-title">Request-Response</div>
+      <div class="card-desc">Kafka suporta o padrão request-response via reply topics. O NestJS gerencia o roteamento automaticamente com um custom partition assigner.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📦</div>
+      <div class="card-title">Durabilidade</div>
+      <div class="card-desc">Mensagens são persistidas em disco. Consumers podem reprocessar mensagens anteriores controlando o offset manualmente.</div>
+    </div>
+  </div>
+
+  <h3>Instalação</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">bash</span><button class="code-copy">Copiar</button></div>
+    <pre><code>npm install kafkajs</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 2 — SETUP
+══════════════════════════════════════════ -->
+<section id="s-setup">
+  <h2><span class="s-icon">⚙️</span> Configuração</h2>
+  <p class="section-lead">
+    Use <code>Transport.KAFKA</code> tanto no servidor (microservice) quanto no cliente. As opções espelham a API do KafkaJS — <code>client</code>, <code>consumer</code>, <code>producer</code>, <code>run</code> e <code>subscribe</code>.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="setup-srv">Servidor (microservice)</button>
+      <button class="tab-btn" data-tab="setup-cli">Cliente (ClientsModule)</button>
+      <button class="tab-btn" data-tab="setup-async">Async Config</button>
+    </div>
+    <div id="setup-srv" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">Transport</span>, <span class="cn">MicroserviceOptions</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="cn">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    {
+      transport: <span class="cn">Transport</span>.KAFKA,
+      options: {
+        client: {
+          clientId: <span class="st">'hero'</span>,
+          brokers: [<span class="st">'localhost:9092'</span>],
+        },
+        consumer: {
+          groupId: <span class="st">'hero-consumer'</span>,
+        },
+      },
+    },
+  );
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+    <div id="setup-cli" class="tab-content">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — app.module.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">ClientsModule</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Module</span>({
+  imports: [
+    <span class="cn">ClientsModule</span>.<span class="fn">register</span>([
+      {
+        name: <span class="st">'HERO_SERVICE'</span>,
+        transport: <span class="cn">Transport</span>.KAFKA,
+        options: {
+          client: {
+            clientId: <span class="st">'hero'</span>,
+            brokers: [<span class="st">'localhost:9092'</span>],
+          },
+          consumer: {
+            groupId: <span class="st">'hero-consumer'</span>,
+          },
+        },
+      },
+    ]),
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — hero.service.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">HeroService</span> <span class="kw">implements</span> <span class="cn">OnModuleInit</span> {
+  <span class="kw">constructor</span>(
+    <span class="dc">@Inject</span>(<span class="st">'HERO_SERVICE'</span>)
+    <span class="kw">private</span> client: <span class="cn">ClientKafkaProxy</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">onModuleInit</span>() {
+    <span class="cm">// OBRIGATÓRIO para request-response: subscreve ao reply topic</span>
+    <span class="kw">this</span>.client.<span class="fn">subscribeToResponseOf</span>(<span class="st">'hero.kill.dragon'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();
+  }
+
+  <span class="fn">killDragon</span>(data: <span class="kw">any</span>): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.client.<span class="fn">send</span>(<span class="st">'hero.kill.dragon'</span>, data);
+  }
+}</code></pre>
+      </div>
+    </div>
+    <div id="setup-async" class="tab-content">
+      <p>Use <code>registerAsync()</code> para configurar com <code>ConfigService</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cn">ClientsModule</span>.<span class="fn">registerAsync</span>([
+  {
+    name: <span class="st">'HERO_SERVICE'</span>,
+    <span class="fn">useFactory</span>: (config: <span class="cn">ConfigService</span>) => ({
+      transport: <span class="cn">Transport</span>.KAFKA,
+      options: {
+        client: {
+          clientId: config.<span class="fn">get</span>(<span class="st">'KAFKA_CLIENT_ID'</span>),
+          brokers: [config.<span class="fn">get</span>(<span class="st">'KAFKA_BROKER'</span>)],
+        },
+        consumer: {
+          groupId: config.<span class="fn">get</span>(<span class="st">'KAFKA_GROUP_ID'</span>),
+        },
+      },
+    }),
+    inject: [<span class="cn">ConfigService</span>],
+  },
+]),</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <h3>Opções de configuração</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Opção</th><th>Tipo</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>client</code></td><td>KafkaConfig</td><td>Config da instância Kafka (clientId, brokers, ssl, sasl…)</td></tr>
+        <tr><td><code>consumer</code></td><td>ConsumerConfig</td><td>Config do consumer (groupId, sessionTimeout, heartbeatInterval…)</td></tr>
+        <tr><td><code>run</code></td><td>ConsumerRunConfig</td><td>Config do loop de consumo (<code>autoCommit</code>, <code>eachBatchAutoResolve</code>…)</td></tr>
+        <tr><td><code>subscribe</code></td><td>ConsumerSubscribeTopics</td><td>Opções de subscrição (<code>fromBeginning</code> etc.)</td></tr>
+        <tr><td><code>producer</code></td><td>ProducerConfig</td><td>Config do producer (allowAutoTopicCreation, idempotent…)</td></tr>
+        <tr><td><code>send</code></td><td>ProducerRecord</td><td>Opções de envio padrão (acks, timeout, compression)</td></tr>
+        <tr><td><code>postfixId</code></td><td>string</td><td>Sufixo customizado em vez de <code>-server</code>/<code>-client</code></td></tr>
+        <tr><td><code>producerOnlyMode</code></td><td>boolean</td><td>Pula registro no consumer group (modo producer puro)</td></tr>
+        <tr><td><code>parser</code></td><td>KafkaParserConfig</td><td>Config do parser de mensagens recebidas</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 3 — PADRÕES
+══════════════════════════════════════════ -->
+<section id="s-padroes">
+  <h2><span class="s-icon">🎯</span> Padrões de Mensagem</h2>
+  <p class="section-lead">
+    Com Kafka, os padrões em <code>@MessagePattern()</code> e <code>@EventPattern()</code> correspondem a <strong>nomes de tópicos</strong>. A partir do NestJS v12, também aceitam <strong>expressões regulares</strong>.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="pat-rr">Request-Response</button>
+      <button class="tab-btn" data-tab="pat-ev">Event-Based</button>
+      <button class="tab-btn" data-tab="pat-regex">RegExp (v12+)</button>
+    </div>
+    <div id="pat-rr" class="tab-content active">
+      <p><strong>Request-response:</strong> o consumer responde ao producer. Nest gerencia reply topics automaticamente.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — hero.controller.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">MessagePattern</span>, <span class="cn">Payload</span>, <span class="cn">Ctx</span>, <span class="cn">KafkaContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">HeroController</span> {
+  <span class="dc">@MessagePattern</span>(<span class="st">'hero.kill.dragon'</span>)
+  <span class="kw">async</span> <span class="fn">killDragon</span>(
+    <span class="dc">@Payload</span>() message: <span class="cn">HeroKillDragonMessage</span>,
+    <span class="dc">@Ctx</span>() context: <span class="cn">KafkaContext</span>,
+  ) {
+    console.<span class="fn">log</span>(<span class="st">'Tópico:'</span>, context.<span class="fn">getTopic</span>());
+    console.<span class="fn">log</span>(<span class="st">'Partição:'</span>, context.<span class="fn">getPartition</span>());
+
+    <span class="kw">const</span> { heroId, dragonId } = message;
+    <span class="kw">return</span> { heroId, killed: <span class="kw">true</span>, dragonId };
+  }
+}</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          <strong>subscribeToResponseOf() é obrigatório!</strong> Para request-response, o client precisa se subscrever ao reply topic <strong>antes</strong> de <code>connect()</code>:
+          <code>this.client.subscribeToResponseOf('hero.kill.dragon')</code>. Sem isso, <code>send()</code> nunca recebe resposta.
+        </div>
+      </div>
+    </div>
+    <div id="pat-ev" class="tab-content">
+      <p><strong>Event-based:</strong> fire-and-forget. O producer não aguarda resposta. Vários handlers podem escutar o mesmo tópico.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">EventPattern</span>, <span class="cn">Payload</span>, <span class="cn">Ctx</span>, <span class="cn">KafkaContext</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">AppController</span> {
+  <span class="dc">@EventPattern</span>(<span class="st">'user.created'</span>)
+  <span class="kw">async</span> <span class="fn">handleUserCreated</span>(
+    <span class="dc">@Payload</span>() data: <span class="kw">any</span>,
+    <span class="dc">@Ctx</span>() context: <span class="cn">KafkaContext</span>,
+  ) {
+    <span class="kw">const</span> heartbeat = context.<span class="fn">getHeartbeat</span>();
+    <span class="cm">// processamento longo → envie heartbeat para evitar rebalance</span>
+    <span class="kw">await</span> <span class="fn">heartbeat</span>();
+    console.<span class="fn">log</span>(<span class="st">'Usuário criado:'</span>, data);
+  }
+}</code></pre>
+      </div>
+    </div>
+    <div id="pat-regex" class="tab-content">
+      <p>A partir do NestJS v12, use <strong>RegExp</strong> para subscrever a múltiplos tópicos de uma vez:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — NestJS v12+</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Subscreve a todos os tópicos que começam com 'hero.'</span>
+<span class="dc">@EventPattern</span>(<span class="op">/</span>^hero\..+$<span class="op">/</span>)
+<span class="fn">handleHeroEvents</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>, <span class="dc">@Ctx</span>() ctx: <span class="cn">KafkaContext</span>) {
+  console.<span class="fn">log</span>(<span class="st">'Tópico recebido:'</span>, ctx.<span class="fn">getTopic</span>());
+  <span class="cm">// captura: hero.kill.dragon, hero.level.up, hero.died...</span>
+}
+
+<span class="cm">// Também funciona com @MessagePattern:</span>
+<span class="dc">@MessagePattern</span>(<span class="op">/</span>^order\..+$<span class="op">/</span>)
+<span class="fn">handleOrders</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+  <span class="kw">return</span> { processed: <span class="kw">true</span> };
+}</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>RegExp patterns são especialmente úteis em arquiteturas com convenção de nomes de tópicos (<code>domain.entity.action</code>). Um único handler pode cobrir toda uma família de tópicos.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 4 — MENSAGENS (send/emit + formato)
+══════════════════════════════════════════ -->
+<section id="s-mensagens">
+  <h2><span class="s-icon">📨</span> Enviando e Recebendo Mensagens</h2>
+
+  <div class="vs-block">
+    <div class="vs-side">
+      <span class="vs-label">Request-Response</span>
+      <div class="vs-title">client.send()</div>
+      <ul>
+        <li><strong>Cold Observable</strong> — envia ao <code>subscribe()</code></li>
+        <li>Requer <code>subscribeToResponseOf()</code> antes</li>
+        <li>Usa reply topic (<code>topic.reply</code>)</li>
+        <li>Custom partition assigner garante estabilidade</li>
+        <li><strong>Use:</strong> precisa do resultado</li>
+      </ul>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="vs-side">
+      <span class="vs-label">Event-Based</span>
+      <div class="vs-title">client.emit()</div>
+      <ul>
+        <li><strong>Hot Observable</strong> — envia imediatamente</li>
+        <li>Não precisa de <code>subscribeToResponseOf()</code></li>
+        <li>Sem reply topic</li>
+        <li>Fire-and-forget</li>
+        <li><strong>Use:</strong> não precisa do resultado</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Formato da mensagem de saída</h3>
+  <p class="desc">Além do valor puro, você pode enviar mensagens com <strong>chave (key)</strong>, <strong>headers</strong> e controle de <strong>partição</strong>:</p>
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="msg-simple">Simples</button>
+      <button class="tab-btn" data-tab="msg-key">Com Key</button>
+      <button class="tab-btn" data-tab="msg-headers">Com Headers</button>
+    </div>
+    <div id="msg-simple" class="tab-content active">
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Handler retorna valor simples — serializado com JSON.stringify()</span>
+<span class="dc">@MessagePattern</span>(<span class="st">'hero.get'</span>)
+<span class="fn">getHero</span>(<span class="dc">@Payload</span>() id: <span class="nm">number</span>) {
+  <span class="kw">return</span> { id, name: <span class="st">'Lancelot'</span>, level: <span class="nm">42</span> };
+}
+
+<span class="cm">// Producer enviando valor simples</span>
+<span class="kw">this</span>.client.<span class="fn">emit</span>(<span class="st">'user.created'</span>, { id: <span class="nm">1</span>, name: <span class="st">'Eduardo'</span> });</code></pre>
+      </div>
+    </div>
+    <div id="msg-key" class="tab-content">
+      <p>Use <code>key</code> para garantir que mensagens relacionadas caiam na mesma partição (ordenação por entidade):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Handler retorna objeto com key e value</span>
+<span class="dc">@MessagePattern</span>(<span class="st">'order.processed'</span>)
+<span class="fn">processOrder</span>(<span class="dc">@Payload</span>() order: <span class="cn">Order</span>) {
+  <span class="kw">return</span> {
+    key: order.userId.toString(),   <span class="cm">// mesmo userId → mesma partição</span>
+    value: { orderId: order.id, status: <span class="st">'done'</span> },
+  };
+}
+
+<span class="cm">// Producer com key</span>
+<span class="kw">this</span>.client.<span class="fn">emit</span>(<span class="st">'order.events'</span>, {
+  key: <span class="st">'user-123'</span>,
+  value: { event: <span class="st">'order.cancelled'</span>, orderId: <span class="nm">456</span> },
+});</code></pre>
+      </div>
+    </div>
+    <div id="msg-headers" class="tab-content">
+      <p>Headers transportam metadados (trace IDs, versão da mensagem, etc.). Valores devem ser <code>string</code> ou <code>Buffer</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Handler com headers na resposta</span>
+<span class="dc">@MessagePattern</span>(<span class="st">'hero.kill.dragon'</span>)
+<span class="fn">killDragon</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+  <span class="kw">return</span> {
+    headers: {
+      <span class="st">'x-trace-id'</span>: <span class="st">'abc-123'</span>,
+      <span class="st">'x-version'</span>: <span class="st">'1'</span>,
+    },
+    value: { heroId: data.heroId, killed: <span class="kw">true</span> },
+  };
+}
+
+<span class="cm">// Lendo headers da mensagem RECEBIDA via KafkaContext:</span>
+<span class="fn">killDragon</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>, <span class="dc">@Ctx</span>() ctx: <span class="cn">KafkaContext</span>) {
+  <span class="kw">const</span> originalMsg = ctx.<span class="fn">getMessage</span>();
+  <span class="kw">const</span> traceId = originalMsg.headers[<span class="st">'x-trace-id'</span>];
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>Uma mensagem suporta até <strong>10.000 headers</strong>. Mensagens recebidas maiores que <strong>16 MiB</strong> (após descompressão) são ignoradas por padrão — esse limite é configurável via <code>parser</code>.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Serialização e Desserialização</h3>
+  <ul class="plain">
+    <li><strong>Recebimento:</strong> Nest converte Buffers para string e tenta JSON.parse em valores que parecem objetos. Headers de roteamento de reply nunca são JSON-parsed.</li>
+    <li><strong>Envio:</strong> Valores são serializados com <code>JSON.stringify()</code> ou <code>.toString()</code>. Customize via <code>serializer</code>/<code>deserializer</code> nas opções.</li>
+  </ul>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 5 — KAFKACONTEXT
+══════════════════════════════════════════ -->
+<section id="s-context">
+  <h2><span class="s-icon">🔍</span> KafkaContext</h2>
+  <p class="section-lead">
+    Injete o <code>KafkaContext</code> via <code>@Ctx()</code> para acessar metadados detalhados da mensagem Kafka — tópico, partição, offset, consumer e heartbeat.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Método</th><th>Retorno</th><th>Descrição</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>getTopic()</code></td><td><code>string</code></td><td>Nome do tópico Kafka da mensagem</td></tr>
+        <tr><td><code>getPartition()</code></td><td><code>number</code></td><td>Número da partição de onde a mensagem veio</td></tr>
+        <tr><td><code>getMessage()</code></td><td><code>KafkaMessage</code></td><td>Mensagem original completa (key, value, headers, offset, timestamp)</td></tr>
+        <tr><td><code>getHeartbeat()</code></td><td><code>() => Promise&lt;void&gt;</code></td><td>Função de heartbeat — chame periodicamente em handlers longos para evitar rebalance do consumer group</td></tr>
+        <tr><td><code>getConsumer()</code></td><td><code>Consumer</code></td><td>Instância do consumer KafkaJS — use para commit manual de offsets</td></tr>
+        <tr><td><code>getProducer()</code></td><td><code>Producer</code></td><td>Instância do producer KafkaJS (acesso direto via propriedade do client)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — uso completo do KafkaContext</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="dc">@MessagePattern</span>(<span class="st">'hero.kill.dragon'</span>)
+<span class="kw">async</span> <span class="fn">killDragon</span>(
+  <span class="dc">@Payload</span>() data: <span class="kw">any</span>,
+  <span class="dc">@Ctx</span>() context: <span class="cn">KafkaContext</span>,
+) {
+  <span class="kw">const</span> topic     = context.<span class="fn">getTopic</span>();       <span class="cm">// 'hero.kill.dragon'</span>
+  <span class="kw">const</span> partition = context.<span class="fn">getPartition</span>();   <span class="cm">// ex: 0</span>
+  <span class="kw">const</span> message   = context.<span class="fn">getMessage</span>();     <span class="cm">// KafkaMessage completa</span>
+  <span class="kw">const</span> heartbeat = context.<span class="fn">getHeartbeat</span>();   <span class="cm">// função async</span>
+  <span class="kw">const</span> consumer  = context.<span class="fn">getConsumer</span>();    <span class="cm">// Consumer KafkaJS</span>
+
+  console.<span class="fn">log</span>({ topic, partition, offset: message.offset });
+  console.<span class="fn">log</span>(<span class="st">'Headers:'</span>, message.headers);
+  console.<span class="fn">log</span>(<span class="st">'Timestamp:'</span>, message.timestamp);
+
+  <span class="cm">// processamento longo — envia heartbeat para não ser removido do grupo</span>
+  <span class="kw">await</span> <span class="fn">longProcessing</span>();
+  <span class="kw">await</span> <span class="fn">heartbeat</span>();
+
+  <span class="kw">return</span> { heroId: data.heroId, killed: <span class="kw">true</span> };
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div>
+      <strong>Heartbeat em handlers longos:</strong> quando o processamento demora mais que o <code>sessionTimeout</code> do consumer group (padrão 30s), Kafka remove o consumer e inicia um rebalance. Chame <code>await heartbeat()</code> periodicamente para evitar isso.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 6 — NAMING & TOPICS
+══════════════════════════════════════════ -->
+<section id="s-naming">
+  <h2><span class="s-icon">🏷️</span> Nomes de Tópicos e Consumer Groups</h2>
+  <p class="section-lead">
+    O NestJS adiciona sufixos automáticos ao <code>clientId</code> e <code>groupId</code> para distinguir o producer do consumer. Os reply topics também seguem uma convenção.
+  </p>
+
+  <h3>Sufixos automáticos</h3>
+  <div class="naming-grid">
+    <div class="naming-box">
+      <div class="nb-label">Configurado</div>
+      <div class="nb-val">clientId: "hero"<br>groupId: "hero-consumer"</div>
+    </div>
+    <div class="naming-arr">→</div>
+    <div class="naming-box">
+      <div class="nb-label">Servidor (microservice)</div>
+      <div class="nb-val">hero-server<br>hero-consumer-server</div>
+      <div class="nb-desc">sufixo <code>-server</code></div>
+    </div>
+  </div>
+  <div class="naming-grid" style="margin-top:0">
+    <div class="naming-box">
+      <div class="nb-label">Configurado</div>
+      <div class="nb-val">clientId: "hero"<br>groupId: "hero-consumer"</div>
+    </div>
+    <div class="naming-arr">→</div>
+    <div class="naming-box">
+      <div class="nb-label">Cliente (producer)</div>
+      <div class="nb-val">hero-client<br>hero-consumer-client</div>
+      <div class="nb-desc">sufixo <code>-client</code></div>
+    </div>
+  </div>
+
+  <h3>Reply topics (request-response)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Tópico de request</th><th>Reply topic padrão</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>hero.kill.dragon</code></td><td><code>hero.kill.dragon.reply</code></td></tr>
+        <tr><td><code>order.created</code></td><td><code>order.created.reply</code></td></tr>
+        <tr><td><code>user.find</code></td><td><code>user.find.reply</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>postfixId:</strong> customize o sufixo via <code>options.postfixId</code> — útil quando vários microservices usam o mesmo <code>clientId</code> e precisam de IDs únicos no Kafka cluster.
+    </div>
+  </div>
+
+  <h3>Producer-only mode</h3>
+  <p class="desc">Use <code>producerOnlyMode: true</code> no cliente quando ele precisa apenas enviar mensagens, sem se registrar em consumer groups. Reduz overhead e evita rebalances desnecessários:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="cn">ClientsModule</span>.<span class="fn">register</span>([{
+  name: <span class="st">'EVENTS_PRODUCER'</span>,
+  transport: <span class="cn">Transport</span>.KAFKA,
+  options: {
+    client: { clientId: <span class="st">'events'</span>, brokers: [<span class="st">'localhost:9092'</span>] },
+    producerOnlyMode: <span class="kw">true</span>,   <span class="cm">// não se registra em consumer groups</span>
+  },
+}])</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 7 — RETRIES & OFFSETS
+══════════════════════════════════════════ -->
+<section id="s-retries">
+  <h2><span class="s-icon">🔄</span> Retries, Offsets e Status</h2>
+
+  <h3>Comportamento de retry</h3>
+  <ul class="plain">
+    <li><strong>@MessagePattern handlers:</strong> lançar uma exceção causa <strong>reentrega</strong> da mensagem. Use <code>KafkaRetriableException</code> para indicar que a falha é retriável.</li>
+    <li><strong>@EventPattern handlers:</strong> <strong>todas</strong> as exceções não tratadas causam reentrega por padrão.</li>
+    <li>Implemente um <strong>exception filter</strong> customizado para controlar quando e quantas vezes retentar.</li>
+  </ul>
+
+  <h3>Retry Filter customizado</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — kafka-max-retry.filter.ts</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">ArgumentsHost</span>, <span class="cn">Logger</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">KafkaContext</span>, <span class="cn">BaseRpcExceptionFilter</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Catch</span>()
+<span class="kw">export class</span> <span class="cn">KafkaMaxRetryFilter</span> <span class="kw">extends</span> <span class="cn">BaseRpcExceptionFilter</span> {
+  <span class="kw">protected</span> maxRetries = <span class="nm">3</span>;
+  <span class="kw">private</span> <span class="kw">readonly</span> logger = <span class="kw">new</span> <span class="cn">Logger</span>(<span class="cn">KafkaMaxRetryFilter</span>.name);
+
+  <span class="kw">async</span> <span class="fn">catch</span>(exception: <span class="kw">unknown</span>, host: <span class="cn">ArgumentsHost</span>) {
+    <span class="kw">const</span> ctx     = host.<span class="fn">switchToRpc</span>().<span class="fn">getContext</span>&lt;<span class="cn">KafkaContext</span>&gt;();
+    <span class="kw">const</span> message = ctx.<span class="fn">getMessage</span>();
+    <span class="kw">const</span> consumer = ctx.<span class="fn">getConsumer</span>();
+
+    <span class="kw">const</span> retryCount = +(<span class="nm">message</span>.headers?.[<span class="st">'retry-count'</span>] ?? <span class="nm">0</span>);
+
+    <span class="kw">if</span> (retryCount >= <span class="kw">this</span>.maxRetries) {
+      <span class="kw">this</span>.logger.<span class="fn">error</span>(<span class="st">`Max retries (${this.maxRetries}) reached. Skipping.`</span>);
+      <span class="cm">// commita o offset para mover adiante</span>
+      <span class="kw">await</span> consumer.<span class="fn">commitOffsets</span>([{
+        topic:     ctx.<span class="fn">getTopic</span>(),
+        partition: ctx.<span class="fn">getPartition</span>(),
+        offset:    (BigInt(message.offset) + <span class="nm">1n</span>).toString(),
+      }]);
+      <span class="kw">return</span>;
+    }
+
+    <span class="cm">// republica com retry-count incrementado</span>
+    <span class="kw">const</span> producer = ctx.<span class="fn">getProducer</span>();
+    <span class="kw">await</span> producer.<span class="fn">send</span>({
+      topic: ctx.<span class="fn">getTopic</span>(),
+      messages: [{
+        ...message,
+        headers: { ...message.headers, <span class="st">'retry-count'</span>: (retryCount + <span class="nm">1</span>).toString() },
+      }],
+    });
+
+    <span class="cm">// commita o offset original</span>
+    <span class="kw">await</span> consumer.<span class="fn">commitOffsets</span>([{
+      topic:     ctx.<span class="fn">getTopic</span>(),
+      partition: ctx.<span class="fn">getPartition</span>(),
+      offset:    (BigInt(message.offset) + <span class="nm">1n</span>).toString(),
+    }]);
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript — aplicando o filter</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="dc">@UseFilters</span>(<span class="kw">new</span> <span class="cn">KafkaMaxRetryFilter</span>())
+<span class="dc">@EventPattern</span>(<span class="st">'order.events'</span>)
+<span class="fn">handleOrder</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>) {
+  <span class="cm">// se lançar exceção: republica com retry-count++</span>
+  <span class="cm">// após maxRetries: commita offset e descarta</span>
+}</code></pre>
+  </div>
+
+  <h3>Commit manual de offsets</h3>
+  <p class="desc">O auto-commit está <strong>ativado por padrão</strong>. Para controle granular, desative e commite manualmente via <code>KafkaContext</code>:</p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="cm">// 1. Desative auto-commit nas opções:</span>
+options: {
+  run: { autoCommit: <span class="kw">false</span> },
+}
+
+<span class="cm">// 2. Commit manual no handler:</span>
+<span class="dc">@EventPattern</span>(<span class="st">'user.events'</span>)
+<span class="kw">async</span> <span class="fn">handleEvent</span>(<span class="dc">@Payload</span>() data: <span class="kw">any</span>, <span class="dc">@Ctx</span>() ctx: <span class="cn">KafkaContext</span>) {
+  <span class="kw">await</span> <span class="fn">processEvent</span>(data);   <span class="cm">// processa primeiro...</span>
+
+  <span class="cm">// ...depois commita (garante at-least-once processing)</span>
+  <span class="kw">const</span> { offset } = ctx.<span class="fn">getMessage</span>();
+  <span class="kw">await</span> ctx.<span class="fn">getConsumer</span>().<span class="fn">commitOffsets</span>([{
+    topic:     ctx.<span class="fn">getTopic</span>(),
+    partition: ctx.<span class="fn">getPartition</span>(),
+    offset:    (BigInt(offset) + <span class="nm">1n</span>).toString(),
+  }]);
+}</code></pre>
+  </div>
+
+  <h3>Status e acesso ao driver</h3>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">async</span> <span class="fn">onApplicationBootstrap</span>() {
+  <span class="kw">await</span> <span class="kw">this</span>.client.<span class="fn">connect</span>();
+
+  <span class="cm">// Status da conexão</span>
+  <span class="kw">this</span>.client.status.<span class="fn">subscribe</span>(status => {
+    console.<span class="fn">log</span>(<span class="st">'Kafka status:'</span>, status);  <span class="cm">// 'connected' | 'disconnected'</span>
+  });
+
+  <span class="cm">// Acesso direto ao producer e consumer KafkaJS</span>
+  <span class="kw">const</span> producer = <span class="kw">this</span>.client.producer;
+  <span class="kw">const</span> consumer = <span class="kw">this</span>.client.consumer;
+}</code></pre>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-icon">✅</div>
+    <div>
+      <strong>Observabilidade automática:</strong> A partir do NestJS Microservices 12.3.3, handlers Kafka são instrumentados automaticamente com NestJS Observe, e trace IDs viajam como headers entre serviços.
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     SEÇÃO 8 — QUIZ
+══════════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Kafka no NestJS</h2>
+  <p class="section-lead">Teste seu entendimento sobre a integração de Kafka em microservices NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Para usar o padrão request-response com Kafka, o que é <strong>obrigatório</strong> chamar antes de <code>connect()</code> no cliente?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>subscribeToTopic()</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>subscribeToResponseOf()</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>registerReplyTopic()</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Nada — funciona automaticamente</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">Qual método do <code>KafkaContext</code> você usa para evitar que o consumer seja removido do grupo durante processamentos longos?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>getConsumer().pause()</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>getHeartbeat() — e chamar a função retornada periodicamente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>getTopic().keepAlive()</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>getMessage().extend()</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">Se o <code>clientId</code> configurado é <code>"hero"</code> e o <code>groupId</code> é <code>"hero-consumer"</code>, qual será o <code>groupId</code> real usado pelo <strong>servidor</strong> (microservice)?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>hero-consumer</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>hero-consumer-client</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>hero-consumer-server</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>hero-server-consumer</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">Qual é o reply topic padrão gerado pelo NestJS para o tópico de request <code>"hero.kill.dragon"</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>hero.kill.dragon.response</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>reply.hero.kill.dragon</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>hero.kill.dragon.reply</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>hero.kill.dragon-reply</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Para garantir que mensagens do mesmo usuário caiam sempre na mesma partição (preservando ordenação), o que você deve incluir na mensagem de saída?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Um campo <code>partition</code> com o número da partição</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Um campo <code>key</code> com o identificador do usuário</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Um header <code>x-partition-key</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Configurar <code>consumer.partitionAssignment</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">O que faz a opção <code>producerOnlyMode: true</code> no cliente Kafka?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Desativa a serialização de mensagens para aumentar performance</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Faz o cliente pular o registro em consumer groups, atuando apenas como producer</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Permite enviar mensagens em lote (batch) automaticamente</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Desativa reply topics para request-response</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Ao usar commit manual de offsets (<code>autoCommit: false</code>), qual deve ser o valor do offset commitado após processar a mensagem com offset <code>"5"</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>"5" — o offset atual da mensagem processada</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>"6" — o offset atual + 1</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>"4" — o offset anterior</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não importa — Kafka ignora o valor</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('kafka-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('kafka-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{const s=window.getSelection(),r=document.createRange();r.selectNodeContents(code);s.removeAllRanges();s.addRange(r)});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,1,2,2,1,1,1];
+const feedbacks=[
+  ["Errado. subscribeToTopic() não existe na API do ClientKafkaProxy.","Correto! 🎉 subscribeToResponseOf('topico') diz ao client para se subscrever ao reply topic (topico.reply). Sem isso, o send() envia a mensagem mas nunca recebe a resposta — o Observable never completes.","Errado. registerReplyTopic() não existe na API do NestJS.","Errado. Para request-response, o NestJS não configura automaticamente a subscrição ao reply topic — você precisa chamar subscribeToResponseOf() explicitamente."],
+  ["Errado. pause() pausa o consumo de mensagens, não envia heartbeat.","Correto! 🎉 getHeartbeat() retorna uma função async que, quando chamada, envia um heartbeat ao broker. Em processamentos longos (> sessionTimeout), chame-a periodicamente para evitar que o Kafka remova o consumer do grupo e inicie um rebalance.","Errado. getTopic() retorna uma string — não tem método keepAlive().","Errado. getMessage() retorna a KafkaMessage — não tem método extend()."],
+  ["Errado. hero-consumer é o valor configurado, sem sufixo — mas o NestJS adiciona sufixos automaticamente.","Errado. hero-consumer-client é o sufixo do CLIENTE (producer). O servidor usa -server.","Correto! 🎉 O servidor (microservice consumidor) recebe o sufixo -server nos IDs. Então: clientId vira 'hero-server' e groupId vira 'hero-consumer-server'. O cliente (producer) recebe -client.","Errado. A ordem é: nome configurado + sufixo. hero-consumer-server, não hero-server-consumer."],
+  ["Errado. O sufixo padrão é .reply, não .response.","Errado. O NestJS não adiciona prefixo 'reply.' — adiciona sufixo '.reply'.","Correto! 🎉 O reply topic padrão é o tópico de request com .reply no final: 'hero.kill.dragon.reply'. O cliente se subscreve a esse tópico após subscribeToResponseOf('hero.kill.dragon').","Errado. O separador é ponto (.), não hífen (-)."],
+  ["Errado. Não existe campo partition na mensagem de saída do NestJS.","Correto! 🎉 A key de particionamento garante que mensagens com a mesma key caiam sempre na mesma partição. Use o ID do usuário como key: { key: userId.toString(), value: data }. O Kafka usa a key para calcular qual partição receberá a mensagem (hash consistente).","Errado. Headers não influenciam o particionamento do Kafka.","Errado. consumer.partitionAssignment controla como partições são atribuídas a consumers, não o particionamento de mensagens produzidas."],
+  ["Errado. producerOnlyMode não afeta a serialização.","Correto! 🎉 producerOnlyMode: true faz o client não se registrar em consumer groups. Útil quando o serviço só produz mensagens e nunca consome — evita overhead de heartbeats, sessão de grupo e rebalances.","Errado. producerOnlyMode não ativa envio em batch automaticamente.","Errado. producerOnlyMode não desativa reply topics — apenas evita o registro em consumer groups."],
+  ["Errado. Commitar o offset atual (5) significaria que a mensagem 5 ainda não foi processada — poderia ser reprocessada.","Correto! 🎉 O Kafka usa offsets como 'próxima mensagem a processar'. Ao commitar offset 6 (= offset atual + 1), você diz 'já processei até a mensagem 5, próxima é a 6'. Por isso o código usa (BigInt(offset) + 1n).toString().","Errado. Commitar o offset anterior (4) marcaria a mensagem 4 como não processada — reprocessamento incorreto.","Errado. O Kafka usa o offset commitado para saber de onde continuar após restart ou rebalance."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou o Kafka no NestJS!':p>=0.7?'🎉 Muito bem! Você tem um sólido entendimento de Kafka.':p>=0.5?'📚 Bom progresso! Revise subscribeToResponseOf e os sufixos de nomes.':'💪 Continue estudando! Kafka tem muitos conceitos específicos para absorver.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

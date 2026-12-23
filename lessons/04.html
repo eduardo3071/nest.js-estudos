@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Middleware — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a; --border:#2e3250;
+    --red:#e0234e; --red-dim:#3a0d1e;
+    --blue:#4f8ef7; --blue-dim:#1a2a4a;
+    --green:#3ecf8e; --green-dim:#0d2e20;
+    --yellow:#f7c948; --yellow-dim:#2e2400;
+    --purple:#a78bfa; --purple-dim:#1e1535;
+    --orange:#fb923c; --orange-dim:#2d1200;
+    --teal:#2dd4bf; --teal-dim:#0d2825;
+    --pink:#f472b6; --pink-dim:#2d0a1e;
+    --text:#e2e8f0; --text-muted:#7c85a2;
+    --code-bg:#12151f; --tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,#0a0d14 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 80% at 50% -5%,rgba(251,146,60,.06) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--orange);color:#fff;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(26px,5vw,40px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--orange);}
+  header p{color:var(--text-muted);font-size:15px;max-width:620px;margin:0 auto 28px;}
+
+  /* TRILHA */
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--orange);color:var(--text);}
+
+  /* LAYOUT */
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--orange);color:#fff;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  /* BOXES */
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}
+  .box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}
+  .box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}
+  .box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}
+  .box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}
+  .box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}
+  .box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}
+  .box.teal .box-title{color:var(--teal);}
+  .box.pink{background:var(--pink-dim);border-color:#4a1028;border-left-color:var(--pink);}
+  .box.pink .box-title{color:var(--pink);}
+
+  /* CÓDIGO */
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--orange);padding:2px 8px;border-radius:4px;font-weight:600;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;} .dec{color:#e06c75;} .str{color:#98c379;}
+  .fn{color:#61afef;} .ty{color:#e5c07b;} .cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;} .prop{color:#abb2bf;}
+
+  /* PIPELINE VISUAL */
+  .pipeline{display:flex;align-items:stretch;gap:0;margin:24px 0;overflow-x:auto;padding-bottom:4px;}
+  .pipe-step{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:100px;flex:1;}
+  .pipe-icon{width:54px;height:54px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex-shrink:0;}
+  .pipe-label{font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:1.3;}
+  .pipe-sub{font-size:10px;color:var(--text-muted);text-align:center;}
+  .pipe-arrow{display:flex;align-items:center;padding:0 6px;margin-bottom:28px;color:var(--text-muted);font-size:20px;flex-shrink:0;}
+  .pipe-step.active .pipe-icon{box-shadow:0 0 0 2px var(--orange);}
+
+  /* FLUXO next() */
+  .next-flow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:20px 0;}
+  .next-flow h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .flow-step{display:flex;align-items:flex-start;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .flow-step:last-child{border-bottom:none;padding-bottom:0;}
+  .fs-num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;margin-top:2px;}
+  .fs-num.orange{background:var(--orange-dim);color:var(--orange);border:1px solid #4a2000;}
+  .fs-num.green{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .fs-num.red{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  .fs-content h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:4px;}
+  .fs-content p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* COMPARAÇÃO CLASS vs FUNC */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;}
+  .cmp-col{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .cmp-h{padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .cmp-h.class{background:#1e1535;color:var(--purple);}
+  .cmp-h.func{background:#0a1e12;color:var(--green);}
+  .cmp-col pre{font-size:12.5px;padding:16px;}
+
+  /* TABELA forRoutes */
+  .routes-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px;}
+  .routes-table th{background:var(--surface2);color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  .routes-table td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+  .routes-table tr:last-child td{border-bottom:none;}
+  .routes-table tr:hover td{background:var(--surface);}
+  .routes-table .mono{font-family:monospace;font-size:13px;color:var(--orange);}
+  .routes-table .ex{font-family:monospace;font-size:12px;color:var(--text-muted);}
+
+  /* USOS COMUNS */
+  .use-cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0;}
+  .uc{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;}
+  .uc .uc-icon{font-size:24px;margin-bottom:10px;}
+  .uc h4{font-size:13px;font-weight:700;color:#fff;margin-bottom:6px;}
+  .uc p{font-size:12px;color:var(--text-muted);margin:0;}
+
+  /* CONSUMER CHAIN VISUAL */
+  .chain-visual{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;font-family:monospace;font-size:13px;line-height:2.2;}
+  .cv-method{color:var(--orange);}
+  .cv-arg{color:var(--green);}
+  .cv-comment{color:var(--text-muted);font-style:italic;font-family:'Segoe UI',sans-serif;font-size:12px;}
+  .cv-chain{color:var(--blue);}
+
+  /* GLOBAL MIDDLEWARE VISUAL */
+  .global-flow{display:flex;flex-direction:column;gap:0;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:20px 0;}
+  .gf-block{border:1px solid var(--border);border-radius:8px;padding:12px 24px;text-align:center;font-size:13px;font-weight:600;color:#fff;min-width:220px;}
+  .gf-block.incoming{background:var(--blue-dim);border-color:var(--blue);}
+  .gf-block.global{background:var(--orange-dim);border-color:var(--orange);}
+  .gf-block.module{background:var(--purple-dim);border-color:var(--purple);}
+  .gf-block.handler{background:var(--green-dim);border-color:var(--green);}
+  .gf-arrow{font-size:20px;color:var(--text-muted);padding:6px 0;}
+  .gf-block span{font-size:10px;color:var(--text-muted);display:block;margin-top:3px;font-weight:400;}
+
+  /* TIMELINE DE EXECUÇÃO */
+  .exec-timeline{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin:20px 0;}
+  .exec-timeline h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .et-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .et-row:last-child{border-bottom:none;}
+  .et-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+  .et-badge.mw{background:var(--orange-dim);color:var(--orange);}
+  .et-badge.guard{background:var(--blue-dim);color:var(--blue);}
+  .et-badge.interceptor{background:var(--purple-dim);color:var(--purple);}
+  .et-badge.pipe{background:var(--teal-dim);color:var(--teal);}
+  .et-badge.handler{background:var(--green-dim);color:var(--green);}
+  .et-desc{font-size:13px;color:var(--text-muted);}
+  .et-desc strong{color:#fff;}
+
+  /* FOLDER TREE */
+  .folder-tree{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:20px;font-family:monospace;font-size:13px;line-height:2;margin:18px 0;}
+  .ft-dir{color:var(--blue);}
+  .ft-file{color:var(--text-muted);}
+  .ft-hi{color:var(--orange);font-weight:700;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:50px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--orange);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .cmp{grid-template-columns:1fr;}
+    .pipeline{flex-wrap:nowrap;overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Middleware no <span>NestJS</span></h1>
+  <p>Funções que interceptam requisições antes do route handler — logging, autenticação, transformação e muito mais.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">O que é Middleware</a>
+  <a href="#s2">O papel do next()</a>
+  <a href="#s3">Middleware como Classe</a>
+  <a href="#s4">Aplicando Middleware</a>
+  <a href="#s5">forRoutes() em detalhe</a>
+  <a href="#s6">Wildcards de Rota</a>
+  <a href="#s7">Excluindo Rotas</a>
+  <a href="#s8">Middleware Funcional</a>
+  <a href="#s9">Múltiplos Middlewares</a>
+  <a href="#s10">Middleware Global</a>
+  <a href="#s11">Tratamento de Erros</a>
+  <a href="#s12">Casos de Uso Reais</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>O que é Middleware?</h2></div>
+
+  <p>Middleware é uma função executada <strong>antes</strong> do route handler (o método do Controller). Ela tem acesso ao objeto <code>request</code>, ao objeto <code>response</code> e à função <code>next()</code> — que passa o controle para o próximo passo da cadeia.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🛡️ Analogia — Segurança do Prédio</div>
+    <p>Imagine uma requisição HTTP como uma pessoa tentando entrar em um prédio comercial (sua API).<br><br>
+    <strong>Middleware</strong> é o segurança na portaria. Antes de qualquer pessoa chegar ao andar correto (route handler), ela passa pela portaria, que pode:<br><br>
+    • Registrar quem entrou e quando (<em>logging</em>)<br>
+    • Verificar a identidade (<em>autenticação</em>)<br>
+    • Revistar a bolsa (<em>validação/transformação do body</em>)<br>
+    • Barrar quem não tem permissão (<em>bloquear a requisição</em>)<br>
+    • Liberar a passagem e chamar o próximo (<em>chamar next()</em>)
+    </p>
+  </div>
+
+  <!-- Pipeline visual -->
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--blue-dim);">🌐</div>
+      <div class="pipe-label">Request HTTP</div>
+      <div class="pipe-sub">chega na aplicação</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step active">
+      <div class="pipe-icon" style="background:var(--orange-dim);box-shadow:0 0 0 2px var(--orange);">🛡️</div>
+      <div class="pipe-label" style="color:var(--orange);">Middleware</div>
+      <div class="pipe-sub">executa ANTES do handler</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--blue-dim);">🔒</div>
+      <div class="pipe-label">Guards</div>
+      <div class="pipe-sub">autorização</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--teal-dim);">🔧</div>
+      <div class="pipe-label">Interceptors / Pipes</div>
+      <div class="pipe-sub">transformação</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--green-dim);">⚙️</div>
+      <div class="pipe-label">Route Handler</div>
+      <div class="pipe-sub">método do Controller</div>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📋 O que um middleware pode fazer</div>
+    <p>
+      ✅ Executar qualquer código<br>
+      ✅ Modificar os objetos <code>request</code> e <code>response</code><br>
+      ✅ Encerrar o ciclo request-response (sem chamar <code>next()</code>)<br>
+      ✅ Chamar o próximo middleware da pilha via <code>next()</code><br>
+      ⚠️ Se não encerrar o ciclo, <strong>deve</strong> chamar <code>next()</code> — senão a requisição fica travada
+    </p>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">💡 Middleware vs Guards vs Interceptors</div>
+    <p>
+      <strong>Middleware</strong> → age no nível HTTP, antes de qualquer coisa do Nest. Não sabe qual controller vai lidar com a requisição. Ideal para logging, CORS, body parsing, sessões.<br><br>
+      <strong>Guards</strong> → decide se uma requisição passa ou não. Conhece o contexto de execução (qual rota, qual handler). Ideal para autenticação/autorização.<br><br>
+      <strong>Interceptors</strong> → envolvem a execução do handler e podem agir antes e depois. Ideal para cache, transformação de resposta, métricas.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>O papel do next()</h2></div>
+
+  <p>A função <code>next()</code> é o coração do middleware. Ela determina se o fluxo da requisição continua ou para. Entender isso é fundamental.</p>
+
+  <div class="next-flow">
+    <h4>Três comportamentos possíveis</h4>
+
+    <div class="flow-step">
+      <div class="fs-num green">1</div>
+      <div class="fs-content">
+        <h5>✅ Chama next() — fluxo continua</h5>
+        <p>O middleware faz seu trabalho (ex: loga a requisição) e passa o controle para o próximo middleware ou para o route handler. Caso mais comum.</p>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="fs-num red">2</div>
+      <div class="fs-content">
+        <h5>🚫 Não chama next() e responde diretamente — fluxo encerrado</h5>
+        <p>O middleware retorna uma resposta sem passar adiante. Ex: retorna 401 se o token for inválido. O route handler nunca é chamado.</p>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="fs-num orange">3</div>
+      <div class="fs-content">
+        <h5>⚠️ Não chama next() e não responde — requisição travada</h5>
+        <p>Erro clássico de iniciante. Se o middleware não chama <code>next()</code> nem envia uma resposta, o cliente fica esperando indefinidamente até o timeout.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">os três comportamentos em código</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. Continua o fluxo ────────────────────────────────</span>
+<span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+  console.<span class="fn">log</span>(<span class="str">`[${new Date().toISOString()}] ${req.method} ${req.url}`</span>);
+  <span class="fn">next</span>(); <span class="cm">// ← obrigatório aqui para continuar</span>
+}
+
+<span class="cm">// ── 2. Encerra o ciclo (responde diretamente) ──────────</span>
+<span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+  <span class="kw">if</span> (!req.headers.authorization) {
+    res.<span class="fn">status</span>(<span class="num">401</span>).<span class="fn">json</span>({ message: <span class="str">'Não autorizado'</span> });
+    <span class="kw">return</span>; <span class="cm">// ← não chama next(). Handler nunca executa.</span>
+  }
+  <span class="fn">next</span>(); <span class="cm">// ← só chega aqui se tiver authorization</span>
+}
+
+<span class="cm">// ── 3. BUG: não chama next() e não responde ────────────</span>
+<span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+  <span class="kw">const</span> user = <span class="fn">validateToken</span>(req.headers.authorization);
+  <span class="kw">if</span> (user) {
+    <span class="fn">next</span>(); <span class="cm">// ← ok, token válido</span>
+  }
+  <span class="cm">// ❌ se user for null: nem next() nem res.send()</span>
+  <span class="cm">//    → cliente trava esperando resposta que nunca vem!</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>Middleware como Classe</h2></div>
+
+  <p>No NestJS, um middleware pode ser implementado como uma <strong>classe</strong> com o decorator <code>@Injectable()</code>, implementando a interface <code>NestMiddleware</code>. A vantagem é poder usar Injeção de Dependência — injetar services, config, etc.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">common/middleware/logger.middleware.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, NestMiddleware } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Request, Response, NextFunction } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="cm">// @Injectable() → permite injeção de dependência</span>
+<span class="cm">// NestMiddleware → garante que o método use() está implementado</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">LoggerMiddleware</span> <span class="kw">implements</span> <span class="ty">NestMiddleware</span> {
+
+  <span class="cm">// Método obrigatório da interface NestMiddleware</span>
+  <span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+    <span class="cm">// req → objeto da requisição (método, URL, headers, body...)</span>
+    <span class="cm">// res → objeto de resposta</span>
+    <span class="cm">// next → função para passar ao próximo middleware/handler</span>
+
+    console.<span class="fn">log</span>(
+      <span class="str">`[${new Date().toISOString()}] </span>
+       <span class="str">${req.method} ${req.originalUrl}`</span>
+    );
+
+    <span class="fn">next</span>(); <span class="cm">// ← ESSENCIAL: passa o controle adiante</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔌 Com Injeção de Dependência</div>
+    <p>Como a classe tem <code>@Injectable()</code>, ela pode injetar qualquer provider disponível no módulo — exatamente como um Service normal:</p>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">common/middleware/logger.middleware.ts — com DI</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">LoggerMiddleware</span> <span class="kw">implements</span> <span class="ty">NestMiddleware</span> {
+
+  <span class="cm">// Injeta um service normalmente via construtor</span>
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> logService: <span class="ty">LogService</span>) {}
+
+  <span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+    <span class="cm">// Usa o service injetado</span>
+    this.logService.<span class="fn">log</span>(<span class="str">`${req.method} ${req.url}`</span>);
+    <span class="fn">next</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Middleware NÃO vai no @Module()</div>
+    <p>Diferente de controllers e providers, o middleware <strong>não é declarado no array</strong> <code>providers</code> nem em outra propriedade do <code>@Module()</code>. Ele é registrado no método <code>configure()</code> do módulo, que você verá na próxima seção.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>Aplicando Middleware ao Módulo</h2></div>
+
+  <p>Para registrar um middleware, o módulo deve implementar a interface <code>NestModule</code> e definir o método <code>configure()</code>. O argumento <code>MiddlewareConsumer</code> é um helper que oferece uma API fluente (encadeável) para aplicar middlewares a rotas.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts — aplicando LoggerMiddleware</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module, NestModule, MiddlewareConsumer } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">LoggerMiddleware</span> } <span class="kw">from</span> <span class="str">'./common/middleware/logger.middleware'</span>;
+<span class="kw">import</span> { <span class="ty">CatsModule</span> } <span class="kw">from</span> <span class="str">'./cats/cats.module'</span>;
+
+<span class="dec">@Module</span>({
+  imports: [<span class="ty">CatsModule</span>],
+})
+<span class="cm">// NestModule: obriga a implementar configure()</span>
+<span class="kw">export class</span> <span class="ty">AppModule</span> <span class="kw">implements</span> <span class="ty">NestModule</span> {
+
+  <span class="cm">// consumer: MiddlewareConsumer → API fluente para registrar middlewares</span>
+  <span class="fn">configure</span>(consumer: <span class="ty">MiddlewareConsumer</span>) {
+    consumer
+      .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>)  <span class="cm">// qual middleware aplicar</span>
+      .<span class="fn">forRoutes</span>(<span class="str">'cats'</span>);         <span class="cm">// em quais rotas (prefixo /cats)</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">📌 configure() pode ser async</div>
+    <p>Se você precisar aguardar uma operação assíncrona antes de registrar o middleware (ex: carregar uma configuração do banco), declare o método como <code>async configure()</code> e use <code>await</code> normalmente.</p>
+  </div>
+
+  <div class="chain-visual">
+    <div style="color:var(--text-muted);margin-bottom:12px;font-family:'Segoe UI',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">API Fluente do MiddlewareConsumer</div>
+    <span style="color:var(--text-muted);">consumer</span><br>
+    &nbsp;&nbsp;.<span class="cv-method">apply</span>(<span class="cv-arg">LoggerMiddleware</span>)
+    &nbsp;&nbsp;<span class="cv-comment">← qual(is) middleware(s) aplicar</span><br>
+    &nbsp;&nbsp;.<span class="cv-method">exclude</span>(<span class="cv-arg">{ path: 'cats', method: RequestMethod.POST }</span>)
+    &nbsp;&nbsp;<span class="cv-comment">← opcional: exceções</span><br>
+    &nbsp;&nbsp;.<span class="cv-method">forRoutes</span>(<span class="cv-arg">CatsController</span>);
+    &nbsp;&nbsp;<span class="cv-comment">← onde aplicar</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>forRoutes() em Detalhe</h2></div>
+
+  <p>O método <code>forRoutes()</code> é flexível — aceita diferentes formatos para definir em quais rotas o middleware vai rodar.</p>
+
+  <table class="routes-table">
+    <thead>
+      <tr><th>Formato</th><th>Exemplo</th><th>Quando usar</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="mono">string</span></td>
+        <td><span class="ex">.forRoutes('cats')</span></td>
+        <td>Todas as rotas com prefixo /cats (qualquer método HTTP)</td>
+      </tr>
+      <tr>
+        <td><span class="mono">Controller class</span></td>
+        <td><span class="ex">.forRoutes(CatsController)</span></td>
+        <td>Todas as rotas do controller. <strong>Mais seguro</strong> — se o prefixo mudar, não quebra.</td>
+      </tr>
+      <tr>
+        <td><span class="mono">RouteInfo object</span></td>
+        <td><span class="ex">.forRoutes({ path: 'cats', method: RequestMethod.GET })</span></td>
+        <td>Rota específica + método HTTP específico. Controle granular.</td>
+      </tr>
+      <tr>
+        <td><span class="mono">Múltiplos controllers</span></td>
+        <td><span class="ex">.forRoutes(CatsController, DogsController)</span></td>
+        <td>Aplicar o mesmo middleware em vários controllers de uma vez.</td>
+      </tr>
+      <tr>
+        <td><span class="mono">Wildcard string</span></td>
+        <td><span class="ex">.forRoutes('*')</span></td>
+        <td>Todas as rotas da aplicação (equivale ao global, mas via consumer).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">exemplos de forRoutes()</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { RequestMethod } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="fn">configure</span>(consumer: <span class="ty">MiddlewareConsumer</span>) {
+
+  <span class="cm">// ── 1. String simples ─────────────────────────────────</span>
+  consumer.<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>).<span class="fn">forRoutes</span>(<span class="str">'cats'</span>);
+  <span class="cm">// aplica em todas as rotas cujo path começa com /cats</span>
+
+  <span class="cm">// ── 2. Controller (recomendado) ───────────────────────</span>
+  consumer.<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>).<span class="fn">forRoutes</span>(<span class="ty">CatsController</span>);
+  <span class="cm">// aplica em todas as rotas de CatsController</span>
+  <span class="cm">// se o prefixo do controller mudar, não precisa alterar aqui</span>
+
+  <span class="cm">// ── 3. RouteInfo — path + método específico ───────────</span>
+  consumer
+    .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>)
+    .<span class="fn">forRoutes</span>({ path: <span class="str">'cats'</span>, method: RequestMethod.<span class="prop">GET</span> });
+  <span class="cm">// só intercepta GET /cats, ignora POST /cats, PUT /cats, etc.</span>
+
+  <span class="cm">// ── 4. Múltiplos controllers ──────────────────────────</span>
+  consumer
+    .<span class="fn">apply</span>(<span class="ty">AuthMiddleware</span>)
+    .<span class="fn">forRoutes</span>(<span class="ty">CatsController</span>, <span class="ty">DogsController</span>, <span class="ty">UsersController</span>);
+}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Prefira forRoutes(Controller) ao invés de string</div>
+    <p>Ao passar a classe do controller diretamente, o Nest resolve as rotas automaticamente. Se você renomear o prefixo em <code>@Controller('gatos')</code>, o middleware acompanha sem precisar editar o <code>configure()</code>. A string literal quebraria silenciosamente.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>Route Wildcards — Padrões de Rota</h2></div>
+
+  <p>O <code>forRoutes()</code> suporta padrões com curingas para corresponder a múltiplas rotas de forma dinâmica.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">wildcards no forRoutes()</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// *splat → corresponde a qualquer sequência de caracteres</span>
+consumer
+  .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>)
+  .<span class="fn">forRoutes</span>({ path: <span class="str">'abcd/*splat'</span>, method: RequestMethod.<span class="prop">ALL</span> });
+<span class="cm">// Corresponde a: abcd/1, abcd/123, abcd/qualquer-coisa</span>
+<span class="cm">// NÃO corresponde a: abcd/ (sem nada após a barra)</span>
+
+<span class="cm">// {*splat} → wildcard opcional, corresponde também a path vazio</span>
+consumer
+  .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>)
+  .<span class="fn">forRoutes</span>({ path: <span class="str">'abcd/{*splat}'</span>, method: RequestMethod.<span class="prop">ALL</span> });
+<span class="cm">// Corresponde a: abcd/, abcd/1, abcd/123, abcd/qualquer-coisa</span>
+
+<span class="cm">// Exemplos práticos:</span>
+<span class="cm">// 'api/*splat' → qualquer rota /api/...</span>
+<span class="cm">// 'users/:id/*splat' → /users/42/perfil, /users/42/settings/tema, etc.</span>
+<span class="cm">// O nome "splat" é arbitrário — pode ser qualquer nome: *wildcard, *rest</span></code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📌 Hyphen e ponto são literais</div>
+    <p>Nos padrões de string, <code>-</code> e <code>.</code> são tratados literalmente, não como metacaracteres regex. Então <code>'cats/v1.0'</code> corresponde exatamente a <code>/cats/v1.0</code>, não a <code>/cats/v100</code>.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Excluindo Rotas com exclude()</h2></div>
+
+  <p>Às vezes você quer aplicar um middleware a um controller inteiro mas excluir algumas rotas específicas. O método <code>exclude()</code> é a solução — ele fica entre <code>apply()</code> e <code>forRoutes()</code> na cadeia.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">usando exclude() para exceções</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { RequestMethod } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+consumer
+  .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>)
+  .<span class="fn">exclude</span>(
+    <span class="cm">// Exclui GET /cats (ex: listagem pública, não precisa de log)</span>
+    { path: <span class="str">'cats'</span>, method: RequestMethod.<span class="prop">GET</span> },
+
+    <span class="cm">// Exclui POST /cats (ex: criação tem seu próprio audit log)</span>
+    { path: <span class="str">'cats'</span>, method: RequestMethod.<span class="prop">POST</span> },
+
+    <span class="cm">// Exclui qualquer sub-rota de /cats com wildcard</span>
+    <span class="str">'cats/{*splat}'</span>,
+  )
+  .<span class="fn">forRoutes</span>(<span class="ty">CatsController</span>);
+
+<span class="cm">// Resultado: LoggerMiddleware roda em TODAS as rotas de CatsController</span>
+<span class="cm">// EXCETO as três listadas acima</span></code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">💡 exclude() também suporta wildcards</div>
+    <p>O método <code>exclude()</code> usa internamente o pacote <code>path-to-regexp</code>, então você pode usar os mesmos padrões de wildcard (<code>*splat</code>, <code>{*splat}</code>) que usa no <code>forRoutes()</code>.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>Middleware Funcional</h2></div>
+
+  <p>Se o seu middleware não precisa de injeção de dependência, não há motivo para criar uma classe. Uma simples <strong>função</strong> resolve com menos código. Este é o chamado <em>functional middleware</em>.</p>
+
+  <div class="cmp">
+    <div class="cmp-col">
+      <div class="cmp-h class">Classe — usa DI</div>
+      <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span>
+  <span class="ty">LoggerMiddleware</span>
+  <span class="kw">implements</span> <span class="ty">NestMiddleware</span>
+{
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> svc: <span class="ty">LogService</span>
+  ) {}
+
+  <span class="fn">use</span>(req, res, next) {
+    this.svc.<span class="fn">log</span>(req.url);
+    <span class="fn">next</span>();
+  }
+}</code></pre>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-h func">Função — sem DI</div>
+      <pre><code><span class="kw">import</span> {
+  Request, Response,
+  NextFunction
+} <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="kw">export function</span> <span class="fn">logger</span>(
+  req: <span class="ty">Request</span>,
+  res: <span class="ty">Response</span>,
+  next: <span class="ty">NextFunction</span>
+) {
+  console.<span class="fn">log</span>(<span class="str">'Request...'</span>);
+  <span class="fn">next</span>();
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">usando middleware funcional no módulo</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// Importa a função diretamente (sem new, sem @Injectable)</span>
+<span class="kw">import</span> { logger } <span class="kw">from</span> <span class="str">'./common/middleware/logger.middleware'</span>;
+
+<span class="fn">configure</span>(consumer: <span class="ty">MiddlewareConsumer</span>) {
+  consumer
+    .<span class="fn">apply</span>(logger)  <span class="cm">// ← função, não classe</span>
+    .<span class="fn">forRoutes</span>(<span class="ty">CatsController</span>);
+}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Regra de ouro: classe ou função?</div>
+    <p>
+      <strong>Usa função quando:</strong> o middleware é simples, sem estado, sem dependências externas. Ex: logger básico, adicionar um header, CORS simples.<br><br>
+      <strong>Usa classe quando:</strong> precisa injetar services (banco, config, logger estruturado), ou quando o middleware tem estado interno ou lógica mais complexa.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>Múltiplos Middlewares</h2></div>
+
+  <p>Você pode aplicar vários middlewares de uma vez passando-os como argumentos no <code>apply()</code>. Eles serão executados <strong>em sequência</strong>, na ordem em que foram declarados.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">apply() com múltiplos middlewares</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> cors <span class="kw">from</span> <span class="str">'cors'</span>;
+<span class="kw">import</span> helmet <span class="kw">from</span> <span class="str">'helmet'</span>;
+<span class="kw">import</span> { logger } <span class="kw">from</span> <span class="str">'./logger.middleware'</span>;
+<span class="kw">import</span> { <span class="ty">AuthMiddleware</span> } <span class="kw">from</span> <span class="str">'./auth.middleware'</span>;
+
+<span class="fn">configure</span>(consumer: <span class="ty">MiddlewareConsumer</span>) {
+  consumer
+    .<span class="fn">apply</span>(
+      cors(),         <span class="cm">// 1º: habilita CORS</span>
+      helmet(),       <span class="cm">// 2º: adiciona security headers</span>
+      logger,         <span class="cm">// 3º: loga a requisição (função)</span>
+      <span class="ty">AuthMiddleware</span>  <span class="cm">// 4º: verifica autenticação (classe)</span>
+    )
+    .<span class="fn">forRoutes</span>(<span class="ty">CatsController</span>);
+  <span class="cm">// Ordem importa: cada um roda em sequência via next()</span>
+}</code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">🔗 Como funciona a cadeia de next()</div>
+    <p>Cada middleware chama <code>next()</code>, que transfere o controle para o <em>próximo</em> na lista. É como uma fila: <code>cors</code> chama <code>next()</code> → <code>helmet</code> executa e chama <code>next()</code> → <code>logger</code> executa e chama <code>next()</code> → <code>AuthMiddleware</code> executa e, se tudo OK, chama <code>next()</code> → route handler executa.</p>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">📦 Middlewares de terceiros no NestJS</div>
+    <p>Como o NestJS usa Express (ou Fastify) por baixo, qualquer pacote de middleware Express funciona diretamente:<br><br>
+    <code style="background:var(--code-bg);padding:3px 8px;border-radius:4px;font-size:13px;">cors()</code> — Cross-Origin Resource Sharing<br>
+    <code style="background:var(--code-bg);padding:3px 8px;border-radius:4px;font-size:13px;">helmet()</code> — security headers HTTP<br>
+    <code style="background:var(--code-bg);padding:3px 8px;border-radius:4px;font-size:13px;">morgan()</code> — HTTP request logger<br>
+    <code style="background:var(--code-bg);padding:3px 8px;border-radius:4px;font-size:13px;">compression()</code> — compressão de resposta<br>
+    <code style="background:var(--code-bg);padding:3px 8px;border-radius:4px;font-size:13px;">express-rate-limit</code> — rate limiting
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>Middleware Global</h2></div>
+
+  <p>Para aplicar um middleware a <strong>todas as rotas</strong> da aplicação, use o método <code>app.use()</code> no <code>main.ts</code>, em vez do <code>MiddlewareConsumer</code>.</p>
+
+  <div class="global-flow">
+    <div class="gf-block incoming">🌐 Qualquer Request HTTP<span>para qualquer rota da aplicação</span></div>
+    <div class="gf-arrow">↓</div>
+    <div class="gf-block global">🛡️ Global Middleware (app.use())<span>intercepta TODA requisição antes de qualquer rota</span></div>
+    <div class="gf-arrow">↓</div>
+    <div class="gf-block module">📦 Middleware de Módulo (consumer)<span>se aplicável à rota específica</span></div>
+    <div class="gf-arrow">↓</div>
+    <div class="gf-block handler">⚙️ Route Handler<span>método do Controller</span></div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">main.ts — middleware global</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { NestFactory } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="ty">AppModule</span> } <span class="kw">from</span> <span class="str">'./app.module'</span>;
+<span class="kw">import</span> { logger } <span class="kw">from</span> <span class="str">'./common/middleware/logger.middleware'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>(<span class="ty">AppModule</span>);
+
+  <span class="cm">// app.use() → aplica middleware em TODAS as rotas</span>
+  app.<span class="fn">use</span>(logger);
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>(process.env.<span class="prop">PORT</span> ?? <span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ app.use() não acessa o DI Container</div>
+    <p>Middleware registrado via <code>app.use()</code> é tratado pelo Express/Fastify diretamente, <strong>fora</strong> do sistema de injeção de dependências do Nest. Por isso, <strong>só funciona com middleware funcional</strong> — não com classes que precisam de injeção.<br><br>
+    Se você precisar de DI, use a alternativa: registre o middleware de classe via <code>MiddlewareConsumer</code> com <code>.forRoutes('*')</code> — isso aplica em todas as rotas mas mantém o DI funcionando.</p>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">alternativa global com DI — via consumer</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// No AppModule, use forRoutes('*') em vez de app.use()</span>
+<span class="fn">configure</span>(consumer: <span class="ty">MiddlewareConsumer</span>) {
+  consumer
+    .<span class="fn">apply</span>(<span class="ty">LoggerMiddleware</span>) <span class="cm">// ← classe com DI</span>
+    .<span class="fn">forRoutes</span>(<span class="str">'*'</span>);          <span class="cm">// ← todas as rotas</span>
+  <span class="cm">// Diferença do app.use(): este mantém o DI Container ativo</span>
+}</code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s11">
+  <div class="sh"><div class="sn">11</div><h2>Tratamento de Erros no Middleware</h2></div>
+
+  <p>Quando um middleware precisa rejeitar uma requisição, existem duas formas de fazê-lo: lançando uma exceção (recomendado no NestJS) ou passando o erro via <code>next(err)</code>.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">auth.middleware.ts — rejeitando com exceção</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, NestMiddleware, UnauthorizedException } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Request, Response, NextFunction } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AuthMiddleware</span> <span class="kw">implements</span> <span class="ty">NestMiddleware</span> {
+  <span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+    <span class="kw">if</span> (!req.headers.authorization) {
+      <span class="cm">// Lança exceção do NestJS — a camada de exceções trata automaticamente</span>
+      <span class="cm">// Retorna 401 Unauthorized com formato padrão de erro do Nest</span>
+      <span class="kw">throw new</span> <span class="ty">UnauthorizedException</span>();
+    }
+    <span class="fn">next</span>(); <span class="cm">// ← segue se tiver authorization header</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">auth.middleware.ts — versão async com DI</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AuthMiddleware</span> <span class="kw">implements</span> <span class="ty">NestMiddleware</span> {
+
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> authService: <span class="ty">AuthService</span>) {}
+
+  <span class="cm">// async use() → necessário quando há operações assíncronas</span>
+  <span class="kw">async</span> <span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+    <span class="cm">// Verifica o token no banco/cache</span>
+    <span class="kw">const</span> user = <span class="kw">await</span> this.authService.<span class="fn">verify</span>(req.headers.authorization);
+
+    <span class="kw">if</span> (!user) {
+      <span class="kw">throw new</span> <span class="ty">UnauthorizedException</span>(<span class="str">'Token inválido ou expirado'</span>);
+    }
+
+    <span class="cm">// Adiciona o usuário ao objeto request para uso nos controllers</span>
+    req[<span class="str">'user'</span>] = user;
+
+    <span class="fn">next</span>(); <span class="cm">// ← segue com usuário disponível em req.user</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">alternativa: next(err) — estilo Express</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="fn">use</span>(req: <span class="ty">Request</span>, res: <span class="ty">Response</span>, next: <span class="ty">NextFunction</span>) {
+  <span class="kw">if</span> (!req.headers.authorization) {
+    <span class="cm">// Alternativa: passar o erro para o próximo middleware de erro</span>
+    <span class="cm">// Útil ao envolver middleware Express legado</span>
+    <span class="kw">return</span> <span class="fn">next</span>(<span class="kw">new</span> <span class="ty">UnauthorizedException</span>());
+  }
+  <span class="fn">next</span>();
+}</code></pre>
+  </div>
+
+  <div class="box pink">
+    <div class="box-title">⚠️ Importante: Exception Filters e Middleware</div>
+    <p>Exceções lançadas por middleware são capturadas apenas por <strong>Exception Filters globais</strong> (registrados via <code>app.useGlobalFilters()</code> ou token <code>APP_FILTER</code>). Filters com escopo de método ou controller <strong>não funcionam</strong> para exceções de middleware — o middleware roda antes de qualquer seleção de rota ou controller.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="s12">
+  <div class="sh"><div class="sn">12</div><h2>Casos de Uso Reais</h2></div>
+
+  <p>Middlewares são usados em cenários transversais que afetam múltiplas rotas. Veja os mais comuns no mercado:</p>
+
+  <div class="use-cases">
+    <div class="uc">
+      <div class="uc-icon">📝</div>
+      <h4>Request Logging</h4>
+      <p>Registra método, URL, IP, tempo de resposta. Base para observabilidade e auditoria.</p>
+    </div>
+    <div class="uc">
+      <div class="uc-icon">🔐</div>
+      <h4>Autenticação Básica</h4>
+      <p>Verifica se o token existe e é válido antes de qualquer handler rodar.</p>
+    </div>
+    <div class="uc">
+      <div class="uc-icon">🌐</div>
+      <h4>CORS</h4>
+      <p>Configura cabeçalhos de Cross-Origin Resource Sharing para requisições de outros domínios.</p>
+    </div>
+    <div class="uc">
+      <div class="uc-icon">🛡️</div>
+      <h4>Security Headers</h4>
+      <p>Adiciona headers de segurança HTTP (via Helmet): X-Content-Type, CSP, HSTS, etc.</p>
+    </div>
+    <div class="uc">
+      <div class="uc-icon">🏢</div>
+      <h4>Multi-tenancy</h4>
+      <p>Extrai o tenant do header/subdomínio e adiciona ao request para uso em toda a cadeia.</p>
+    </div>
+    <div class="uc">
+      <div class="uc-icon">🗜️</div>
+      <h4>Compressão</h4>
+      <p>Comprime respostas HTTP com gzip ou brotli para reduzir tráfego de rede.</p>
+    </div>
+  </div>
+
+  <div class="exec-timeline">
+    <h4>Ordem de Execução do Request Lifecycle Completo</h4>
+    <div class="et-row">
+      <span class="et-badge mw">MIDDLEWARE</span>
+      <span class="et-desc"><strong>Primeiro a rodar.</strong> Acessa req/res sem saber qual handler vai executar. Global → Module-bound.</span>
+    </div>
+    <div class="et-row">
+      <span class="et-badge guard">GUARDS</span>
+      <span class="et-desc">Decide se a requisição pode continuar. Conhece o contexto (qual rota, roles, etc).</span>
+    </div>
+    <div class="et-row">
+      <span class="et-badge interceptor">INTERCEPTORS (pré)</span>
+      <span class="et-desc">Executa antes do handler. Pode modificar request, adicionar lógica de cache, etc.</span>
+    </div>
+    <div class="et-row">
+      <span class="et-badge pipe">PIPES</span>
+      <span class="et-desc">Valida e transforma os parâmetros da rota, body, query strings.</span>
+    </div>
+    <div class="et-row">
+      <span class="et-badge handler">ROUTE HANDLER</span>
+      <span class="et-desc">O método do Controller finalmente executa e produz a resposta.</span>
+    </div>
+    <div class="et-row">
+      <span class="et-badge interceptor">INTERCEPTORS (pós)</span>
+      <span class="et-desc">Executa após o handler. Pode transformar a resposta ou fazer cleanup.</span>
+    </div>
+  </div>
+
+  <hr>
+
+  <div class="box orange">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Middleware</div>
+    <p>
+      <strong>Middleware</strong> → função executada ANTES do route handler, acessa req/res/next<br>
+      <strong>next()</strong> → obrigatório chamar; sem ele a requisição trava<br>
+      <strong>Classe</strong> → <code>@Injectable() + NestMiddleware</code>, permite DI no construtor<br>
+      <strong>Função</strong> → sem DI, mais simples, preferível para casos básicos<br>
+      <strong>NestModule.configure()</strong> → onde o middleware é registrado (não no @Module!)<br>
+      <strong>apply()</strong> → qual(is) middleware(s) usar<br>
+      <strong>forRoutes()</strong> → string, Controller class, RouteInfo ou wildcard<br>
+      <strong>exclude()</strong> → exceções específicas dentro de um forRoutes<br>
+      <strong>apply(A, B, C)</strong> → múltiplos middlewares em sequência<br>
+      <strong>app.use()</strong> → global, mas sem acesso a DI<br>
+      <strong>forRoutes('*')</strong> → global com DI (alternativa ao app.use)<br>
+      <strong>throw HttpException</strong> → forma recomendada de rejeitar no middleware<br>
+      <strong>Exception Filters</strong> → só os globais capturam erros de middleware
+    </p>
+  </div>
+
+  <div class="folder-tree">
+    <span class="ft-dir">src/</span><br>
+    <span class="ft-dir">├── common/</span><br>
+    <span class="ft-dir">│   └── middleware/</span><br>
+    <span class="ft-hi">│       ├── logger.middleware.ts</span><span class="ft-hi">  ← @Injectable() + NestMiddleware</span><br>
+    <span class="ft-hi">│       ├── auth.middleware.ts</span><span class="ft-hi">    ← verifica token</span><br>
+    <span class="ft-hi">│       └── logger.middleware.ts</span><span class="ft-hi"> ← versão funcional (export function)</span><br>
+    <span class="ft-dir">├── cats/</span><br>
+    <span class="ft-file">│   └── cats.module.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← implement NestModule + configure()</span><br>
+    <span class="ft-file">├── app.module.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← aplica middleware global via consumer</span><br>
+    <span class="ft-file">└── main.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← app.use() para middleware funcional global</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Testa seu Domínio de Middleware</h2>
+  <p>6 perguntas para fixar os conceitos. Sem consultar acima!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. Um middleware que <strong>não chama <code>next()</code></strong> e também <strong>não envia nenhuma resposta</strong> ao cliente. O que acontece?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> O NestJS detecta o problema e chama next() automaticamente</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> O route handler é executado mesmo assim após um timeout interno</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> A requisição fica pendente indefinidamente — o cliente trava até o timeout da conexão</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> O Nest lança automaticamente um erro 500</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. Qual é a diferença fundamental entre registrar middleware com <code>app.use(fn)</code> no <code>main.ts</code> versus <code>consumer.apply(Middleware).forRoutes('*')</code> no módulo?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> app.use() é mais rápido, consumer é mais seguro</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> app.use() não tem acesso ao DI Container do Nest (só funcional); consumer mantém o DI ativo (suporta classes com injeção)</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> app.use() aplica apenas em rotas GET; consumer aplica em todos os métodos</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> Não há diferença prática entre as duas abordagens</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. Onde o middleware de classe deve ser registrado no NestJS?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> No array providers: [] do @Module()</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> No array controllers: [] do @Module()</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> No método configure() do módulo, via MiddlewareConsumer</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> Diretamente no decorator @Controller() da rota</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. Você precisa aplicar o <code>AuthMiddleware</code> em <strong>todas</strong> as rotas do <code>CatsController</code>, <strong>exceto</strong> o <code>GET /cats</code> (listagem pública). Como fazer?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> Adicionar uma condição <code>if (req.method === 'GET') return next()</code> dentro do middleware</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Usar <code>.exclude({ path: 'cats', method: RequestMethod.GET })</code> entre <code>apply()</code> e <code>forRoutes()</code></button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Criar dois middlewares diferentes, um para GET e outro para o resto</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> Não é possível excluir rotas específicas no NestJS</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Você tem um <code>LoggerMiddleware</code> que injeta um <code>LogService</code> no construtor. Qual das afirmações abaixo é verdadeira?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Isso não é possível — middleware não suporta injeção de dependência</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> É possível, desde que o middleware use @Injectable() e seja registrado via MiddlewareConsumer (não via app.use())</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> É possível, mas o LogService precisa ser global (@Global())</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> É possível apenas se o middleware for registrado no array providers: []</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Um middleware lança uma <code>UnauthorizedException</code>. Qual tipo de Exception Filter vai capturar essa exceção?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> Qualquer Exception Filter — tanto os de método quanto os de controller e os globais</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Apenas Exception Filters com escopo de método aplicados ao route handler específico</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> Apenas Exception Filters globais (app.useGlobalFilters() ou APP_FILTER), porque middleware roda antes da seleção de rota/controller</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> O middleware precisa capturar sua própria exceção — o Nest não faz isso automaticamente</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const answers={1:'c',2:'b',3:'c',4:'b',5:'b',6:'c'};
+const feedbacks={
+  1:{
+    ok:'✅ Exato! A função next() é obrigatória quando o middleware não encerra o ciclo. Sem ela, a requisição entra em um estado de espera infinita — o cliente nunca recebe resposta e fica esperando até o timeout.',
+    err:'❌ Se o middleware não chama next() e não responde com res.send()/res.json(), a requisição simplesmente trava. O Nest não detecta nem resolve isso automaticamente. O cliente fica esperando até o timeout da conexão.'
+  },
+  2:{
+    ok:'✅ Perfeito! app.use() é processado diretamente pelo Express/Fastify, fora do sistema de DI do Nest. Por isso só aceita funções puras. O consumer mantém o middleware dentro do ecossistema Nest, com DI funcionando normalmente.',
+    err:'❌ A diferença-chave está no DI Container: app.use() é tratado pelo Express/Fastify diretamente, sem acesso ao DI do Nest — só funciona com funções. O consumer.apply() mantém o DI ativo, permitindo classes com @Injectable() e injeção de dependência.'
+  },
+  3:{
+    ok:'✅ Correto! Middleware não vai em providers[] nem em controllers[]. É registrado exclusivamente no método configure() do módulo, que implementa a interface NestModule e recebe um MiddlewareConsumer.',
+    err:'❌ Middleware tem um registro diferente de controllers e providers. Ele não vai em nenhum array do @Module(). É registrado no método configure() da classe do módulo, que deve implementar a interface NestModule.'
+  },
+  4:{
+    ok:'✅ Certo! O método exclude() fica entre apply() e forRoutes() e aceita strings, objetos RouteInfo com path+method, e wildcards. É exatamente a ferramenta certa para excluir rotas específicas.',
+    err:'❌ O NestJS tem o método exclude() exatamente para isso: consumer.apply(AuthMiddleware).exclude({ path: \'cats\', method: RequestMethod.GET }).forRoutes(CatsController). É mais limpo que colocar condicionais dentro do middleware.'
+  },
+  5:{
+    ok:'✅ Exato! Middleware de classe com @Injectable() suporta DI normalmente, desde que seja registrado via MiddlewareConsumer — que integra com o sistema de DI do Nest. O LogService deve estar disponível no módulo que declara o middleware.',
+    err:'❌ Middleware de classe com @Injectable() suporta injeção de dependência normalmente, da mesma forma que services e controllers. A condição é: deve ser registrado via MiddlewareConsumer (não via app.use()), pois app.use() opera fora do DI do Nest.'
+  },
+  6:{
+    ok:'✅ Correto! Middleware executa antes de o Nest sequer identificar qual controller/método vai tratar a requisição. Por isso, filters de método e de controller ainda não existem no contexto. Apenas filtros globais estão ativos nesse momento.',
+    err:'❌ Só filtros globais capturam exceções de middleware. Isso acontece porque o middleware roda antes do Nest selecionar qual controller e qual método vai tratar a request — então escopos de método e controller ainda não existem. Apenas app.useGlobalFilters() ou o token APP_FILTER funcionam.'
+  }
+};
+
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===6)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 6`;
+  const msgs=[
+    'Revise as seções sobre next(), registro e DI — são os pilares do middleware.',
+    'Vai bem! Foque na diferença app.use() vs consumer e no papel do next().',
+    'Na metade! Revise exclude(), wildcards e Exception Filters com middleware.',
+    'Bom progresso! Mais um detalhe sobre DI e Exception Filters e você fecha.',
+    'Muito bom! Só um conceito escapou — releia a seção correspondente.',
+    'Quase perfeito! Um detalhe técnico apenas — você está dominando.',
+    '🎉 100%! Você dominou Middleware no NestJS. Exception Filters é o próximo!'
+  ];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

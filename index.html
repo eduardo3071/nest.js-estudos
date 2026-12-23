@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NestJS Aulas Completas</title>
+<meta name="claude:search" content="Site único com 57 aulas interativas de NestJS divididas em abas: fundamentos, avançado, técnicas, segurança, WebSockets e microservices. Cada aula traz teoria, código anotado e quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1017;--bar:#131722;--surface:#1a1f2d;--border:#2a3045;--fg:#e6e9f2;--muted:#8890a8;--accent:#e0234e;color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f7fb;--bar:#ffffff;--surface:#eef0f7;--border:#d6dae8;--fg:#1a1d2b;--muted:#5d6580;--accent:#c01540;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f6f7fb;--bar:#ffffff;--surface:#eef0f7;--border:#d6dae8;--fg:#1a1d2b;--muted:#5d6580;--accent:#c01540;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.bar{background:var(--bar);border-bottom:1px solid var(--border);padding:8px 16px 0;flex:none;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.row1{display:flex;align-items:center;gap:10px;min-width:0}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.brand i{font-style:normal;background:var(--accent);color:#fff;font-size:10px;letter-spacing:.14em;padding:3px 8px;border-radius:99px}
+.cats{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px 0}
+.cats::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--border);background:transparent;color:var(--muted);font:600 12px Inter,sans-serif;padding:5px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.chip:hover{color:var(--fg)}
+.chip[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip small{opacity:.6;font-weight:500;margin-left:4px}
+.icon{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg);cursor:pointer;font-size:15px}
+.row2{display:flex;align-items:stretch;gap:6px;margin-top:8px}
+.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tab{flex:none;display:flex;align-items:center;gap:7px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;padding:8px 10px 7px;cursor:pointer;white-space:nowrap}
+.tab b{font:500 11px 'JetBrains Mono',monospace;opacity:.65}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--tc,var(--accent));font-weight:700}
+.tab[aria-selected="true"] b{color:var(--tc,var(--accent));opacity:1}
+.nav{display:flex;gap:4px;align-items:center;padding-bottom:4px}
+.nav button{border:1px solid var(--border);background:var(--surface);color:var(--fg);width:32px;height:30px;border-radius:8px;cursor:pointer;font-size:14px}
+.nav button:disabled{opacity:.3;cursor:default}
+.stage{flex:1;min-height:0;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;transition:opacity .2s}
+.load.off{opacity:0}
+@media (max-width:560px){.brand span{display:none}.nav{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="row1">
+    <div class="brand"><i>NESTJS</i><span>Aulas completas</span></div>
+    <div class="cats" id="cats" role="tablist" aria-label="Categorias"></div>
+    <button class="icon" id="theme" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+  </div>
+  <div class="row2">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Aulas"></div>
+    <div class="nav"><button id="prev" aria-label="Aula anterior">←</button><button id="next" aria-label="Próxima aula">→</button></div>
+  </div>
+</header>
+<main class="stage">
+  <iframe id="frame" title="Aula" loading="eager"></iframe>
+  <div class="load" id="load">Carregando aula…</div>
+</main>
+<script>
+const DATA={"cats": ["Fundamentos", "Avançado", "Técnicas", "Segurança", "WebSockets", "Microservices"], "lessons": [{"n": 1, "c": 0, "l": "Controllers", "t": "NestJS Controllers — Aula Completa", "a": "#e0234e", "f": "lessons/01.html"}, {"n": 2, "c": 0, "l": "Providers", "t": "NestJS Providers — Aula Completa", "a": "#e0234e", "f": "lessons/02.html"}, {"n": 3, "c": 0, "l": "Modules", "t": "NestJS Modules — Aula Completa", "a": "#e0234e", "f": "lessons/03.html"}, {"n": 4, "c": 0, "l": "Middleware", "t": "NestJS Middleware — Aula Completa", "a": "#e0234e", "f": "lessons/04.html"}, {"n": 5, "c": 0, "l": "Exception Filters", "t": "NestJS Exception Filters — Aula Completa", "a": "#e0234e", "f": "lessons/05.html"}, {"n": 6, "c": 0, "l": "Pipes", "t": "NestJS Pipes — Aula Completa", "a": "#e0234e", "f": "lessons/06.html"}, {"n": 7, "c": 0, "l": "Guards", "t": "NestJS Guards — Aula Completa", "a": "#e0234e", "f": "lessons/07.html"}, {"n": 8, "c": 0, "l": "Interceptors", "t": "NestJS Interceptors — Aula Completa", "a": "#e0234e", "f": "lessons/08.html"}, {"n": 9, "c": 0, "l": "Custom Decorators", "t": "NestJS Custom Decorators", "a": "#fb7185", "f": "lessons/09.html"}, {"n": 10, "c": 1, "l": "Custom Providers", "t": "NestJS Custom Providers", "a": "#818cf8", "f": "lessons/10.html"}, {"n": 11, "c": 1, "l": "Async Providers", "t": "NestJS Async Providers", "a": "#38bdf8", "f": "lessons/11.html"}, {"n": 12, "c": 1, "l": "Dynamic Modules", "t": "NestJS Dynamic Modules", "a": "#34d399", "f": "lessons/12.html"}, {"n": 13, "c": 1, "l": "Injection Scopes", "t": "NestJS Injection Scopes", "a": "#a78bfa", "f": "lessons/13.html"}, {"n": 14, "c": 1, "l": "Circular Dependency", "t": "NestJS Circular Dependency", "a": "#f472b6", "f": "lessons/14.html"}, {"n": 15, "c": 1, "l": "Module Reference", "t": "NestJS Module Reference", "a": "#22d3ee", "f": "lessons/15.html"}, {"n": 16, "c": 1, "l": "Lazy Loading", "t": "NestJS Lazy Loading Modules", "a": "#fb923c", "f": "lessons/16.html"}, {"n": 17, "c": 1, "l": "Execution Context", "t": "NestJS Execution Context", "a": "#818cf8", "f": "lessons/17.html"}, {"n": 18, "c": 1, "l": "Lifecycle Events", "t": "NestJS Lifecycle Events", "a": "#34d399", "f": "lessons/18.html"}, {"n": 19, "c": 1, "l": "Discovery Service", "t": "NestJS Discovery Service", "a": "#f472b6", "f": "lessons/19.html"}, {"n": 20, "c": 2, "l": "Configuration", "t": "NestJS Configuration", "a": "#fbbf24", "f": "lessons/20.html"}, {"n": 21, "c": 2, "l": "Validation", "t": "NestJS Validation", "a": "#86efac", "f": "lessons/21.html"}, {"n": 22, "c": 2, "l": "Serialization", "t": "NestJS Serialization", "a": "#38bdf8", "f": "lessons/22.html"}, {"n": 23, "c": 2, "l": "Logger", "t": "NestJS Logger", "a": "#fb923c", "f": "lessons/23.html"}, {"n": 24, "c": 2, "l": "Events", "t": "NestJS Events", "a": "#2dd4bf", "f": "lessons/24.html"}, {"n": 25, "c": 2, "l": "Task Scheduling", "t": "NestJS Task Scheduling", "a": "#facc15", "f": "lessons/25.html"}, {"n": 26, "c": 2, "l": "Queues", "t": "NestJS Queues", "a": "#818cf8", "f": "lessons/26.html"}, {"n": 27, "c": 2, "l": "HTTP Client", "t": "NestJS HTTP Client", "a": "#34d399", "f": "lessons/27.html"}, {"n": 28, "c": 2, "l": "Internationalization", "t": "NestJS Internationalization", "a": "#a78bfa", "f": "lessons/28.html"}, {"n": 29, "c": 2, "l": "Mail", "t": "NestJS Mail", "a": "#38bdf8", "f": "lessons/29.html"}, {"n": 30, "c": 2, "l": "File Storage", "t": "NestJS File Storage", "a": "#34d399", "f": "lessons/30.html"}, {"n": 31, "c": 2, "l": "Prisma", "t": "NestJS Prisma", "a": "#f472b6", "f": "lessons/31.html"}, {"n": 32, "c": 3, "l": "Authentication", "t": "NestJS Authentication", "a": "#fb923c", "f": "lessons/32.html"}, {"n": 33, "c": 3, "l": "Authorization", "t": "NestJS Authorization", "a": "#a3e635", "f": "lessons/33.html"}, {"n": 34, "c": 3, "l": "Encryption & Hashing", "t": "NestJS Encryption & Hashing", "a": "#38bdf8", "f": "lessons/34.html"}, {"n": 35, "c": 3, "l": "Helmet", "t": "NestJS Helmet", "a": "#c084fc", "f": "lessons/35.html"}, {"n": 36, "c": 3, "l": "CORS", "t": "NestJS CORS", "a": "#f87171", "f": "lessons/36.html"}, {"n": 37, "c": 3, "l": "CSRF", "t": "NestJS CSRF Protection", "a": "#fcd34d", "f": "lessons/37.html"}, {"n": 38, "c": 3, "l": "Rate Limiting", "t": "NestJS Rate Limiting", "a": "#86efac", "f": "lessons/38.html"}, {"n": 39, "c": 4, "l": "Gateways", "t": "NestJS WebSocket Gateways", "a": "#fdba74", "f": "lessons/39.html"}, {"n": 40, "c": 4, "l": "Exception Filters", "t": "NestJS WS Exception Filters", "a": "#f87171", "f": "lessons/40.html"}, {"n": 41, "c": 4, "l": "Pipes", "t": "NestJS WS Pipes", "a": "#e879f9", "f": "lessons/41.html"}, {"n": 42, "c": 4, "l": "Guards", "t": "NestJS WS Guards", "a": "#fbbf24", "f": "lessons/42.html"}, {"n": 43, "c": 4, "l": "Interceptors", "t": "NestJS WS Interceptors", "a": "#f472b6", "f": "lessons/43.html"}, {"n": 44, "c": 4, "l": "Adapters", "t": "NestJS WS Adapters", "a": "#60a5fa", "f": "lessons/44.html"}, {"n": 45, "c": 5, "l": "Overview", "t": "NestJS Microservices Overview", "a": "#34d399", "f": "lessons/45.html"}, {"n": 46, "c": 5, "l": "Kafka", "t": "NestJS Microservices Kafka", "a": "#fb923c", "f": "lessons/46.html"}, {"n": 47, "c": 5, "l": "Redis", "t": "NestJS Microservices Redis", "a": "#a78bfa", "f": "lessons/47.html"}, {"n": 48, "c": 5, "l": "RabbitMQ", "t": "NestJS Microservices RabbitMQ", "a": "#fbbf24", "f": "lessons/48.html"}, {"n": 49, "c": 5, "l": "Custom Transporters", "t": "NestJS Custom Transporters", "a": "#22d3ee", "f": "lessons/49.html"}, {"n": 50, "c": 5, "l": "Exception Filters", "t": "NestJS Exception Filters — Microservices", "a": "#f472b6", "f": "lessons/50.html"}, {"n": 51, "c": 5, "l": "Pipes", "t": "NestJS Pipes — Microservices", "a": "#a3e635", "f": "lessons/51.html"}, {"n": 52, "c": 5, "l": "Pre-Request Hooks", "t": "NestJS Pre-Request Hooks — Microservices", "a": "#818cf8", "f": "lessons/52.html"}, {"n": 53, "c": 5, "l": "Guards", "t": "NestJS Guards — Microservices", "a": "#fde047", "f": "lessons/53.html"}, {"n": 54, "c": 5, "l": "Interceptors", "t": "NestJS Interceptors — Microservices", "a": "#fb7185", "f": "lessons/54.html"}, {"n": 55, "c": 5, "l": "gRPC", "t": "NestJS gRPC Microservices", "a": "#e879f9", "f": "lessons/55.html"}, {"n": 56, "c": 5, "l": "NATS", "t": "NestJS NATS Microservices", "a": "#2dd4bf", "f": "lessons/56.html"}, {"n": 57, "c": 5, "l": "MQTT", "t": "NestJS MQTT Microservices", "a": "#38bdf8", "f": "lessons/57.html"}]};
+const L=DATA.lessons,C=DATA.cats;
+const $=id=>document.getElementById(id);
+const frame=$('frame'),load=$('load');
+let cur=0,cat=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const hashOf=i=>'aula-'+L[i].n;
+const fromHash=()=>{const m=/^#aula-(\d+)$/.exec(location.hash);if(!m)return -1;return L.findIndex(l=>l.n===+m[1])};
+
+function drawCats(){
+  $('cats').innerHTML=C.map((c,i)=>`<button class="chip" role="tab" aria-selected="${i===cat}" data-c="${i}">${c}<small>${L.filter(l=>l.c===i).length}</small></button>`).join('');
+}
+function drawTabs(){
+  $('tabs').innerHTML=L.map((l,i)=>l.c!==cat?'':`<button class="tab" role="tab" data-i="${i}" style="--tc:${l.a}" aria-selected="${i===cur}" title="${l.t}"><b>${String(l.n).padStart(2,'0')}</b>${l.l}</button>`).join('');
+  const s=$('tabs').querySelector('[aria-selected="true"]');
+  if(s)s.scrollIntoView({inline:'center',block:'nearest'});
+}
+function applyTheme(){
+  const t=document.documentElement.getAttribute('data-theme');
+  $('theme').textContent=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'☾':'☀︎';
+  try{const r=frame.contentDocument&&frame.contentDocument.documentElement;if(r&&t)r.setAttribute('data-theme',t)}catch(e){}
+}
+function go(i,push){
+  if(i<0||i>=L.length)return;
+  cur=i;cat=L[i].c;
+  document.title='NestJS '+L[i].l+' · Aula '+L[i].n;
+  if(push!==false&&location.hash!=='#'+hashOf(i))history.replaceState(null,'','#'+hashOf(i));
+  store.set('nest-aulas-last',String(L[i].n));
+  load.classList.remove('off');
+  frame.src='lessons/'+L[i].f.split('/').pop();
+  drawCats();drawTabs();
+  $('prev').disabled=i===0;$('next').disabled=i===L.length-1;
+}
+frame.addEventListener('load',()=>{load.classList.add('off');applyTheme();
+  try{frame.contentWindow.addEventListener('keydown',keys)}catch(e){}});
+function keys(e){
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowLeft'&&e.shiftKey)go(cur-1);
+  else if(e.key==='ArrowRight'&&e.shiftKey)go(cur+1);
+}
+document.addEventListener('keydown',keys);
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;
+  const c=+b.dataset.c;go(L.findIndex(l=>l.c===c));});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i);});
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('theme').onclick=()=>{
+  const r=document.documentElement;
+  const dark=r.getAttribute('data-theme')?r.getAttribute('data-theme')==='dark':!matchMedia('(prefers-color-scheme: light)').matches;
+  const t=dark?'light':'dark';r.setAttribute('data-theme',t);store.set('nest-aulas-theme',t);applyTheme();
+};
+addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)go(i,false)});
+const th=store.get('nest-aulas-theme');if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);
+let start=fromHash();
+if(start<0){const last=+store.get('nest-aulas-last');start=Math.max(0,L.findIndex(l=>l.n===last))}
+go(start);
+</script>
+</body>
+</html>

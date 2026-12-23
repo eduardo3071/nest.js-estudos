@@ -1,0 +1,1312 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Mail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (cyan/sky — email, comunicação, envio) ── */
+:root {
+  --bg:     #030f1a;
+  --bg2:    #071726;
+  --bg3:    #0d2035;
+  --border: #0f3050;
+  --muted:  #1e5080;
+  --fg:     #e0f2fe;
+  --fg2:    #7cb9e8;
+  --accent: #38bdf8;
+  --accent2:#0284c7;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --teal:   #2dd4bf;
+  --rose:   #fb7185;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0f9ff;
+    --bg2:    #ffffff;
+    --bg3:    #e0f2fe;
+    --border: #bae6fd;
+    --muted:  #0369a1;
+    --fg:     #0c1a24;
+    --fg2:    #0369a1;
+    --accent: #0284c7;
+    --accent2:#0369a1;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --teal:   #0d9488;
+    --rose:   #e11d48;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0f9ff;
+  --bg2:    #ffffff;
+  --bg3:    #e0f2fe;
+  --border: #bae6fd;
+  --muted:  #0369a1;
+  --fg:     #0c1a24;
+  --fg2:    #0369a1;
+  --accent: #0284c7;
+  --accent2:#0369a1;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --teal:   #0d9488;
+  --rose:   #e11d48;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+.key  { color: var(--rose); }
+.tag  { color: #f97316; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--accent); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0; }
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box { border-radius: 8px; padding: 8px 16px; font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.fb-a  { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-b  { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-c  { background: color-mix(in srgb, var(--green)  14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.fb-d  { background: color-mix(in srgb, var(--amber)  14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.fb-e  { background: color-mix(in srgb, var(--rose)   14%, transparent); border: 1px solid var(--rose);   color: var(--rose); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── transport table ── */
+.transport-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.tt-head { display: grid; grid-template-columns: 190px 1fr 110px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.tt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tt-row { display: grid; grid-template-columns: 190px 1fr 110px; border-bottom: 1px solid var(--border); align-items: start; }
+.tt-row:last-child { border-bottom: none; }
+.tt-row > * { padding: 10px 14px; font-size: .82rem; }
+.tt-name { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; font-weight: 600; }
+.tt-desc { color: var(--fg2); }
+.tt-env  { font-family: 'JetBrains Mono', monospace; font-size: .72rem; }
+.env-prod { color: var(--green); }
+.env-dev  { color: var(--amber); }
+.env-test { color: var(--violet); }
+@media (max-width: 640px) { .tt-head { display: none; } .tt-row { grid-template-columns: 1fr; } }
+
+/* ── options table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-head { display: grid; grid-template-columns: 180px 160px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 180px 160px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key  { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-type { font-family: 'JetBrains Mono', monospace; color: #c084fc; font-size: .75rem; }
+.opt-desc { color: var(--fg2); }
+@media (max-width: 640px) { .opt-head { display: none; } .opt-row { grid-template-columns: 1fr; } }
+
+/* ── card grid ── */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card-title { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.card-sub   { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── error table ── */
+.err-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.err-head { display: grid; grid-template-columns: 230px 80px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.err-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.err-row { display: grid; grid-template-columns: 230px 80px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.err-row:last-child { border-bottom: none; }
+.err-row > * { padding: 10px 14px; font-size: .82rem; }
+.err-name { font-family: 'JetBrains Mono', monospace; color: var(--red); font-size: .77rem; }
+.err-perm { text-align: center; }
+.perm-y { color: var(--red); font-weight: 700; }
+.perm-n { color: var(--muted); }
+.err-desc { color: var(--fg2); }
+@media (max-width: 640px) { .err-head { display: none; } .err-row { grid-template-columns: 1fr; } }
+
+/* ── tabs ── */
+.tabs { margin: 1.4rem 0; }
+.tab-buttons { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+.tab-btn {
+  font-size: .75rem; font-weight: 600; letter-spacing: .05em;
+  color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent;
+  padding: 8px 14px; cursor: pointer; margin-bottom: -1px; transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--fg2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #030f1a; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 28</div>
+  <h1>Mail</h1>
+  <p class="header-sub">
+    Envio de emails tipado e testável em NestJS com o módulo <code>@nestjs/mail</code> —
+    transports para SMTP, Resend, Postmark, SendGrid e SES, templates Handlebars,
+    classes <code>Mailable</code>, attachments, retry com backoff e testing com <code>InMemoryMailTransport</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#">Logger</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Task Scheduling</a><span>›</span>
+    <a href="#">Queues</a><span>›</span>
+    <a href="#">HTTP Client</a><span>›</span>
+    <a href="#">i18n</a><span>›</span>
+    <a href="#" class="active">Mail</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#transports">Transports</a>
+    <a href="#mailable">Mailable</a>
+    <a href="#templates">Templates</a>
+    <a href="#attachments">Attachments</a>
+    <a href="#erros">Erros & Retry</a>
+    <a href="#async-config">Config Async</a>
+    <a href="#testing">Testing</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>@nestjs/mail — emails tipados, testáveis e retry-safe</h2>
+  <p>
+    O <code>@nestjs/mail</code> oferece uma API orientada a classes para envio de emails —
+    cada tipo de email vira uma classe <code>Mailable</code> injetável com dados fortemente tipados.
+    O <code>Mailer</code> injeta o transport correto (SMTP, Resend, SES...) e gerencia retry automático
+    com backoff exponencial. Em testes, o <code>InMemoryMailTransport</code> captura tudo sem enviar nada.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-b">Service/Controller</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>mailer.send(new OrderConfirmationMail(), { to, data })</code> — envia uma instância Mailable ou uma mensagem inline</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">Mailer</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Chama <code>mail.render(data)</code> → obtém subject/template/attachments; mescla com defaults globais (from, headers)</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">TemplateEngine</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>FileTemplateEngine</code> compila o Handlebars, seleciona locale (<code>order-confirmation.pt.html</code>), aplica layout</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">Transport</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><code>SmtpTransport</code>, <code>ResendTransport</code>, <code>SesTransport</code>... envia via API ou SMTP com retry</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">MailEvents.events$</div>
+      <div class="flow-arrow">↔</div>
+      <div class="flow-desc">Emite <code>sent</code> / <code>failed</code> (também via <code>node:diagnostics_channel</code>). Útil para logging, métricas e alertas</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Mailable classes</div>
+      <div class="card-sub">emails como objetos</div>
+      <div class="card-desc">Cada tipo de email é uma classe <code>@Injectable()</code> com dados tipados. Reutilizável, testável unitariamente, injetável em qualquer service.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">6 transports</div>
+      <div class="card-sub">prod + dev + teste</div>
+      <div class="card-desc">SMTP, Resend, Postmark, SendGrid, SES para produção. <code>FileMailTransport</code> e <code>LogMailTransport</code> para dev. <code>InMemoryMailTransport</code> para testes.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Retry automático</div>
+      <div class="card-sub">backoff exponencial</div>
+      <div class="card-desc">3 tentativas por padrão. Backoff com delay/factor/maxDelay/jitter. Erros permanentes (5xx) não são retentados. <code>retryIf</code> para lógica customizada.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Templates Handlebars</div>
+      <div class="card-sub">subset seguro</div>
+      <div class="card-desc">Subset de Handlebars com escaping automático. Layouts, partials e variantes de locale (<code>.pt.html</code>). Engines customizadas para Pug, EJS ou MJML.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e registro do MailModule</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Shell</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/mail</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — MailModule.forRoot()</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">MailModule</span>, <span class="tp">SmtpTransport</span>, <span class="tp">FileTemplateEngine</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+<span class="kw">import</span> { <span class="fn">join</span> } <span class="kw">from</span> <span class="str">'path'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">MailModule</span>.<span class="fn">forRoot</span>({
+      <span class="cm">// Transport obrigatório — como os emails serão enviados</span>
+      <span class="prop">transport</span>: <span class="kw">new</span> <span class="tp">SmtpTransport</span>({
+        <span class="prop">host</span>: process.<span class="prop">env</span>.<span class="env">SMTP_HOST</span>,
+        <span class="prop">port</span>: <span class="num">587</span>,
+        <span class="prop">secure</span>: <span class="bool">false</span>,  <span class="cm">// STARTTLS na porta 587; true = TLS direto na 465</span>
+        <span class="prop">auth</span>: {
+          <span class="prop">user</span>: process.<span class="prop">env</span>.<span class="env">SMTP_USER</span>,
+          <span class="prop">pass</span>: process.<span class="prop">env</span>.<span class="env">SMTP_PASS</span>,
+        },
+      }),
+
+      <span class="cm">// Engine de templates — sem isso, enviar com template lança MailTemplateError</span>
+      <span class="prop">templates</span>: <span class="kw">new</span> <span class="tp">FileTemplateEngine</span>({
+        <span class="prop">dir</span>: <span class="fn">join</span>(__dirname, <span class="str">'mail/templates'</span>),
+        <span class="prop">layout</span>: <span class="str">'layout'</span>,  <span class="cm">// wraps todo email; body em {{{ body }}}</span>
+        <span class="prop">cache</span>: process.<span class="prop">env</span>.<span class="env">NODE_ENV</span> === <span class="str">'production'</span>,
+      }),
+
+      <span class="cm">// Padrões globais — uma mensagem sem "from" lança MailMessageError</span>
+      <span class="prop">from</span>: <span class="str">'Orders &lt;orders@example.com&gt;'</span>,
+      <span class="prop">replyTo</span>: <span class="str">'support@example.com'</span>,
+      <span class="prop">headers</span>: { <span class="str">'X-App'</span>: <span class="str">'MyApp'</span> },  <span class="cm">// adicionados a todo email</span>
+
+      <span class="cm">// Retry — false desabilita, número define tentativas (default: 3)</span>
+      <span class="prop">retry</span>: { <span class="prop">attempts</span>: <span class="num">3</span>, <span class="prop">backoff</span>: { <span class="prop">delay</span>: <span class="num">1000</span>, <span class="prop">factor</span>: <span class="num">2</span>, <span class="prop">maxDelay</span>: <span class="num">30_000</span> } },
+
+      <span class="cm">// true por padrão — disponível em qualquer módulo sem importar</span>
+      <span class="prop">isGlobal</span>: <span class="bool">true</span>,
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="opt-table">
+    <div class="opt-head"><span>Opção</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="opt-row"><div class="opt-key">transport</div><div class="opt-type">MailTransport</div><div class="opt-desc">Obrigatório. Instância ou classe de transport.</div></div>
+    <div class="opt-row"><div class="opt-key">templates</div><div class="opt-type">MailTemplateEngine</div><div class="opt-desc">Engine de templates. Sem ela, mensagens com template lançam <code>MailTemplateError</code>.</div></div>
+    <div class="opt-row"><div class="opt-key">from</div><div class="opt-type">string</div><div class="opt-desc">Remetente padrão. Sem ele, mensagens sem from explícito lançam <code>MailMessageError</code>.</div></div>
+    <div class="opt-row"><div class="opt-key">replyTo</div><div class="opt-type">string</div><div class="opt-desc">Reply-To padrão global.</div></div>
+    <div class="opt-row"><div class="opt-key">headers</div><div class="opt-type">Record&lt;string,string&gt;</div><div class="opt-desc">Headers adicionados a toda mensagem. Headers da mensagem têm precedência.</div></div>
+    <div class="opt-row"><div class="opt-key">retry</div><div class="opt-type">RetryOptions | false</div><div class="opt-desc"><code>attempts</code>, <code>backoff</code> (delay/factor/maxDelay/jitter), <code>retryIf</code>. <code>false</code> = uma única tentativa.</div></div>
+    <div class="opt-row"><div class="opt-key">imports</div><div class="opt-type">Module[]</div><div class="opt-desc">Módulos cujos exports são injetados em classes de transport ou engine.</div></div>
+    <div class="opt-row"><div class="opt-key">isGlobal</div><div class="opt-type">boolean</div><div class="opt-desc">Padrão <code>true</code>. Disponível em toda a aplicação sem re-importar.</div></div>
+  </div>
+</section>
+
+<!-- 3. TRANSPORTS -->
+<section id="transports">
+  <div class="section-num">03 — Transports</div>
+  <h2>Qual transport usar em cada ambiente</h2>
+
+  <div class="transport-table">
+    <div class="tt-head"><span>Transport</span><span>Descrição e opções-chave</span><span>Ambiente</span></div>
+    <div class="tt-row">
+      <div class="tt-name">SmtpTransport</div>
+      <div class="tt-desc">Protocolo SMTP nativo. STARTTLS na porta 587, TLS direto na 465. Pool de conexões (<code>pool: true</code> → até 5 conexões, 100 msgs/conexão). Auth: PLAIN, LOGIN, XOAUTH2. DKIM com RSA ou Ed25519.</div>
+      <div class="tt-env env-prod">produção</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">ResendTransport</div>
+      <div class="tt-desc">API HTTP da Resend. Opções: <code>apiKey</code>, <code>baseUrl</code>, <code>timeout</code>, <code>fetch</code>. Único transport com suporte a <code>idempotencyKey</code>.</div>
+      <div class="tt-env env-prod">produção</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">PostmarkTransport</div>
+      <div class="tt-desc">API HTTP do Postmark. Opções: <code>serverToken</code>, <code>messageStream</code>, <code>baseUrl</code>, <code>timeout</code>, <code>fetch</code>.</div>
+      <div class="tt-env env-prod">produção</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">SendGridTransport</div>
+      <div class="tt-desc">API HTTP do SendGrid/Twilio. Opções: <code>apiKey</code>, <code>baseUrl</code>, <code>timeout</code>, <code>fetch</code>.</div>
+      <div class="tt-env env-prod">produção</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">SesTransport</div>
+      <div class="tt-desc">Amazon SES via AWS SDK v3. Assina com AWS Signature v4. Opções: <code>region</code>, <code>credentials</code>, <code>configurationSetName</code>, <code>endpoint</code>.</div>
+      <div class="tt-env env-prod">produção</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">FileMailTransport</div>
+      <div class="tt-desc">Salva emails como arquivos MIME em <code>directory</code>. <code>log: true</code> para logar no console também.</div>
+      <div class="tt-env env-dev">dev</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">LogMailTransport</div>
+      <div class="tt-desc">Apenas loga no console. <code>body: true</code> para incluir o HTML. <code>logger</code> customizável.</div>
+      <div class="tt-env env-dev">dev</div>
+    </div>
+    <div class="tt-row">
+      <div class="tt-name">InMemoryMailTransport</div>
+      <div class="tt-desc">Armazena em memória. API de asserção para testes: <code>assertSent()</code>, <code>find()</code>, <code>link()</code>, <code>failNext()</code>.</div>
+      <div class="tt-env env-test">test</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-smtp')">SMTP</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-resend')">Resend</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-ses')">AWS SES</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-custom')">Custom</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-smtp">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">SmtpTransport — STARTTLS + pool + DKIM</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">SmtpTransport</span>({
+  <span class="prop">host</span>: <span class="str">'smtp.example.com'</span>,
+  <span class="prop">port</span>: <span class="num">587</span>,
+  <span class="prop">secure</span>: <span class="bool">false</span>,  <span class="cm">// STARTTLS; true = TLS (porta 465)</span>
+  <span class="prop">auth</span>: { <span class="prop">user</span>: <span class="str">'no-reply@example.com'</span>, <span class="prop">pass</span>: process.<span class="prop">env</span>.<span class="env">SMTP_PASS</span> },
+
+  <span class="cm">// Pool: até 5 conexões simultâneas, 100 msgs/conexão, idle 30s</span>
+  <span class="prop">pool</span>: <span class="bool">true</span>,
+  <span class="prop">maxConnections</span>: <span class="num">5</span>,
+  <span class="prop">maxMessages</span>: <span class="num">100</span>,
+  <span class="prop">idleTimeout</span>: <span class="num">30_000</span>,
+
+  <span class="cm">// Timeouts: connect 30s, greeting 30s, command 1min, data 5min</span>
+  <span class="prop">timeouts</span>: { <span class="prop">connect</span>: <span class="num">30_000</span>, <span class="prop">greeting</span>: <span class="num">30_000</span>, <span class="prop">command</span>: <span class="num">60_000</span>, <span class="prop">data</span>: <span class="num">300_000</span> },
+
+  <span class="cm">// DKIM opcional — assina cada email com sua chave privada</span>
+  <span class="prop">dkim</span>: {
+    <span class="prop">domainName</span>: <span class="str">'example.com'</span>,
+    <span class="prop">keySelector</span>: <span class="str">'mail'</span>,
+    <span class="prop">privateKey</span>: process.<span class="prop">env</span>.<span class="env">DKIM_PRIVATE_KEY</span>,
+    <span class="cm">// algorithmType: 'rsa-sha256' (padrão) | 'ed25519-sha256'</span>
+  },
+})</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-resend">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">ResendTransport — API HTTP + idempotencyKey</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">ResendTransport</span>({
+  <span class="prop">apiKey</span>: process.<span class="prop">env</span>.<span class="env">RESEND_API_KEY</span>,
+  <span class="prop">baseUrl</span>: <span class="str">'https://api.resend.com'</span>,  <span class="cm">// padrão; override para proxy</span>
+  <span class="prop">timeout</span>: <span class="num">30_000</span>,  <span class="cm">// ms por requisição HTTP</span>
+  <span class="cm">// fetch: globalThis.fetch // override para undici ou node-fetch</span>
+})
+
+<span class="cm">// Uso com idempotencyKey — única API que suporta</span>
+<span class="kw">await</span> <span class="prop">mailer</span>.<span class="fn">send</span>(<span class="kw">new</span> <span class="tp">OrderConfirmationMail</span>(), {
+  <span class="prop">to</span>: <span class="str">'user@example.com'</span>,
+  <span class="prop">data</span>: { <span class="prop">order</span> },
+  <span class="prop">idempotencyKey</span>: <span class="str">`order-confirmation-<span class="env">${order.id}</span>`</span>,
+  <span class="cm">// Se o envio falhar e retry reenviar, Resend não envia duplicado</span>
+})</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-ses">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">SesTransport — AWS Signature v4</span></div>
+        <pre><code><span class="kw">new</span> <span class="tp">SesTransport</span>({
+  <span class="prop">region</span>: <span class="str">'us-east-1'</span>,
+  <span class="prop">credentials</span>: {  <span class="cm">// ou usar variáveis de ambiente AWS_* automaticamente</span>
+    <span class="prop">accessKeyId</span>: process.<span class="prop">env</span>.<span class="env">AWS_ACCESS_KEY_ID</span>,
+    <span class="prop">secretAccessKey</span>: process.<span class="prop">env</span>.<span class="env">AWS_SECRET_ACCESS_KEY</span>,
+  },
+  <span class="prop">configurationSetName</span>: <span class="str">'my-configuration-set'</span>,  <span class="cm">// opcional</span>
+  <span class="prop">timeout</span>: <span class="num">30_000</span>,
+  <span class="cm">// endpoint: 'https://email.us-east-1.amazonaws.com' // override</span>
+})
+
+<span class="cm">// Sem credenciais no código → usa IAM role, AWS_PROFILE, ou ~/.aws/credentials</span>
+<span class="kw">new</span> <span class="tp">SesTransport</span>({ <span class="prop">region</span>: <span class="str">'us-east-1'</span> })</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-custom">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Custom transport — exemplo Mailgun</span></div>
+        <pre><code><span class="cm">// Mailgun não tem transport built-in — implemente estendendo MailTransport</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">MailgunTransport</span> <span class="kw">extends</span> <span class="tp">MailTransport</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="kw">readonly</span> <span class="prop">config</span>: <span class="tp">ConfigService</span>) { <span class="kw">super</span>(); }
+
+  <span class="kw">async</span> <span class="fn">send</span>(<span class="prop">message</span>: <span class="tp">MailMessage</span>, <span class="prop">options</span>: <span class="tp">MailTransportSendOptions</span>): <span class="tp">Promise</span>&lt;<span class="tp">MailTransportResult</span>&gt; {
+    <span class="kw">const</span> <span class="prop">mime</span> = <span class="kw">await</span> <span class="prop">message</span>.<span class="fn">buildMime</span>();  <span class="cm">// MIME raw</span>
+    <span class="kw">const</span> <span class="prop">domain</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'MAILGUN_DOMAIN'</span>);
+    <span class="kw">const</span> <span class="prop">apiKey</span> = <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'MAILGUN_API_KEY'</span>);
+
+    <span class="kw">const</span> <span class="prop">form</span> = <span class="kw">new</span> <span class="tp">FormData</span>();
+    <span class="prop">form</span>.<span class="fn">append</span>(<span class="str">'message'</span>, <span class="kw">new</span> <span class="tp">Blob</span>([<span class="prop">mime</span>], { <span class="prop">type</span>: <span class="str">'message/rfc822'</span> }), <span class="str">'message.mime'</span>);
+    <span class="prop">form</span>.<span class="fn">append</span>(<span class="str">'to'</span>, <span class="prop">message</span>.<span class="prop">to</span>.<span class="fn">join</span>(<span class="str">','</span>));
+
+    <span class="kw">const</span> <span class="prop">res</span> = <span class="kw">await</span> <span class="fn">fetch</span>(
+      <span class="str">`https://api.mailgun.net/v3/<span class="env">${domain}</span>/messages.mime`</span>,
+      { <span class="prop">method</span>: <span class="str">'POST'</span>, <span class="prop">body</span>: <span class="prop">form</span>, <span class="prop">headers</span>: { <span class="prop">Authorization</span>: <span class="str">`Basic <span class="env">${btoa('api:' + apiKey)}</span>`</span> } },
+    );
+    <span class="kw">if</span> (!<span class="prop">res</span>.<span class="prop">ok</span>) <span class="kw">throw new</span> <span class="tp">MailProviderError</span>(<span class="kw">await</span> <span class="prop">res</span>.<span class="fn">text</span>(), { <span class="prop">permanent</span>: <span class="prop">res</span>.<span class="prop">status</span> >= <span class="num">400</span> && <span class="prop">res</span>.<span class="prop">status</span> < <span class="num">500</span> });
+    <span class="kw">return</span> {};
+  }
+}
+
+<span class="cm">// Registrar no MailModule:</span>
+<span class="tp">MailModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">transport</span>: <span class="tp">MailgunTransport</span>,  <span class="cm">// classe, não instância (DI resolve)</span>
+  <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],       <span class="cm">// ConfigService disponível para injeção</span>
+})</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. MAILABLE -->
+<section id="mailable">
+  <div class="section-num">04 — Classes Mailable</div>
+  <h2>Emails como classes injetáveis com dados tipados</h2>
+  <p>
+    Cada tipo de email vira uma classe <code>@Injectable()</code> que implementa
+    <code>Mailable&lt;TData&gt;</code>. O método <code>render(data)</code> recebe os dados
+    tipados e retorna o objeto da mensagem. Assim o email fica testável unitariamente
+    — basta chamar <code>render()</code> e verificar o objeto retornado.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Definindo uma classe Mailable</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Mailable</span>, <span class="tp">MailMessage</span>, <span class="fn">html</span>, <span class="fn">unsafeHtml</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+
+<span class="cm">// Dados fortemente tipados para este email</span>
+<span class="kw">interface</span> <span class="tp">OrderConfirmationData</span> {
+  <span class="prop">order</span>: { <span class="prop">number</span>: <span class="kw">string</span>; <span class="prop">total</span>: <span class="kw">number</span>; <span class="prop">currency</span>: <span class="kw">string</span> };
+  <span class="prop">customer</span>: { <span class="prop">name</span>: <span class="kw">string</span>; <span class="prop">email</span>: <span class="kw">string</span> };
+}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrderConfirmationMail</span> <span class="kw">implements</span> <span class="tp">Mailable</span>&lt;<span class="tp">OrderConfirmationData</span>&gt; {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">invoicePdf</span>: <span class="tp">InvoicePdfService</span>) {}
+
+  <span class="kw">async</span> <span class="fn">render</span>({ <span class="prop">order</span>, <span class="prop">customer</span> }: <span class="tp">OrderConfirmationData</span>) {
+    <span class="kw">return</span> {
+      <span class="cm">// Se omitido, usa o "from" global do MailModule</span>
+      <span class="prop">from</span>: <span class="str">'Orders &lt;orders@example.com&gt;'</span>,
+      <span class="prop">replyTo</span>: <span class="str">'support@example.com'</span>,
+      <span class="prop">subject</span>: <span class="str">`Your order #<span class="env">${order.number}</span> is confirmed!`</span>,
+
+      <span class="cm">// Template Handlebars — engine precisa estar configurada</span>
+      <span class="prop">template</span>: <span class="str">'order-confirmation'</span>,  <span class="cm">// → templates/order-confirmation.html</span>
+      <span class="prop">context</span>: { <span class="prop">order</span>, <span class="prop">customer</span>, <span class="prop">year</span>: <span class="kw">new</span> <span class="tp">Date</span>().<span class="fn">getFullYear</span>() },
+
+      <span class="cm">// Attachments: PDF gerado dinamicamente + logo inline</span>
+      <span class="prop">attachments</span>: [
+        {
+          <span class="prop">cid</span>: <span class="str">'logo@example.com'</span>,        <span class="cm">// inline — usar como cid:logo@example.com no HTML</span>
+          <span class="prop">path</span>: <span class="fn">join</span>(__dirname, <span class="str">'assets/logo.png'</span>),
+        },
+        {
+          <span class="prop">filename</span>: <span class="str">`invoice-<span class="env">${order.number}</span>.pdf`</span>,
+          <span class="prop">content</span>: <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">invoicePdf</span>.<span class="fn">generate</span>(<span class="prop">order</span>),  <span class="cm">// Buffer</span>
+          <span class="prop">contentType</span>: <span class="str">'application/pdf'</span>,
+        },
+      ],
+    };
+  }
+}
+
+<span class="cm">// ─── Enviando a instância ────────────────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrdersService</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private readonly</span> <span class="prop">mailer</span>: <span class="tp">Mailer</span>,
+    <span class="kw">private readonly</span> <span class="prop">confirmationMail</span>: <span class="tp">OrderConfirmationMail</span>,
+  ) {}
+
+  <span class="kw">async</span> <span class="fn">completeOrder</span>(<span class="prop">order</span>: <span class="tp">Order</span>, <span class="prop">customer</span>: <span class="tp">Customer</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">send</span>(<span class="kw">this</span>.<span class="prop">confirmationMail</span>, {
+      <span class="prop">to</span>: <span class="prop">customer</span>.<span class="prop">email</span>,
+      <span class="prop">data</span>: { <span class="prop">order</span>, <span class="prop">customer</span> },
+      <span class="cm">// locale: 'pt-BR' — selecionará order-confirmation.pt-BR.html ou .pt.html</span>
+    });
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Email inline — sem classe Mailable, com tagged template html</span></div>
+    <pre><code><span class="kw">import</span> { <span class="fn">html</span>, <span class="fn">unsafeHtml</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+
+<span class="cm">// html`` escapa automaticamente as interpolações (proteção XSS)</span>
+<span class="kw">const</span> <span class="prop">body</span> = <span class="fn">html</span><span class="str">`
+  &lt;h1&gt;Hello, <span class="env">${customer.name}</span>&lt;/h1&gt;
+  &lt;p&gt;Your order #<span class="env">${order.number}</span> total: &lt;strong&gt;<span class="env">${order.total}</span>&lt;/strong&gt;&lt;/p&gt;
+`</span>;
+<span class="cm">// Se customer.name = '&lt;script&gt;...', vira &amp;lt;script&amp;gt; automaticamente</span>
+
+<span class="cm">// unsafeHtml() insere HTML raw — use apenas com conteúdo confiável</span>
+<span class="kw">const</span> <span class="prop">body2</span> = <span class="fn">html</span><span class="str">`&lt;p&gt;<span class="env">${unsafeHtml(trustedHtmlContent)}</span>&lt;/p&gt;`</span>;
+
+<span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">send</span>({
+  <span class="prop">to</span>: <span class="str">'user@example.com'</span>,
+  <span class="prop">subject</span>: <span class="str">'Quick notification'</span>,
+  <span class="prop">html</span>: <span class="prop">body</span>,
+});
+
+<span class="cm">// mailer.render() — obtém o MailMessage final sem enviar (testes unitários)</span>
+<span class="kw">const</span> <span class="prop">message</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">render</span>(<span class="kw">this</span>.<span class="prop">confirmationMail</span>, {
+  <span class="prop">data</span>: { <span class="prop">order</span>, <span class="prop">customer</span> },
+});
+<span class="cm">// message.subject, message.html, message.attachments...</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Locale automático:</strong> passe <code>locale: 'pt-BR'</code> nas send options. O <code>FileTemplateEngine</code> procura primeiro <code>order-confirmation.pt-BR.html</code>, depois <code>order-confirmation.pt.html</code> (idioma sem região), depois <code>order-confirmation.html</code> (default). Nenhuma configuração extra necessária — funciona com qualquer engine que respeite <code>MailTemplateRenderOptions.locale</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. TEMPLATES -->
+<section id="templates">
+  <div class="section-num">05 — Templates Handlebars</div>
+  <h2>FileTemplateEngine — subset seguro do Handlebars</h2>
+  <p>
+    O <code>FileTemplateEngine</code> carrega <code>.html</code> do diretório configurado.
+    A sintaxe é um subset do Handlebars com escaping automático por padrão —
+    sem helpers customizados e sem expressões complexas para garantir segurança.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Handlebars</span><span class="code-label">templates/layout.html — layout global</span></div>
+    <pre><code><span class="tag">&lt;!DOCTYPE html&gt;</span>
+<span class="tag">&lt;html&gt;&lt;body&gt;</span>
+  <span class="tag">&lt;header&gt;</span><span class="tag">&lt;img</span> <span class="prop">src</span>=<span class="str">"cid:logo@example.com"</span> <span class="prop">alt</span>=<span class="str">"Logo"</span><span class="tag">&gt;&lt;/header&gt;</span>
+  <span class="tag">&lt;main&gt;</span>
+    {{{ body }}}   <span class="cm">&lt;!-- triple brace = raw HTML do template filho --&gt;</span>
+  <span class="tag">&lt;/main&gt;</span>
+  <span class="tag">&lt;footer&gt;</span>&copy; {{ year }} MyApp<span class="tag">&lt;/footer&gt;</span>
+<span class="tag">&lt;/body&gt;&lt;/html&gt;</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Handlebars</span><span class="code-label">templates/order-confirmation.html — template do email</span></div>
+    <pre><code><span class="tag">&lt;h1&gt;</span>Hello, {{ customer.name }}!<span class="tag">&lt;/h1&gt;</span>   <span class="cm">&lt;!-- double brace = HTML escaped --&gt;</span>
+
+{{#if order.isPremium}}
+  <span class="tag">&lt;p&gt;</span>Thank you for your premium order.<span class="tag">&lt;/p&gt;</span>
+{{else}}
+  <span class="tag">&lt;p&gt;</span>Thank you for your order.<span class="tag">&lt;/p&gt;</span>
+{{/if}}
+
+<span class="tag">&lt;ul&gt;</span>
+{{#each order.items}}
+  <span class="tag">&lt;li&gt;</span>{{ this.name }} – {{ this.price }}<span class="tag">&lt;/li&gt;</span>
+{{/each}}
+<span class="tag">&lt;/ul&gt;</span>
+
+<span class="cm">&lt;!-- Partial (arquivo em templates/partials/footer.html) --&gt;</span>
+{{&gt; footer}}
+
+<span class="cm">&lt;!-- Imagem inline via CID (definida nos attachments com cid: 'logo@example.com') --&gt;</span>
+<span class="tag">&lt;img</span> <span class="prop">src</span>=<span class="str">"cid:logo@example.com"</span> <span class="prop">alt</span>=<span class="str">"Logo"</span><span class="tag">&gt;</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Engine customizada — Handlebars completo com helpers</span></div>
+    <pre><code><span class="kw">import</span> <span class="tp">Handlebars</span> <span class="kw">from</span> <span class="str">'handlebars'</span>;
+<span class="kw">import</span> { <span class="tp">MailTemplateEngine</span>, <span class="tp">MailTemplateRenderOptions</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">HandlebarsEngine</span> <span class="kw">extends</span> <span class="tp">MailTemplateEngine</span> {
+  <span class="kw">private</span> <span class="prop">cache</span> = <span class="kw">new</span> <span class="tp">Map</span>&lt;<span class="kw">string</span>, <span class="tp">HandlebarsTemplateDelegate</span>&gt;();
+
+  <span class="kw">async</span> <span class="fn">render</span>(<span class="prop">options</span>: <span class="tp">MailTemplateRenderOptions</span>): <span class="tp">Promise</span>&lt;<span class="kw">string</span>&gt; {
+    <span class="kw">const</span> <span class="prop">key</span> = <span class="prop">options</span>.<span class="prop">template</span> + (<span class="prop">options</span>.<span class="prop">locale</span> ?? <span class="str">''</span>);
+    <span class="kw">if</span> (!<span class="kw">this</span>.<span class="prop">cache</span>.<span class="fn">has</span>(<span class="prop">key</span>)) {
+      <span class="kw">const</span> <span class="prop">src</span> = <span class="kw">await</span> <span class="fn">readFile</span>(<span class="kw">this</span>.<span class="fn">resolveTemplate</span>(<span class="prop">options</span>), <span class="str">'utf8'</span>);
+      <span class="kw">this</span>.<span class="prop">cache</span>.<span class="fn">set</span>(<span class="prop">key</span>, <span class="tp">Handlebars</span>.<span class="fn">compile</span>(<span class="prop">src</span>));
+    }
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">cache</span>.<span class="fn">get</span>(<span class="prop">key</span>)!(<span class="prop">options</span>.<span class="prop">context</span>);
+  }
+}
+
+<span class="cm">// Registrar:</span>
+<span class="tp">MailModule</span>.<span class="fn">forRoot</span>({ <span class="prop">templates</span>: <span class="tp">HandlebarsEngine</span>, <span class="prop">imports</span>: [] })</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Sintaxe disponível no subset padrão:</strong> <code>{'{{ value }}'}</code> (escaped), <code>{'{{{ value }}}'}</code> (raw), <code>#if</code>/<code>#unless</code>, <code>#each</code>, partials <code>{'{{> nome}}'}</code> e comentários. <strong>Sem helpers</strong>, sem expressions complexas. Para engines com mais recursos (Pug, EJS, MJML), crie uma engine customizada estendendo <code>MailTemplateEngine</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ATTACHMENTS -->
+<section id="attachments">
+  <div class="section-num">06 — Attachments e Imagens Inline</div>
+  <h2>Arquivos anexados e imagens embutidas via CID</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Tipos de attachment — arquivo, buffer, stream e inline</span></div>
+    <pre><code><span class="prop">attachments</span>: [
+  <span class="cm">// 1. Inline por CID — imagem embutida no HTML via cid:</span>
+  {
+    <span class="prop">cid</span>: <span class="str">'logo@example.com'</span>,               <span class="cm">// referenciado no HTML como cid:logo@example.com</span>
+    <span class="prop">path</span>: <span class="fn">join</span>(__dirname, <span class="str">'assets/logo.png'</span>), <span class="cm">// caminho local — URLs são recusadas</span>
+  },
+
+  <span class="cm">// 2. Buffer gerado dinamicamente (PDF, imagem gerada no server)</span>
+  {
+    <span class="prop">filename</span>: <span class="str">`invoice-<span class="env">${order.number}</span>.pdf`</span>,
+    <span class="prop">content</span>: pdfBuffer,             <span class="cm">// Buffer | string | ReadableStream</span>
+    <span class="prop">contentType</span>: <span class="str">'application/pdf'</span>, <span class="cm">// opcional — inferido do filename</span>
+  },
+
+  <span class="cm">// 3. Arquivo local — lido automaticamente pelo transport</span>
+  {
+    <span class="prop">filename</span>: <span class="str">'terms.pdf'</span>,
+    <span class="prop">path</span>: <span class="fn">join</span>(__dirname, <span class="str">'assets/terms.pdf'</span>),
+  },
+
+  <span class="cm">// 4. Stream (ex: pipe de um S3 GetObject)</span>
+  {
+    <span class="prop">filename</span>: <span class="str">'report.csv'</span>,
+    <span class="prop">content</span>: s3Stream,
+    <span class="prop">contentType</span>: <span class="str">'text/csv'</span>,
+  },
+]
+
+<span class="cm">// IMPORTANTE: nunca construa um path de attachment a partir de input do usuário</span>
+<span class="cm">// path: join(dir, userInput) → path traversal. URLs em path são recusadas.</span>
+<span class="cm">// Para conteúdo do usuário: use content: buffer (já validado/sanitizado)</span></code></pre>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Path traversal:</strong> nunca construa <code>path</code> de um attachment a partir de input do usuário (<code>path: join(dir, req.body.filename)</code>). Use <code>content: buffer</code> para conteúdo dinâmico. URLs em <code>path</code> são explicitamente recusadas pelo módulo — não há fetch de URLs remotas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ERROS & RETRY -->
+<section id="erros">
+  <div class="section-num">07 — Erros e Retry</div>
+  <h2>Hierarquia de erros e backoff exponencial</h2>
+
+  <div class="err-table">
+    <div class="err-head"><span>Erro</span><span>Permanent</span><span>Descrição</span></div>
+    <div class="err-row">
+      <div class="err-name">MailError</div>
+      <div class="err-perm perm-n">—</div>
+      <div class="err-desc">Base de todos os erros do módulo. Propriedade <code>permanent</code> indica se retry é inútil.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailMessageError</div>
+      <div class="err-perm"><span class="perm-y">✓</span></div>
+      <div class="err-desc">Mensagem inválida (sem <code>from</code>, sem <code>to</code>). Nunca retenta — o problema é na mensagem, não no servidor.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailTemplateError</div>
+      <div class="err-perm"><span class="perm-y">✓</span></div>
+      <div class="err-desc">Template não encontrado ou engine ausente. Sempre permanente.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailSmtpError (4xx)</div>
+      <div class="err-perm perm-n">transient</div>
+      <div class="err-desc">Erro SMTP 4xx (server busy, rate limit). Retentável — tente de novo com backoff.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailSmtpError (5xx)</div>
+      <div class="err-perm"><span class="perm-y">✓</span></div>
+      <div class="err-desc">Erro SMTP 5xx (endereço inválido, domínio bloqueado). Permanente — retry não adianta.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailRecipientsRejectedError</div>
+      <div class="err-perm"><span class="perm-y">✓</span></div>
+      <div class="err-desc">Todos os destinatários foram rejeitados pelo servidor SMTP.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailConnectionError</div>
+      <div class="err-perm perm-n">transient</div>
+      <div class="err-desc">Falha ao conectar ao servidor (rede, timeout de handshake). Retentável.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailTimeoutError</div>
+      <div class="err-perm perm-n">transient</div>
+      <div class="err-desc">Timeout durante envio (data timeout, command timeout). Retentável.</div>
+    </div>
+    <div class="err-row">
+      <div class="err-name">MailProviderError</div>
+      <div class="err-perm">por status</div>
+      <div class="err-desc">Erro de API HTTP (Resend, SES...). <code>permanent</code> = true para 4xx, false para 5xx/network.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Configuração de retry e tratamento de erros</span></div>
+    <pre><code><span class="cm">// Retry global no MailModule.forRoot</span>
+<span class="prop">retry</span>: {
+  <span class="prop">attempts</span>: <span class="num">3</span>,
+  <span class="prop">backoff</span>: {
+    <span class="prop">delay</span>: <span class="num">1_000</span>,      <span class="cm">// ms antes do 1º retry</span>
+    <span class="prop">factor</span>: <span class="num">2</span>,        <span class="cm">// multiplicador: 1s → 2s → 4s</span>
+    <span class="prop">maxDelay</span>: <span class="num">30_000</span>, <span class="cm">// nunca espera mais de 30s</span>
+    <span class="prop">jitter</span>: <span class="bool">true</span>,     <span class="cm">// adiciona aleatoriedade para evitar thundering herd</span>
+  },
+  <span class="cm">// retryIf: (error) => error instanceof MailConnectionError</span>
+}
+
+<span class="cm">// Retry por mensagem (sobrescreve o global)</span>
+<span class="kw">await</span> <span class="prop">mailer</span>.<span class="fn">send</span>(<span class="prop">mail</span>, {
+  <span class="prop">to</span>: <span class="str">'user@example.com'</span>,
+  <span class="prop">data</span>: <span class="prop">data</span>,
+  <span class="prop">retry</span>: { <span class="prop">attempts</span>: <span class="num">5</span> },   <span class="cm">// mais tentativas para email crítico</span>
+  <span class="prop">signal</span>: <span class="prop">abortController</span>.<span class="prop">signal</span>,  <span class="cm">// cancela em qualquer tentativa</span>
+});
+
+<span class="cm">// Respeitando Retry-After dos provedores (429 Too Many Requests):</span>
+<span class="cm">// Se MailProviderError tiver retryAfterMs, o módulo aguarda antes de retentar</span>
+
+<span class="cm">// Tratamento de erro com distinção permanent/transient</span>
+<span class="kw">try</span> {
+  <span class="kw">await</span> <span class="prop">mailer</span>.<span class="fn">send</span>(<span class="prop">mail</span>, { <span class="prop">to</span>, <span class="prop">data</span> });
+} <span class="kw">catch</span> (<span class="prop">error</span>) {
+  <span class="kw">if</span> (<span class="prop">error</span> <span class="kw">instanceof</span> <span class="tp">MailError</span> && <span class="prop">error</span>.<span class="prop">permanent</span>) {
+    <span class="cm">// Endereço inválido, domínio bloqueado — não tente de novo</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">markEmailAsBounced</span>(<span class="prop">to</span>);
+  } <span class="kw">else</span> {
+    <span class="cm">// Falha transiente — pode ser re-enfileirado para retry posterior</span>
+    <span class="kw">throw</span> <span class="prop">error</span>;
+  }
+}
+
+<span class="cm">// Monitorando eventos globalmente</span>
+<span class="kw">import</span> { <span class="tp">MailEvents</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+<span class="tp">MailEvents</span>.<span class="prop">events$</span>.<span class="fn">subscribe</span>((<span class="prop">event</span>) => {
+  <span class="kw">if</span> (<span class="prop">event</span>.<span class="prop">type</span> === <span class="str">'failed'</span>) <span class="kw">this</span>.<span class="prop">sentry</span>.<span class="fn">capture</span>(<span class="prop">event</span>.<span class="prop">error</span>);
+  <span class="kw">if</span> (<span class="prop">event</span>.<span class="prop">type</span> === <span class="str">'sent'</span>)   <span class="kw">this</span>.<span class="prop">metrics</span>.<span class="fn">increment</span>(<span class="str">'mail.sent'</span>);
+});</code></pre>
+  </div>
+</section>
+
+<!-- 8. CONFIG ASYNC -->
+<section id="async-config">
+  <div class="section-num">08 — Configuração Assíncrona</div>
+  <h2>forRootAsync() e troca de transport por ambiente</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">forRootAsync() com ConfigService + transport por NODE_ENV</span></div>
+    <pre><code><span class="kw">import</span> {
+  <span class="tp">MailModule</span>, <span class="tp">SmtpTransport</span>, <span class="tp">ResendTransport</span>,
+  <span class="tp">FileMailTransport</span>, <span class="tp">InMemoryMailTransport</span>, <span class="tp">FileTemplateEngine</span>,
+} <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+
+<span class="tp">MailModule</span>.<span class="fn">forRootAsync</span>({
+  <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+  <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+  <span class="fn">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => {
+    <span class="kw">const</span> <span class="prop">env</span> = <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'NODE_ENV'</span>);
+
+    <span class="cm">// Transport varia por ambiente</span>
+    <span class="kw">let</span> <span class="prop">transport</span>;
+    <span class="kw">if</span> (<span class="prop">env</span> === <span class="str">'production'</span>) {
+      <span class="prop">transport</span> = <span class="kw">new</span> <span class="tp">ResendTransport</span>({
+        <span class="prop">apiKey</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'RESEND_API_KEY'</span>),
+      });
+    } <span class="kw">else if</span> (<span class="prop">env</span> === <span class="str">'test'</span>) {
+      <span class="prop">transport</span> = <span class="kw">new</span> <span class="tp">InMemoryMailTransport</span>(); <span class="cm">// captura em memória — sem envio</span>
+    } <span class="kw">else</span> {
+      <span class="prop">transport</span> = <span class="kw">new</span> <span class="tp">FileMailTransport</span>({
+        <span class="prop">directory</span>: <span class="str">'var/mail'</span>,  <span class="cm">// salva .eml para abrir no Thunderbird/Apple Mail</span>
+        <span class="prop">log</span>: <span class="bool">true</span>,
+      });
+    }
+
+    <span class="kw">return</span> {
+      <span class="prop">transport</span>,
+      <span class="prop">templates</span>: <span class="kw">new</span> <span class="tp">FileTemplateEngine</span>({
+        <span class="prop">dir</span>: <span class="fn">join</span>(__dirname, <span class="str">'mail/templates'</span>),
+        <span class="prop">layout</span>: <span class="str">'layout'</span>,
+        <span class="prop">cache</span>: <span class="prop">env</span> === <span class="str">'production'</span>,
+      }),
+      <span class="prop">from</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'MAIL_FROM'</span>),
+      <span class="prop">retry</span>: <span class="prop">env</span> === <span class="str">'production'</span>
+        ? { <span class="prop">attempts</span>: <span class="num">3</span>, <span class="prop">backoff</span>: { <span class="prop">delay</span>: <span class="num">1000</span>, <span class="prop">factor</span>: <span class="num">2</span> } }
+        : <span class="bool">false</span>,  <span class="cm">// em dev/test: sem retry para falhas rápidas</span>
+    };
+  },
+});
+
+<span class="cm">// Alternativa com MailOptionsFactory:</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">MailConfig</span> <span class="kw">implements</span> <span class="tp">MailOptionsFactory</span> {
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">config</span>: <span class="tp">ConfigService</span>) {}
+  <span class="fn">createMailOptions</span>() {
+    <span class="kw">return</span> { <span class="prop">transport</span>: <span class="kw">new</span> <span class="tp">SmtpTransport</span>({ <span class="cm">/* ... */</span> }), <span class="prop">from</span>: <span class="kw">this</span>.<span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'MAIL_FROM'</span>) };
+  }
+}
+<span class="cm">// MailModule.forRootAsync({ useClass: MailConfig, imports: [ConfigModule] })</span></code></pre>
+  </div>
+</section>
+
+<!-- 9. TESTING -->
+<section id="testing">
+  <div class="section-num">09 — Testing</div>
+  <h2>InMemoryMailTransport — asserções sem envio real</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Configurando InMemoryMailTransport nos testes</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">InMemoryMailTransport</span>, <span class="tp">MailTransport</span> } <span class="kw">from</span> <span class="str">'@nestjs/mail'</span>;
+
+<span class="kw">let</span> <span class="prop">mailbox</span>: <span class="tp">InMemoryMailTransport</span>;
+
+<span class="fn">beforeEach</span>(<span class="kw">async</span> () => {
+  <span class="prop">mailbox</span> = <span class="kw">new</span> <span class="tp">InMemoryMailTransport</span>();
+  <span class="kw">const</span> <span class="prop">module</span> = <span class="kw">await</span> <span class="tp">Test</span>.<span class="fn">createTestingModule</span>({
+    <span class="prop">imports</span>: [<span class="tp">AppModule</span>],
+  })
+    .<span class="fn">overrideProvider</span>(<span class="tp">MailTransport</span>)
+    .<span class="fn">useValue</span>(<span class="prop">mailbox</span>)   <span class="cm">// substitui o transport real pelo de teste</span>
+    .<span class="fn">compile</span>();
+
+  <span class="prop">app</span> = <span class="prop">module</span>.<span class="fn">createNestApplication</span>();
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">init</span>();
+});
+
+<span class="fn">afterEach</span>(() => <span class="prop">mailbox</span>.<span class="fn">clear</span>()); <span class="cm">// limpa entre testes</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Asserções disponíveis no mailbox</span></div>
+    <pre><code><span class="fn">it</span>(<span class="str">'sends order confirmation after checkout'</span>, <span class="kw">async</span> () => {
+  <span class="kw">await</span> <span class="prop">request</span>(<span class="prop">app</span>.<span class="fn">getHttpServer</span>())
+    .<span class="fn">post</span>(<span class="str">'/orders/checkout'</span>)
+    .<span class="fn">send</span>({ <span class="prop">items</span>: [<span class="str">'item-1'</span>] })
+    .<span class="fn">expect</span>(<span class="num">201</span>);
+
+  <span class="cm">// Verificar que exatamente 1 email foi enviado</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>(<span class="num">1</span>);
+
+  <span class="cm">// Por destinatário</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>({ <span class="prop">to</span>: <span class="str">'customer@example.com'</span> });
+
+  <span class="cm">// Por subject (string ou regex)</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>({ <span class="prop">subject</span>: /Your order #/ });
+
+  <span class="cm">// Por template ou classe Mailable</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>({ <span class="prop">template</span>: <span class="str">'order-confirmation'</span> });
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>(<span class="tp">OrderConfirmationMail</span>);
+
+  <span class="cm">// Por predicado customizado</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertSent</span>((<span class="prop">mail</span>) => <span class="prop">mail</span>.<span class="prop">subject</span>.<span class="fn">includes</span>(<span class="str">'#1234'</span>));
+
+  <span class="cm">// Nenhum email de tipo específico</span>
+  <span class="prop">mailbox</span>.<span class="fn">assertNotSent</span>(<span class="tp">PasswordResetMail</span>);
+
+  <span class="cm">// Inspecionar conteúdo do email</span>
+  <span class="kw">const</span> <span class="prop">sentMail</span> = <span class="prop">mailbox</span>.<span class="fn">find</span>(<span class="tp">OrderConfirmationMail</span>);
+  <span class="fn">expect</span>(<span class="prop">sentMail</span>.<span class="prop">subject</span>).<span class="fn">toBe</span>(<span class="str">'Your order #1234 is confirmed!'</span>);
+  <span class="fn">expect</span>(<span class="prop">sentMail</span>.<span class="prop">sentAt</span>).<span class="fn">toBeInstanceOf</span>(<span class="tp">Date</span>);
+
+  <span class="cm">// Extrair link específico do HTML</span>
+  <span class="kw">const</span> <span class="prop">trackingUrl</span> = <span class="prop">sentMail</span>.<span class="fn">link</span>(<span class="str">'/orders/track/'</span>);  <span class="cm">// URL como objeto URL</span>
+  <span class="fn">expect</span>(<span class="prop">trackingUrl</span>.<span class="prop">searchParams</span>.<span class="fn">get</span>(<span class="str">'token'</span>)).<span class="fn">toBeTruthy</span>();
+
+  <span class="cm">// Verificar attachment</span>
+  <span class="kw">const</span> <span class="prop">invoice</span> = <span class="prop">sentMail</span>.<span class="fn">attachment</span>(<span class="str">'invoice-1234.pdf'</span>);
+  <span class="fn">expect</span>(<span class="prop">invoice</span>.<span class="prop">contentType</span>).<span class="fn">toBe</span>(<span class="str">'application/pdf'</span>);
+  <span class="fn">expect</span>(<span class="prop">invoice</span>.<span class="prop">content</span>).<span class="fn">toBeInstanceOf</span>(<span class="tp">Buffer</span>);
+
+  <span class="cm">// MIME raw para verificação de baixo nível</span>
+  <span class="fn">expect</span>(<span class="prop">sentMail</span>.<span class="prop">raw</span>).<span class="fn">toContain</span>(<span class="str">'Content-Type: text/html'</span>);
+});
+
+<span class="cm">// Simulando falha no envio</span>
+<span class="fn">it</span>(<span class="str">'handles mail send failure gracefully'</span>, <span class="kw">async</span> () => {
+  <span class="prop">mailbox</span>.<span class="fn">failNext</span>(<span class="kw">new</span> <span class="tp">MailProviderError</span>(<span class="str">'Rate limit exceeded'</span>));
+
+  <span class="kw">await</span> <span class="fn">expect</span>(
+    <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">send</span>(<span class="prop">mail</span>, { <span class="prop">to</span>, <span class="prop">data</span>, <span class="prop">retry</span>: <span class="bool">false</span> }),
+  ).<span class="fn">rejects</span>.<span class="fn">toThrow</span>(<span class="str">'Rate limit exceeded'</span>);
+});
+
+<span class="cm">// Teste unitário de template — sem envio</span>
+<span class="fn">it</span>(<span class="str">'renders correct subject and context'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> <span class="prop">message</span> = <span class="kw">await</span> <span class="prop">mailer</span>.<span class="fn">render</span>(<span class="prop">confirmationMail</span>, { <span class="prop">data</span>: { <span class="prop">order</span>, <span class="prop">customer</span> } });
+  <span class="fn">expect</span>(<span class="prop">message</span>.<span class="prop">subject</span>).<span class="fn">toBe</span>(<span class="str">`Your order #<span class="env">${order.number}</span> is confirmed!`</span>);
+  <span class="fn">expect</span>(<span class="prop">message</span>.<span class="prop">html</span>).<span class="fn">toContain</span>(<span class="prop">customer</span>.<span class="prop">name</span>);
+});</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Testes e2e via Accept-Language:</strong> para testar emails com locale, passe <code>locale: 'pt-BR'</code> nas send options e use <code>find(MailClass).subject</code> para verificar que o subject foi traduzido. O <code>InMemoryMailTransport</code> captura o email já renderizado com o template correto — você vê o HTML final, não o template.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre o módulo Mail do NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Mail Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Você configura <code>MailModule.forRoot()</code> sem definir a opção <code>from</code>. O que acontece quando um service chama <code>mailer.send(mail, { to: '...' })</code> sem especificar <code>from</code> na mensagem?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Usa o email do remetente configurado no transport SMTP como fallback automático</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Lança <code>MailMessageError</code>. Toda mensagem enviada pelo <code>Mailer</code> precisa de um remetente — seja o <code>from</code> global em <code>forRoot()</code>, o <code>from</code> retornado pelo <code>render()</code> da classe Mailable, ou o <code>from</code> passado nas options do <code>send()</code>. Se nenhum dos três estiver presente, o módulo lança <code>MailMessageError</code> antes de qualquer tentativa de envio. O mesmo se aplica ao destinatário: mensagem sem <code>to</code> também falha com <code>MailMessageError</code>.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Envia sem remetente — alguns provedores aceitam mensagens sem <code>From</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Usa <code>no-reply@localhost</code> como remetente padrão do módulo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Você tem um email de confirmação de pedido que usa o template <code>order-confirmation.html</code>. O usuário faz a requisição com <code>Accept-Language: pt-BR</code>. Como o <code>FileTemplateEngine</code> escolhe qual arquivo de template usar?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Sempre usa o template padrão (<code>order-confirmation.html</code>) — locale não afeta templates</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>Procura em cascata: (1) <code>order-confirmation.pt-BR.html</code>, (2) <code>order-confirmation.pt.html</code>, (3) <code>order-confirmation.html</code>. Usa o primeiro que encontrar. Você precisa passar <code>locale: 'pt-BR'</code> nas send options do <code>mailer.send()</code> (ou o resolver do i18n faz isso automaticamente). O engine faz o fallback da região para o idioma sozinho — sem configuração extra.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Lê o <code>Accept-Language</code> header automaticamente sem nenhuma configuração</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Requer que você declare explicitamente todos os locales disponíveis no <code>FileTemplateEngine</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Qual a diferença entre <code>{{ value }}</code> e <code>{{{ value }}}</code> nos templates Handlebars do <code>FileTemplateEngine</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Não há diferença — ambos inserem o valor como texto simples</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct><code>{{ value }}</code> escapa o HTML automaticamente (<code>&lt;</code> → <code>&amp;lt;</code>), protegendo contra XSS. <code>{{{ value }}}</code> (triple brace) insere HTML raw sem escaping — usado para o <code>body</code> no layout. O mesmo padrão existe no JavaScript: a função <code>html``</code> escapa interpolações; <code>unsafeHtml()</code> insere HTML cru para conteúdo confiável. Nunca use triple brace com input de usuário.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2"><code>{{ value }}</code> é para strings; <code>{{{ value }}}</code> é para objetos e arrays</button>
+        <button class="quiz-opt" data-q="q3" data-i="3"><code>{{ value }}</code> é depreciado; use sempre <code>{{{ value }}}</code> na versão atual</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Você quer adicionar um logo como imagem embutida no email (não como attachment separado). Como fazer corretamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Usar uma URL pública no <code>src</code> da tag <code>&lt;img&gt;</code> — mais simples e economiza tamanho</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Adicionar o arquivo nos <code>attachments</code> com a propriedade <code>cid</code> e referenciar no HTML como <code>src="cid:logo@example.com"</code>. O CID (Content-ID) é um identificador único que o cliente de email usa para localizar a imagem dentro da mensagem MIME. Nunca use path de attachment a partir de input do usuário (path traversal). URLs em <code>path</code> são explicitamente recusadas pelo módulo — ele não faz fetch de URLs remotas.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Converter a imagem para Base64 e usar como <code>data:image/png;base64,...</code> no <code>src</code></button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Usar <code>path</code> local no <code>src</code> da tag <code>&lt;img&gt;</code> — o módulo resolve automaticamente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Você recebe um <code>MailSmtpError</code> ao enviar. Como saber se deve tentar de novo ou parar?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Verificar o HTTP status code da resposta — 4xx não retenta, 5xx retenta</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>Verificar a propriedade <code>permanent</code> do erro. Erros SMTP 4xx (server busy, rate limit) têm <code>permanent: false</code> — são transientes e retentáveis. Erros 5xx (endereço inválido, domínio bloqueado) têm <code>permanent: true</code> — retentar é inútil. O próprio <code>Mailer</code> já faz isso internamente — só retenta quando <code>permanent</code> é false. No seu <code>catch</code>, verifique <code>error.permanent</code> para decidir se deve marcar o endereço como inválido no banco.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Sempre retentar — o módulo garante idempotência e não há risco de email duplicado</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Verificar o <code>code</code> do erro — cada código SMTP tem semântica de retry documentada</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Qual a vantagem de usar uma classe <code>Mailable</code> em vez de chamar <code>mailer.send()</code> diretamente com um objeto literal de mensagem?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Classes Mailable são mais rápidas — evitam a serialização JSON do objeto</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Classes Mailable são <code>@Injectable()</code>: podem injetar outros serviços via DI (como <code>InvoicePdfService</code> para gerar o PDF no <code>render()</code>), são fortemente tipadas (TypeScript verifica que você passou todos os dados necessários), são testáveis unitariamente via <code>mailer.render()</code> sem envio, e são reutilizáveis — um service, um job e um webhook podem enviar o mesmo email. Com objeto literal você perde tudo isso.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Classes Mailable suportam retry — objetos literais não têm retry automático</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Objetos literais não suportam attachments; classes Mailable sim</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Em testes e2e, você usa <code>InMemoryMailTransport</code> e chama <code>mailbox.assertSent(1)</code> após disparar uma ação. O que faz <code>mailbox.failNext(error)</code> antes de um envio?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Faz a próxima chamada a <code>assertSent()</code> falhar a asserção</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>Faz o próximo <code>mailer.send()</code> lançar aquele erro, simulando uma falha real de envio. Permite testar o comportamento do seu service quando o email falha: se o erro for capturado e tratado (ex: salvar no banco para retry posterior), ou se for propagado como 500. Combine com <code>retry: false</code> nas options para que o módulo não faça retry automático e o erro chegue ao seu código imediatamente.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Remove o próximo email da fila sem enviá-lo — simula um email descartado</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Faz o transport lançar erro em todos os envios subsequentes até <code>clear()</code> ser chamado</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — o módulo não usa o remetente do transport como fallback. SMTP não tem um "from" padrão que o módulo possa ler.',
+    'Correto! A cadeia de resolução do remetente é: (1) from no forRoot() global, (2) from retornado pelo render() do Mailable, (3) from nas options do send(). Se nenhum dos três estiver presente, o módulo lança MailMessageError antes de tentar enviar. É proposital: forçar que toda mensagem tenha remetente explícito evita emails sem From que podem ser rejeitados como spam.',
+    'Não — emails sem From são inválidos pela RFC e rejeitados pela maioria dos provedores.',
+    'Não — o módulo não tem nenhum remetente padrão hardcoded.',
+  ],
+  q2: [
+    'Não — locale afeta a seleção de template sim, desde que você passe o locale nas send options.',
+    'Correto! A cascata de localização funciona automaticamente no FileTemplateEngine: pt-BR → pt → sem locale. Você só precisa passar o locale ao chamar mailer.send(). Integrado com @nestjs/i18n, o locale do request é propagado automaticamente. O engine não busca no Accept-Language por conta própria — é a camada de i18n ou o seu service que extrai e passa o locale.',
+    'Não — o FileTemplateEngine não lê headers HTTP diretamente. É responsabilidade do seu service ou do i18n propagar o locale.',
+    'Não — não há declaração de locales disponíveis. O engine apenas tenta os arquivos em cascata.',
+  ],
+  q3: [
+    'Não — há diferença crítica de segurança entre os dois.',
+    'Correto! Double brace escapa HTML para evitar XSS; triple brace é raw. No layout.html, {{{ body }}} usa triple brace porque o body já é HTML confiável gerado pelo próprio template filho. Nunca use triple brace com dados vindos de usuários. No JavaScript, o mesmo padrão: html`${userInput}` escapa automaticamente, mas html`${unsafeHtml(trustedHtml)}` não — daí o nome "unsafe".',
+    'Não — ambos funcionam com qualquer tipo de valor, e a diferença é de escaping, não de tipo.',
+    'Não — ambos são suportados atualmente, e double brace é o padrão recomendado por segurança.',
+  ],
+  q4: [
+    'Não — URL pública funciona, mas depende que o email client faça requisições externas, o que muitos bloqueiam por privacidade.',
+    'Correto! O Content-ID (cid) é o mecanismo padrão para imagens embutidas em MIME multipart/related. O attachment é parte da mensagem MIME, não fetched externamente — funciona offline e não é bloqueado. O padrão usual para o CID é email@domínio para evitar conflitos. Nunca construa o path do attachment a partir de input do usuário — use um caminho fixo no código ou carregue o conteúdo em um Buffer validado.',
+    'Não — base64 no src funciona em alguns clients, mas aumenta muito o tamanho do email e é bloqueado por alguns filtros de spam.',
+    'Não — paths locais no src de img não funcionam em email clients — eles precisam de URL ou CID.',
+  ],
+  q5: [
+    'Não — MailSmtpError é um erro SMTP, não HTTP. A lógica é diferente: 4xx SMTP = transiente, 5xx SMTP = permanente (o oposto de HTTP onde 5xx é o server que falhou).',
+    'Correto! A propriedade permanent é a interface unificada de todos os MailErrors para indicar se retry faz sentido. SMTP 4xx (421 Service unavailable, 450 Mailbox busy) = transiente = retry OK. SMTP 5xx (550 User unknown, 553 Mailbox name invalid) = permanente = nunca vai funcionar com retry. O Mailer usa essa flag internamente para o seu retry automático. Você usa a mesma flag no catch para decidir se deve marcar o endereço como inválido no banco de dados.',
+    'Não — o módulo garante retry automático, mas não garante que o email não será duplicado em todos os cenários (ex: timeout após envio bem-sucedido).',
+    'Não — verificar o code individual é mais frágil que a flag permanent, que já agrega a semântica correta.',
+  ],
+  q6: [
+    'Não — a diferença não é de performance.',
+    'Correto! Classes Mailable são a diferença entre "enviar um email" e "modelar emails como objetos do domínio". Com DI, o Mailable pode depender de outros serviços (gerar PDF, formatar moeda, buscar dados). Com tipos, TypeScript garante que você não esqueceu de passar o pedido ou o cliente. Com mailer.render(), você testa o email sem servidor SMTP. A reutilização evita duplicação: mudou o layout? Muda em um lugar.',
+    'Não — ambos suportam retry. As send options do mailer.send() se aplicam a qualquer forma de envio.',
+    'Não — attachments funcionam com objeto literal também.',
+  ],
+  q7: [
+    'Não — failNext não afeta asserções, apenas o próximo send.',
+    'Correto! failNext() programa uma falha no próximo send(), simulando cenários reais como rate limit, timeout ou falha de rede. Isso permite testar o comportamento de error handling do seu service sem depender de um servidor real. Combine com retry: false nas options para que o erro chegue imediatamente sem ser retentado pelo módulo. Assim você pode verificar que o pedido não ficou em estado inconsistente, que o erro foi logado, ou que a mensagem foi salva para retry posterior.',
+    'Não — failNext faz o send lançar erro, não descarta silenciosamente.',
+    'Não — failNext afeta apenas o próximo send, não todos os subsequentes.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

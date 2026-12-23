@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Guards — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3250;
+    --red:#e0234e;--red-dim:#3a0d1e;
+    --blue:#4f8ef7;--blue-dim:#1a2a4a;
+    --green:#3ecf8e;--green-dim:#0d2e20;
+    --yellow:#f7c948;--yellow-dim:#2e2400;
+    --purple:#a78bfa;--purple-dim:#1e1535;
+    --orange:#fb923c;--orange-dim:#2d1200;
+    --teal:#2dd4bf;--teal-dim:#0d2825;
+    --cyan:#22d3ee;--cyan-dim:#0a1e2a;
+    --text:#e2e8f0;--text-muted:#7c85a2;
+    --code-bg:#12151f;--tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  header{background:linear-gradient(135deg,#080e1a 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% -5%,rgba(34,211,238,.07) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--cyan);color:#060e14;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(26px,5vw,40px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--cyan);}
+  header p{color:var(--text-muted);font-size:15px;max-width:640px;margin:0 auto 28px;}
+
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--cyan);color:var(--text);}
+
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--cyan);color:#060e14;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}.box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}.box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}.box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}.box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}.box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}.box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}.box.teal .box-title{color:var(--teal);}
+  .box.cyan{background:var(--cyan-dim);border-color:#0a2535;border-left-color:var(--cyan);}.box.cyan .box-title{color:var(--cyan);}
+
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--cyan);padding:2px 8px;border-radius:4px;font-weight:700;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;}.dec{color:#e06c75;}.str{color:#98c379;}
+  .fn{color:#61afef;}.ty{color:#e5c07b;}.cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;}.prop{color:#abb2bf;}
+
+  /* PIPELINE */
+  .pipeline{display:flex;align-items:stretch;gap:0;margin:24px 0;overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 16px;}
+  .pipe-step{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:90px;flex:1;}
+  .pipe-icon{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-size:20px;}
+  .pipe-label{font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:1.3;}
+  .pipe-sub{font-size:10px;color:var(--text-muted);text-align:center;line-height:1.3;}
+  .pipe-arrow{display:flex;align-items:center;padding:0 6px;padding-bottom:28px;color:var(--border);font-size:20px;}
+
+  /* GUARD vs MIDDLEWARE */
+  .vs-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0;}
+  .vs-col{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .vs-header{padding:12px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .vs-header.mw{background:var(--orange-dim);color:var(--orange);}
+  .vs-header.guard{background:var(--cyan-dim);color:var(--cyan);}
+  .vs-body{padding:16px;}
+  .vs-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;font-size:13px;color:var(--text-muted);}
+  .vs-item:last-child{margin-bottom:0;}
+  .vs-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:6px;}
+  .vs-dot.orange{background:var(--orange);}
+  .vs-dot.cyan{background:var(--cyan);}
+
+  /* canActivate retorno */
+  .return-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;}
+  .ret-card{border-radius:10px;padding:18px;border:2px solid;text-align:center;}
+  .ret-card.yes{background:var(--green-dim);border-color:var(--green);}
+  .ret-card.no{background:var(--red-dim);border-color:var(--red);}
+  .ret-val{font-family:monospace;font-size:22px;font-weight:800;margin-bottom:8px;}
+  .ret-card.yes .ret-val{color:var(--green);}
+  .ret-card.no .ret-val{color:var(--red);}
+  .ret-desc{font-size:13px;color:var(--text-muted);}
+
+  /* EXECUTION CONTEXT */
+  .ec-visual{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin:20px 0;}
+  .ec-visual h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .ec-method{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .ec-method:last-child{border-bottom:none;}
+  .ec-badge{font-family:monospace;font-size:12px;font-weight:700;padding:3px 10px;border-radius:6px;flex-shrink:0;white-space:nowrap;}
+  .ec-badge.http{background:var(--blue-dim);color:var(--blue);}
+  .ec-badge.ws{background:var(--purple-dim);color:var(--purple);}
+  .ec-badge.rpc{background:var(--teal-dim);color:var(--teal);}
+  .ec-badge.meta{background:var(--cyan-dim);color:var(--cyan);}
+  .ec-info h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:4px;}
+  .ec-info p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* METADATA FLOW */
+  .meta-flow{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin:20px 0;}
+  .meta-flow h4{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .mf-step{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .mf-step:last-child{border-bottom:none;}
+  .mf-num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;}
+  .mf-num.cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid #0a2535;}
+  .mf-num.purple{background:var(--purple-dim);color:var(--purple);border:1px solid #2e2060;}
+  .mf-num.green{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .mf-num.red{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  .mf-content h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:3px;}
+  .mf-content p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* SCOPES */
+  .scopes-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:20px 0;}
+  .scope-block{border-radius:10px;overflow:hidden;border:1px solid var(--border);}
+  .sb-header{padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .sb-body{background:var(--code-bg);padding:14px;font-family:monospace;font-size:12.5px;line-height:1.9;color:var(--text-muted);}
+  .sb-body .hl{color:#fff;}
+  .scope-block.method .sb-header{background:var(--cyan-dim);color:var(--cyan);}
+  .scope-block.controller .sb-header{background:var(--purple-dim);color:var(--purple);}
+  .scope-block.global .sb-header{background:var(--green-dim);color:var(--green);}
+
+  /* ROLES FLOW */
+  .roles-flow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin:20px 0;}
+  .rf-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;}
+  .rf-step{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .rf-step:last-child{border-bottom:none;}
+  .rf-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0;margin-top:2px;}
+  .rf-n.c{background:var(--cyan-dim);color:var(--cyan);border:1px solid #0a2535;}
+  .rf-n.p{background:var(--purple-dim);color:var(--purple);border:1px solid #2e2060;}
+  .rf-n.g{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .rf-n.r{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  .rf-c h5{font-size:13px;color:#fff;font-weight:700;margin-bottom:3px;}
+  .rf-c p{font-size:12.5px;color:var(--text-muted);margin:0;}
+
+  /* EXEC TIMELINE */
+  .exec-row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);}
+  .exec-row:last-child{border-bottom:none;}
+  .exec-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0;}
+  .eb-mw{background:var(--orange-dim);color:var(--orange);}
+  .eb-guard{background:var(--cyan-dim);color:var(--cyan);}
+  .eb-int{background:var(--purple-dim);color:var(--purple);}
+  .eb-pipe{background:#1a2800;color:#a3e635;}
+  .eb-handler{background:var(--green-dim);color:var(--green);}
+  .exec-desc{font-size:13px;color:var(--text-muted);}
+  .exec-desc strong{color:#fff;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:50px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--cyan);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .vs-grid,.return-cards{grid-template-columns:1fr;}
+    .pipeline{flex-wrap:nowrap;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Guards no <span>NestJS</span></h1>
+  <p>O porteiro da sua API — decide quem passa e quem é bloqueado, com acesso total ao contexto de execução.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">O que é um Guard</a>
+  <a href="#s2">Guard vs Middleware</a>
+  <a href="#s3">CanActivate Interface</a>
+  <a href="#s4">ExecutionContext</a>
+  <a href="#s5">AuthGuard básico</a>
+  <a href="#s6">Binding de Guards</a>
+  <a href="#s7">Guard Global</a>
+  <a href="#s8">Metadata com Reflector</a>
+  <a href="#s9">@Roles() Decorator</a>
+  <a href="#s10">RolesGuard completo</a>
+  <a href="#s11">Erros e Exceções</a>
+  <a href="#s12">Authn vs Authz</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ══════════ S1 ══════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>O que é um Guard?</h2></div>
+
+  <p>Um <strong>Guard</strong> é uma classe decorada com <code>@Injectable()</code> que implementa a interface <code>CanActivate</code>. Ele tem uma <strong>responsabilidade única</strong>: determinar se uma requisição será processada pelo route handler ou bloqueada.</p>
+  <p>Essa decisão é tomada em runtime com base em condições como permissões, roles, ACLs, tokens JWT, horário de acesso — qualquer lógica que responda à pergunta: <strong>"esse usuário pode acessar isso?"</strong></p>
+
+  <div class="box yellow">
+    <div class="box-title">🚪 Analogia — Porteiro de Clube</div>
+    <p>Imagine sua API como um clube exclusivo. Cada rota é uma área do clube (pista de dança, VIP, bar).<br><br>
+    <strong>Middleware</strong> → segurança na entrada geral. Verifica se a pessoa está vestida adequadamente (token existe?), mas não sabe para qual área ela vai.<br><br>
+    <strong>Guard</strong> → porteiro de cada área específica. Sabe exatamente qual área está protegendo, qual a lista de VIPs daquele espaço, e decide quem entra. Se o usuário não tiver o bracelet certo (role 'admin'), é barrado com 403 Forbidden.
+    </p>
+  </div>
+
+  <!-- Pipeline -->
+  <div class="pipeline">
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--orange-dim);">🛡️</div>
+      <div class="pipe-label">Middleware</div>
+      <div class="pipe-sub">contexto-cego</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step active">
+      <div class="pipe-icon" style="background:var(--cyan-dim);box-shadow:0 0 0 2px var(--cyan);">🔒</div>
+      <div class="pipe-label" style="color:var(--cyan);">Guards</div>
+      <div class="pipe-sub">conhece o handler</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--purple-dim);">🔄</div>
+      <div class="pipe-label">Interceptors</div>
+      <div class="pipe-sub">pré/pós handler</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:#1a2800;">🚰</div>
+      <div class="pipe-label">Pipes</div>
+      <div class="pipe-sub">transforma params</div>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <div class="pipe-icon" style="background:var(--green-dim);">⚙️</div>
+      <div class="pipe-label">Route Handler</div>
+      <div class="pipe-sub">método do controller</div>
+    </div>
+  </div>
+
+  <div class="box cyan">
+    <div class="box-title">📌 Posição exata no lifecycle</div>
+    <p>Guards executam <strong>depois de todo middleware</strong>, mas <strong>antes de qualquer interceptor ou pipe</strong>. Isso é fundamental: o guard precisa que o middleware já tenha validado o token e adicionado o usuário ao request — mas deve agir antes que qualquer transformação de parâmetro ocorra.</p>
+  </div>
+</section>
+
+<!-- ══════════ S2 ══════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>Guard vs Middleware — A diferença crucial</div></div>
+
+  <p>Tanto middleware quanto guards podem proteger rotas. Mas há uma diferença técnica fundamental que define quando usar cada um:</p>
+
+  <div class="vs-grid">
+    <div class="vs-col">
+      <div class="vs-header mw">🛡️ Middleware</div>
+      <div class="vs-body">
+        <div class="vs-item"><div class="vs-dot orange"></div><span>Não sabe qual handler será chamado após <code>next()</code></span></div>
+        <div class="vs-item"><div class="vs-dot orange"></div><span>Não tem acesso a metadados do handler (roles, permissões)</span></div>
+        <div class="vs-item"><div class="vs-dot orange"></div><span>Ideal para autenticação — validar token e anexar user ao req</span></div>
+        <div class="vs-item"><div class="vs-dot orange"></div><span>Lógica genérica que não depende de contexto de rota</span></div>
+        <div class="vs-item"><div class="vs-dot orange"></div><span>Registrado via <code>configure()</code> — antes do DI do Nest</span></div>
+      </div>
+    </div>
+    <div class="vs-col">
+      <div class="vs-header guard">🔒 Guard</div>
+      <div class="vs-body">
+        <div class="vs-item"><div class="vs-dot cyan"></div><span>Sabe exatamente qual handler e controller serão executados</span></div>
+        <div class="vs-item"><div class="vs-dot cyan"></div><span>Acessa metadados via <code>Reflector</code> (roles, políticas, ACL)</span></div>
+        <div class="vs-item"><div class="vs-dot cyan"></div><span>Ideal para autorização — decidir se usuário pode acessar aquela rota</span></div>
+        <div class="vs-item"><div class="vs-dot cyan"></div><span>Lógica declarativa e reutilizável via <code>@UseGuards()</code></span></div>
+        <div class="vs-item"><div class="vs-dot cyan"></div><span>Registrado como provider — suporta DI completo</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Autenticação vs Autorização</div>
+    <p>
+      <strong>Autenticação</strong> → "Quem é você?" → Validar o token JWT e confirmar que o usuário existe. Geralmente feito em <strong>middleware</strong> ou em um guard dedicado de autenticação.<br><br>
+      <strong>Autorização</strong> → "Você pode fazer isso?" → Verificar se o usuário autenticado tem permissão para acessar aquela rota específica. Esse é o caso de uso principal dos <strong>guards</strong>.<br><br>
+      Na prática: o middleware/AuthGuard autentica e coloca <code>req.user</code>; o RolesGuard autoriza verificando <code>req.user.roles</code>.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ S3 ══════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>A Interface CanActivate</h2></div>
+
+  <p>Todo guard implementa a interface <code>CanActivate</code>, que exige um único método: <code>canActivate()</code>. Esse método retorna um <strong>booleano</strong> — ou uma Promise/Observable que resolve para um booleano — decidindo o destino da requisição.</p>
+
+  <div class="return-cards">
+    <div class="ret-card yes">
+      <div class="ret-val">true</div>
+      <div class="ret-desc">A requisição é processada. O fluxo continua para o próximo interceptor, pipe e finalmente o handler.</div>
+    </div>
+    <div class="ret-card no">
+      <div class="ret-val">false</div>
+      <div class="ret-desc">A requisição é bloqueada. O Nest lança automaticamente <code>ForbiddenException</code> (403). O handler nunca executa.</div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">estrutura mínima de qualquer guard</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, CanActivate, ExecutionContext } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Observable } <span class="kw">from</span> <span class="str">'rxjs'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">MeuGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+
+  <span class="cm">// O retorno pode ser: boolean, Promise<boolean> ou Observable<boolean></span>
+  <span class="cm">// O Nest suporta os três — guards podem ser assíncronos!</span>
+  <span class="fn">canActivate</span>(
+    context: <span class="ty">ExecutionContext</span>,
+  ): <span class="ty">boolean</span> | <span class="ty">Promise</span>&lt;<span class="ty">boolean</span>&gt; | <span class="ty">Observable</span>&lt;<span class="ty">boolean</span>&gt; {
+
+    <span class="cm">// true → passa | false → 403 Forbidden automático</span>
+    <span class="kw">return</span> <span class="kw">true</span>;
+  }
+}
+
+<span class="cm">// Versão async — quando precisa consultar banco/cache</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AsyncGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">async</span> <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">Promise</span>&lt;<span class="ty">boolean</span>&gt; {
+    <span class="kw">const</span> isValid = <span class="kw">await</span> this.<span class="fn">checkSomethingInDB</span>();
+    <span class="kw">return</span> isValid;
+  }
+}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Guard síncrono vs assíncrono</div>
+    <p>
+      <strong>Síncrono</strong> (<code>return boolean</code>) → verificações em memória: comparar roles, checar flags de feature, validar IP.<br><br>
+      <strong>Assíncrono</strong> (<code>async/await</code> ou <code>Observable</code>) → quando precisa consultar banco de dados, cache Redis, ou chamar um serviço externo para validar permissões. O Nest aguarda a resolução antes de continuar.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ S4 ══════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>ExecutionContext — O contexto que os Guards têm</h2></div>
+
+  <p>A grande vantagem do guard sobre o middleware é o <code>ExecutionContext</code>. Ele estende <code>ArgumentsHost</code> e fornece métodos para inspecionar <strong>exatamente o que está sendo executado</strong>: qual controller, qual handler, e em qual contexto (HTTP, WebSocket, RPC).</p>
+
+  <div class="ec-visual">
+    <h4>Métodos do ExecutionContext</h4>
+
+    <div class="ec-method">
+      <div class="ec-badge http">HTTP</div>
+      <div class="ec-info">
+        <h5>context.switchToHttp().getRequest()</h5>
+        <p>Obtém o objeto <code>Request</code> do Express/Fastify. Contém headers, body, params, query, e — após autenticação — <code>req.user</code>.</p>
+      </div>
+    </div>
+    <div class="ec-method">
+      <div class="ec-badge http">HTTP</div>
+      <div class="ec-info">
+        <h5>context.switchToHttp().getResponse()</h5>
+        <p>Obtém o objeto <code>Response</code>. Útil para setar headers antes de permitir a passagem.</p>
+      </div>
+    </div>
+    <div class="ec-method">
+      <div class="ec-badge meta">META</div>
+      <div class="ec-info">
+        <h5>context.getHandler()</h5>
+        <p>Retorna a referência ao método do controller que será chamado. Usado com <code>Reflector</code> para ler metadados do handler.</p>
+      </div>
+    </div>
+    <div class="ec-method">
+      <div class="ec-badge meta">META</div>
+      <div class="ec-info">
+        <h5>context.getClass()</h5>
+        <p>Retorna a classe do controller. Permite ler metadados definidos no nível do controller (não só do método).</p>
+      </div>
+    </div>
+    <div class="ec-method">
+      <div class="ec-badge ws">WS</div>
+      <div class="ec-info">
+        <h5>context.switchToWs().getClient()</h5>
+        <p>Para guards em WebSocket Gateways. Obtém o cliente WebSocket atual.</p>
+      </div>
+    </div>
+    <div class="ec-method">
+      <div class="ec-badge rpc">RPC</div>
+      <div class="ec-info">
+        <h5>context.switchToRpc().getData()</h5>
+        <p>Para guards em Microservices. Obtém o payload da mensagem RPC.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔬 Por que o ExecutionContext é poderoso?</div>
+    <p>Com <code>context.getHandler()</code> e <code>context.getClass()</code>, você pode usar o <code>Reflector</code> para ler metadados customizados que você mesmo colocou nos decorators — como <code>@Roles(['admin'])</code>. É isso que permite criar guards genéricos e reutilizáveis que se adaptam a qualquer rota sem duplicar código.</p>
+  </div>
+</section>
+
+<!-- ══════════ S5 ══════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>AuthGuard — Guard de Autenticação</h2></div>
+
+  <p>Vamos construir um <strong>AuthGuard</strong> que verifica se a requisição tem um token de autorização válido. Esse é o padrão mais comum — verificar o header <code>Authorization</code> e validar o token antes de deixar chegar no handler.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">auth.guard.ts — verificação de token JWT</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, CanActivate, ExecutionContext, UnauthorizedException } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">JwtService</span> } <span class="kw">from</span> <span class="str">'@nestjs/jwt'</span>;
+<span class="kw">import</span> { Request } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">AuthGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+
+  <span class="cm">// Injeta o JwtService para validar o token</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> jwtService: <span class="ty">JwtService</span>) {}
+
+  <span class="kw">async</span> <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">Promise</span>&lt;<span class="ty">boolean</span>&gt; {
+    <span class="cm">// 1. Obtém o objeto Request do Express</span>
+    <span class="kw">const</span> request = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>&lt;<span class="ty">Request</span>&gt;();
+
+    <span class="cm">// 2. Extrai o token do header Authorization: Bearer <token></span>
+    <span class="kw">const</span> token = this.<span class="fn">extractToken</span>(request);
+    <span class="kw">if</span> (!token) {
+      <span class="cm">// Lança 401 em vez de deixar retornar false (que daria 403)</span>
+      <span class="kw">throw new</span> <span class="ty">UnauthorizedException</span>(<span class="str">'Token não encontrado'</span>);
+    }
+
+    <span class="kw">try</span> {
+      <span class="cm">// 3. Verifica e decodifica o token</span>
+      <span class="kw">const</span> payload = <span class="kw">await</span> this.jwtService.<span class="fn">verifyAsync</span>(token);
+
+      <span class="cm">// 4. Anexa o usuário ao request para uso posterior</span>
+      <span class="cm">// Agora qualquer handler pode acessar req['user'] ou req.user</span>
+      request[<span class="str">'user'</span>] = payload;
+
+    } <span class="kw">catch</span> {
+      <span class="kw">throw new</span> <span class="ty">UnauthorizedException</span>(<span class="str">'Token inválido ou expirado'</span>);
+    }
+
+    <span class="kw">return</span> <span class="kw">true</span>; <span class="cm">// ← autenticado! segue o fluxo</span>
+  }
+
+  <span class="kw">private</span> <span class="fn">extractToken</span>(request: <span class="ty">Request</span>): <span class="ty">string</span> | <span class="kw">undefined</span> {
+    <span class="cm">// Authorization: Bearer eyJhbGciOiJIUz...</span>
+    <span class="kw">const</span> [type, token] = request.headers.authorization?.split(<span class="str">' '</span>) ?? [];
+    <span class="kw">return</span> type === <span class="str">'Bearer'</span> ? token : <span class="kw">undefined</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">🔑 O padrão req['user']</div>
+    <p>É convenção no ecossistema Node.js/NestJS anexar o usuário autenticado ao objeto request (<code>request['user'] = payload</code>) no guard de autenticação. Dessa forma, qualquer handler subsequente pode acessar o usuário via <code>@Request() req</code> ou criar um decorator customizado <code>@CurrentUser()</code>. O guard de autorização (<code>RolesGuard</code>) também lê de <code>request.user.roles</code>.</p>
+  </div>
+</section>
+
+<!-- ══════════ S6 ══════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>Binding de Guards — Aplicando com @UseGuards()</h2></div>
+
+  <p>Guards são aplicados com o decorator <code>@UseGuards()</code>, que pode ser usado em três níveis: método, controller ou global.</p>
+
+  <div class="scopes-visual">
+    <div class="scope-block method">
+      <div class="sb-header">🎯 Método</div>
+      <div class="sb-body">
+        <span class="hl">@UseGuards(AuthGuard)</span><br>
+        @Get('perfil')<br>
+        getProfile() {}<br><br>
+        Só esta rota<br>é protegida
+      </div>
+    </div>
+    <div class="scope-block controller">
+      <div class="sb-header">🏗️ Controller</div>
+      <div class="sb-body">
+        <span class="hl">@UseGuards(AuthGuard)</span><br>
+        @Controller('cats')<br>
+        class CatsController<br><br>
+        Todas as rotas<br>do controller
+      </div>
+    </div>
+    <div class="scope-block global">
+      <div class="sb-header">🌐 Global</div>
+      <div class="sb-body">
+        <span class="hl">app.useGlobalGuards(</span><br>
+        <span class="hl">  new AuthGuard()</span><br>
+        <span class="hl">)</span><br><br>
+        Toda a aplicação
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">os três escopos em código</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { UseGuards } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// ── Nível de método ───────────────────────────────────────</span>
+<span class="dec">@Get</span>(<span class="str">'perfil'</span>)
+<span class="dec">@UseGuards</span>(<span class="ty">AuthGuard</span>)   <span class="cm">// ← só esta rota</span>
+<span class="fn">getProfile</span>() {}
+
+<span class="cm">// ── Nível de controller ───────────────────────────────────</span>
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="dec">@UseGuards</span>(<span class="ty">AuthGuard</span>)   <span class="cm">// ← todas as rotas deste controller</span>
+<span class="kw">export class</span> <span class="ty">CatsController</span> { ... }
+
+<span class="cm">// Múltiplos guards — executam em sequência:</span>
+<span class="dec">@Controller</span>(<span class="str">'admin'</span>)
+<span class="dec">@UseGuards</span>(<span class="ty">AuthGuard</span>, <span class="ty">RolesGuard</span>)
+<span class="kw">export class</span> <span class="ty">AdminController</span> { ... }
+<span class="cm">// AuthGuard roda primeiro → autentica → RolesGuard → autoriza</span>
+
+<span class="cm">// Classe vs Instância (mesma lógica dos pipes):</span>
+<span class="dec">@UseGuards</span>(<span class="ty">AuthGuard</span>)           <span class="cm">// ← classe: DI pelo Nest</span>
+<span class="dec">@UseGuards</span>(<span class="kw">new</span> <span class="ty">AuthGuard</span>())     <span class="cm">// ← instância: sem DI, controle manual</span></code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">💡 Classe vs Instância no @UseGuards()</div>
+    <p>Quando você passa a <strong>classe</strong> (<code>@UseGuards(AuthGuard)</code>), o Nest cria e gerencia a instância com Injeção de Dependência completa — o guard pode injetar services normalmente. Ao passar uma <strong>instância</strong> (<code>new AuthGuard()</code>), você cria manualmente e o DI não funciona. Prefira sempre a classe.</p>
+  </div>
+</section>
+
+<!-- ══════════ S7 ══════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Guard Global — Aplicando em toda a aplicação</h2></div>
+
+  <p>Para proteger toda a aplicação com um único guard (como um AuthGuard que exige autenticação em todas as rotas), use uma das duas abordagens:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">main.ts — guard global simples (sem DI)</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>(<span class="ty">AppModule</span>);
+
+<span class="cm">// Simples, mas o guard não pode injetar services</span>
+app.<span class="fn">useGlobalGuards</span>(<span class="kw">new</span> <span class="ty">AuthGuard</span>());
+
+<span class="kw">await</span> app.<span class="fn">listen</span>(process.env.<span class="prop">PORT</span> ?? <span class="num">3000</span>);</code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">app.module.ts — guard global com DI via APP_GUARD</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { APP_GUARD } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Module</span>({
+  providers: [
+    {
+      provide: APP_GUARD,       <span class="cm">// ← token especial para guards globais</span>
+      useClass: <span class="ty">AuthGuard</span>,    <span class="cm">// ← Nest gerencia a instância com DI</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}
+
+<span class="cm">// Múltiplos guards globais — registre cada um:</span>
+<span class="dec">@Module</span>({
+  providers: [
+    { provide: APP_GUARD, useClass: <span class="ty">AuthGuard</span> },   <span class="cm">// ← roda 1º</span>
+    { provide: APP_GUARD, useClass: <span class="ty">RolesGuard</span> },  <span class="cm">// ← roda 2º</span>
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ app.useGlobalGuards() não tem acesso ao DI Container</div>
+    <p>Assim como <code>app.useGlobalPipes()</code>, o <code>useGlobalGuards()</code> registra o guard fora do sistema de módulos do Nest. O guard criado assim não pode injetar dependências. Se o seu AuthGuard precisa de <code>JwtService</code>, use o token <code>APP_GUARD</code> no módulo para manter o DI funcionando.</p>
+  </div>
+</section>
+
+<!-- ══════════ S8 ══════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>Reflector e Metadata — O coração dos guards avançados</h2></div>
+
+  <p>O que torna os guards realmente poderosos é a capacidade de ler <strong>metadados customizados</strong> anexados a handlers ou controllers. Isso permite criar um único guard genérico que se comporta diferente para cada rota, baseado em decorators que você define.</p>
+
+  <div class="meta-flow">
+    <h4>Como funciona a comunicação Guard ↔ Decorator</h4>
+    <div class="mf-step">
+      <div class="mf-num cyan">1</div>
+      <div class="mf-content">
+        <h5>Você cria um decorator com Reflector.createDecorator()</h5>
+        <p>O decorator é criado uma vez e serve para qualquer handler. Ele armazena metadados usando o Reflector como mecanismo interno.</p>
+      </div>
+    </div>
+    <div class="mf-step">
+      <div class="mf-num purple">2</div>
+      <div class="mf-content">
+        <h5>Aplica o decorator no handler com os dados necessários</h5>
+        <p><code>@Roles(['admin', 'moderator'])</code> no método do controller — isso armazena o array de roles como metadado daquele handler.</p>
+      </div>
+    </div>
+    <div class="mf-step">
+      <div class="mf-num cyan">3</div>
+      <div class="mf-content">
+        <h5>O Guard injeta Reflector e lê os metadados do handler atual</h5>
+        <p><code>this.reflector.get(Roles, context.getHandler())</code> — retorna o array <code>['admin', 'moderator']</code> definido no decorator.</p>
+      </div>
+    </div>
+    <div class="mf-step">
+      <div class="mf-num green">4</div>
+      <div class="mf-content">
+        <h5>Guard compara os roles exigidos com os roles do usuário</h5>
+        <p>Se o usuário tem pelo menos um dos roles exigidos → <code>return true</code>. Caso contrário → <code>return false</code> (403) ou lança exceção.</p>
+      </div>
+    </div>
+    <div class="mf-step">
+      <div class="mf-num red">0</div>
+      <div class="mf-content">
+        <h5>Rota sem metadata → sem restrição</h5>
+        <p>Se <code>reflector.get()</code> retorna <code>undefined</code> (nenhum decorator aplicado), o guard libera o acesso — a rota é pública.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">Reflector.createDecorator vs @SetMetadata()</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Reflector } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { SetMetadata } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// ── Abordagem 1 (RECOMENDADA): Reflector.createDecorator ──</span>
+<span class="cm">// Tipado, elegante, autocomplete funciona perfeitamente</span>
+<span class="kw">export const</span> Roles = Reflector.<span class="fn">createDecorator</span>&lt;<span class="ty">string</span>[]&gt;();
+<span class="cm">// Uso: @Roles(['admin'])  ← TypeScript avisa se passar errado</span>
+<span class="cm">// Guard: reflector.get(Roles, context.getHandler())</span>
+
+<span class="cm">// ── Abordagem 2 (baixo nível): @SetMetadata ───────────────</span>
+<span class="cm">// Mais verboso, string como chave (menos seguro)</span>
+<span class="kw">export const</span> ROLES_KEY = <span class="str">'roles'</span>;
+<span class="kw">export const</span> <span class="fn">Roles</span> = (...roles: <span class="ty">string</span>[]) =>
+  <span class="fn">SetMetadata</span>(ROLES_KEY, roles);
+<span class="cm">// Uso: @Roles('admin', 'mod')</span>
+<span class="cm">// Guard: reflector.get<string[]>(ROLES_KEY, context.getHandler())</span></code></pre>
+  </div>
+</section>
+
+<!-- ══════════ S9 ══════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>Criando o decorator @Roles()</h2></div>
+
+  <p>Vamos criar o decorator <code>@Roles()</code> passo a passo, usando <code>Reflector.createDecorator()</code> — a abordagem moderna e tipada recomendada pelo NestJS:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">roles.decorator.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Reflector } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="cm">// Cria um decorator tipado que aceita string[]</span>
+<span class="cm">// Reflector.createDecorator retorna uma função-decorator</span>
+<span class="kw">export const</span> Roles = Reflector.<span class="fn">createDecorator</span>&lt;<span class="ty">string</span>[]&gt;();
+
+<span class="cm">// Equivale a criar um decorator que faz SetMetadata internamente,</span>
+<span class="cm">// mas com tipagem total e uma API mais limpa</span></code></pre>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats.controller.ts — usando @Roles() nos handlers</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Roles } <span class="kw">from</span> <span class="str">'./roles.decorator'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="dec">@UseGuards</span>(<span class="ty">AuthGuard</span>, <span class="ty">RolesGuard</span>)  <span class="cm">// ← guard no controller inteiro</span>
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dec">@Post</span>()
+  <span class="dec">@Roles</span>([<span class="str">'admin'</span>])              <span class="cm">// ← só admin pode criar</span>
+  <span class="fn">create</span>(<span class="dec">@Body</span>() dto: <span class="ty">CreateCatDto</span>) {
+    <span class="kw">return</span> this.catsService.<span class="fn">create</span>(dto);
+  }
+
+  <span class="dec">@Get</span>()                          <span class="cm">// ← sem @Roles → qualquer usuário autenticado</span>
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span> this.catsService.<span class="fn">findAll</span>();
+  }
+
+  <span class="dec">@Delete</span>(<span class="str">':id'</span>)
+  <span class="dec">@Roles</span>([<span class="str">'admin'</span>, <span class="str">'moderator'</span>]) <span class="cm">// ← admin OU moderator</span>
+  <span class="fn">remove</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) id: <span class="ty">string</span>) {
+    <span class="kw">return</span> this.catsService.<span class="fn">remove</span>(+id);
+  }
+}</code></pre>
+  </div>
+
+  <div class="box cyan">
+    <div class="box-title">💡 @Roles() no controller vs no método</div>
+    <p>Você pode colocar <code>@Roles()</code> no nível do controller (para aplicar a todos os métodos) ou no nível do método (para casos específicos). O <code>Reflector</code> tem o método <code>getAllAndOverride()</code> para resolver conflitos entre metadados do controller e do handler — os do handler têm prioridade.</p>
+  </div>
+</section>
+
+<!-- ══════════ S10 ══════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>RolesGuard — Tudo junto</h2></div>
+
+  <p>Agora que temos o decorator <code>@Roles()</code>, vamos construir o <code>RolesGuard</code> completo que usa o <code>Reflector</code> para ler os metadados e tomar a decisão de autorização:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">roles.guard.ts — guard de autorização por roles completo</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable, CanActivate, ExecutionContext } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Reflector } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { Roles } <span class="kw">from</span> <span class="str">'./roles.decorator'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">RolesGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+
+  <span class="cm">// Injeta o Reflector — o serviço que lê metadados</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> reflector: <span class="ty">Reflector</span>) {}
+
+  <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+
+    <span class="cm">// 1. Lê os roles exigidos do metadado do HANDLER atual</span>
+    <span class="kw">const</span> roles = this.reflector.<span class="fn">get</span>(<span class="ty">Roles</span>, context.<span class="fn">getHandler</span>());
+
+    <span class="cm">// 2. Se não tem @Roles() no handler → rota pública → passa</span>
+    <span class="kw">if</span> (!roles) {
+      <span class="kw">return</span> <span class="kw">true</span>;
+    }
+
+    <span class="cm">// 3. Obtém o usuário do request (colocado pelo AuthGuard)</span>
+    <span class="kw">const</span> request = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> user = request.user;
+
+    <span class="cm">// 4. Verifica se o usuário tem pelo menos um role exigido</span>
+    <span class="kw">return</span> roles.<span class="fn">some</span>(role => user?.roles?.includes(role));
+    <span class="cm">// true → libera | false → 403 Forbidden automático</span>
+  }
+}
+
+<span class="cm">// ── Versão com getAllAndOverride (controller + handler) ────────</span>
+<span class="cm">// Quando você quer suportar @Roles() no controller E no método:</span>
+<span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+  <span class="kw">const</span> roles = this.reflector.<span class="fn">getAllAndOverride</span>&lt;<span class="ty">string</span>[]&gt;(<span class="ty">Roles</span>, [
+    context.<span class="fn">getHandler</span>(),   <span class="cm">// ← handler tem prioridade</span>
+    context.<span class="fn">getClass</span>(),     <span class="cm">// ← fallback para o controller</span>
+  ]);
+  <span class="kw">if</span> (!roles) <span class="kw">return</span> <span class="kw">true</span>;
+  <span class="kw">const</span> { user } = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+  <span class="kw">return</span> roles.<span class="fn">some</span>(role => user?.roles?.<span class="fn">includes</span>(role));
+}</code></pre>
+  </div>
+
+  <div class="roles-flow">
+    <div class="rf-title">Fluxo completo de uma requisição protegida</div>
+    <div class="rf-step">
+      <div class="rf-n c">1</div>
+      <div class="rf-c">
+        <h5>POST /cats chega com Bearer token</h5>
+        <p>A requisição entra no pipeline do NestJS após o Middleware.</p>
+      </div>
+    </div>
+    <div class="rf-step">
+      <div class="rf-n c">2</div>
+      <div class="rf-c">
+        <h5>AuthGuard executa canActivate()</h5>
+        <p>Verifica o header Authorization, valida o JWT, anexa o payload em <code>req.user = { id: 1, roles: ['user'] }</code>.</p>
+      </div>
+    </div>
+    <div class="rf-step">
+      <div class="rf-n p">3</div>
+      <div class="rf-c">
+        <h5>RolesGuard executa canActivate()</h5>
+        <p>Lê os metadados: <code>@Roles(['admin'])</code> → roles exigidos = ['admin']. Verifica: user.roles = ['user'] → não contém 'admin'.</p>
+      </div>
+    </div>
+    <div class="rf-step">
+      <div class="rf-n r">4</div>
+      <div class="rf-c">
+        <h5>canActivate() retorna false</h5>
+        <p>O Nest lança automaticamente <code>ForbiddenException</code> → resposta 403 {"statusCode": 403, "message": "Forbidden resource"}.</p>
+      </div>
+    </div>
+    <div class="rf-step">
+      <div class="rf-n g">✓</div>
+      <div class="rf-c">
+        <h5>Se o user tivesse role 'admin'</h5>
+        <p>canActivate() retorna true → fluxo continua → Interceptors → Pipes → handler <code>create()</code> executa normalmente.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S11 ══════════ -->
+<section id="s11">
+  <div class="sh"><div class="sn">11</div><h2>Erros e Exceções nos Guards</h2></div>
+
+  <p>Quando um guard retorna <code>false</code>, o Nest automaticamente lança uma <code>ForbiddenException</code> (403). Mas você pode customizar o erro lançando sua própria exceção:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">diferentes formas de negar acesso</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. Retornar false → 403 Forbidden automático ──────────</span>
+<span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+  <span class="kw">return</span> <span class="kw">false</span>;
+  <span class="cm">// Resposta automática:</span>
+  <span class="cm">// { "statusCode": 403, "message": "Forbidden resource", "error": "Forbidden" }</span>
+}
+
+<span class="cm">// ── 2. Lançar UnauthorizedException (401) ─────────────────</span>
+<span class="cm">// Use quando o problema é falta de autenticação (sem token)</span>
+<span class="kw">if</span> (!token) {
+  <span class="kw">throw new</span> <span class="ty">UnauthorizedException</span>(<span class="str">'Você precisa estar autenticado'</span>);
+  <span class="cm">// { "statusCode": 401, "message": "Você precisa estar autenticado" }</span>
+}
+
+<span class="cm">// ── 3. Lançar ForbiddenException (403) ───────────────────</span>
+<span class="cm">// Quando o usuário está autenticado mas não tem permissão</span>
+<span class="kw">if</span> (!hasPermission) {
+  <span class="kw">throw new</span> <span class="ty">ForbiddenException</span>(<span class="str">'Você não tem permissão para acessar este recurso'</span>);
+}
+
+<span class="cm">// ── 4. Qualquer HttpException ─────────────────────────────</span>
+<span class="kw">throw new</span> <span class="ty">HttpException</span>(<span class="str">'Acesso negado por política de IP'</span>, <span class="num">403</span>);</code></pre>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">📋 401 vs 403 — Qual usar?</div>
+    <p>
+      <strong>401 Unauthorized</strong> → O usuário <em>não está autenticado</em>. Não sabemos quem é ele. Token ausente, expirado ou inválido. Use <code>UnauthorizedException</code>.<br><br>
+      <strong>403 Forbidden</strong> → O usuário <em>está autenticado mas não tem permissão</em>. Sabemos quem é, mas ele não pode fazer aquilo. Use <code>ForbiddenException</code> ou retorne <code>false</code>.<br><br>
+      Retornar <code>false</code> no guard sempre gera 403. Se quiser 401, lance a exceção explicitamente.
+    </p>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">🔗 Exception Filters e Guards</div>
+    <p>Qualquer exceção lançada por um guard é capturada pela camada de exceções — tanto os filtros globais (<code>app.useGlobalFilters()</code>) quanto os filtros com escopo de controller ou método aplicados ao contexto atual. Diferente do middleware, o guard já está dentro do sistema do Nest e se beneficia de todos os filtros.</p>
+  </div>
+</section>
+
+<!-- ══════════ S12 ══════════ -->
+<section id="s12">
+  <div class="sh"><div class="sn">12</div><h2>Autenticação vs Autorização — Casos de Uso Reais</h2></div>
+
+  <p>Guards são o lugar certo para implementar lógica de acesso. Veja os padrões mais comuns no mercado:</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">padrões reais de guards no mercado</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. Guard de IP Allowlist ───────────────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">IpGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">private</span> allowedIps = [<span class="str">'10.0.0.1'</span>, <span class="str">'192.168.1.1'</span>];
+
+  <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+    <span class="kw">const</span> req = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">return</span> this.allowedIps.<span class="fn">includes</span>(req.ip);
+  }
+}
+
+<span class="cm">// ── 2. Guard de Throttle/Rate Limit customizado ───────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ThrottleGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> cache: <span class="ty">CacheService</span>) {}
+
+  <span class="kw">async</span> <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">Promise</span>&lt;<span class="ty">boolean</span>&gt; {
+    <span class="kw">const</span> req = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> key = <span class="str">`rate:${req.ip}`</span>;
+    <span class="kw">const</span> count = <span class="kw">await</span> this.cache.<span class="fn">increment</span>(key);
+    <span class="kw">if</span> (count > <span class="num">100</span>) <span class="kw">throw new</span> <span class="ty">HttpException</span>(<span class="str">'Too Many Requests'</span>, <span class="num">429</span>);
+    <span class="kw">return</span> <span class="kw">true</span>;
+  }
+}
+
+<span class="cm">// ── 3. Guard de API Key ────────────────────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">ApiKeyGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> config: <span class="ty">ConfigService</span>) {}
+
+  <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">boolean</span> {
+    <span class="kw">const</span> req = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> apiKey = req.headers[<span class="str">'x-api-key'</span>];
+    <span class="kw">return</span> apiKey === this.config.<span class="fn">get</span>(<span class="str">'API_KEY'</span>);
+  }
+}
+
+<span class="cm">// ── 4. Guard de Ownership — só o dono pode editar ─────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">OwnerGuard</span> <span class="kw">implements</span> <span class="ty">CanActivate</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> postsService: <span class="ty">PostsService</span>) {}
+
+  <span class="kw">async</span> <span class="fn">canActivate</span>(context: <span class="ty">ExecutionContext</span>): <span class="ty">Promise</span>&lt;<span class="ty">boolean</span>&gt; {
+    <span class="kw">const</span> req = context.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+    <span class="kw">const</span> post = <span class="kw">await</span> this.postsService.<span class="fn">findById</span>(req.params.id);
+    <span class="kw">return</span> post.authorId === req.user.id;
+  }
+}</code></pre>
+  </div>
+
+  <hr>
+
+  <!-- Lifecycle final -->
+  <div class="sh"><div class="sn" style="background:var(--text-muted);color:#fff;">★</div><h2>Posição no Request Lifecycle Completo</h2></div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:16px;">
+    <div class="exec-row"><span class="exec-badge eb-mw">MIDDLEWARE</span><span class="exec-desc"><strong>Primeiro.</strong> Acesso bruto ao req/res. Não conhece o handler. Ideal para autenticação básica de token.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-guard">GUARDS ← você está aqui</span><span class="exec-desc"><strong>Autorização.</strong> Conhece o handler e lê metadados. Decide se a requisição pode continuar. Retorna true/false.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int">INTERCEPTORS (pré)</span><span class="exec-desc">Antes do handler. Cache, logging de tempo, transformação de request.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-pipe">PIPES</span><span class="exec-desc">Validação e transformação de parâmetros. BadRequest se inválido.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-handler">ROUTE HANDLER</span><span class="exec-desc">Método do Controller finalmente executa. Argumentos já validados.</span></div>
+    <div class="exec-row"><span class="exec-badge eb-int">INTERCEPTORS (pós)</span><span class="exec-desc">Após o handler. Transformação de resposta, cleanup.</span></div>
+  </div>
+
+  <div class="box cyan" style="margin-top:24px;">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Guards</div>
+    <p>
+      <strong>Guard</strong> → <code>@Injectable() + CanActivate</code>, decide se o handler executa<br>
+      <strong>canActivate()</strong> → retorna boolean/Promise&lt;boolean&gt;/Observable&lt;boolean&gt;<br>
+      <strong>true</strong> → requisição continua | <strong>false</strong> → 403 Forbidden automático<br>
+      <strong>ExecutionContext</strong> → sabe qual handler/controller será chamado<br>
+      <strong>switchToHttp().getRequest()</strong> → acessa o objeto Request<br>
+      <strong>getHandler()</strong> + <strong>getClass()</strong> → para ler metadados com Reflector<br>
+      <strong>Reflector.createDecorator&lt;T&gt;()</strong> → cria decorator tipado para metadados<br>
+      <strong>reflector.get(Roles, context.getHandler())</strong> → lê metadado do handler<br>
+      <strong>reflector.getAllAndOverride()</strong> → combina handler + controller (handler tem prioridade)<br>
+      <strong>@UseGuards()</strong> → método, controller ou múltiplos guards em sequência<br>
+      <strong>APP_GUARD</strong> → guard global com DI | <strong>useGlobalGuards()</strong> → global sem DI<br>
+      <strong>401</strong> → não autenticado (UnauthorizedException) | <strong>403</strong> → sem permissão (false ou ForbiddenException)<br>
+      <strong>req.user</strong> → convenção: AuthGuard anexa o usuário aqui para uso posterior
+    </p>
+  </div>
+</section>
+
+<!-- ══════════ QUIZ ══════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Domina Guards</h2>
+  <p>7 perguntas para cimentar o aprendizado. Sem consultar acima!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. Qual é a principal diferença entre Middleware e Guard em termos de contexto de execução?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> Middleware é mais rápido que Guard porque não usa DI</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> Middleware não sabe qual handler será chamado; Guard tem acesso ao ExecutionContext e conhece exatamente qual controller e método vão executar</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> Guard só funciona em rotas GET; Middleware funciona em todos os métodos HTTP</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> Não há diferença prática — ambos recebem o mesmo contexto</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. Um guard retorna <code>false</code> no método <code>canActivate()</code>. O que acontece automaticamente?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> O Nest retorna 401 Unauthorized com mensagem padrão</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> O Nest retorna 403 Forbidden com a mensagem "Forbidden resource"</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> O Nest redireciona para a rota de login</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> O handler executa mas recebe um parâmetro de controle indicando que o guard falhou</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. Para que serve o <code>Reflector</code> dentro de um guard?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> Para injetar dependências dinamicamente em runtime</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> Para refletir a resposta do handler de volta ao cliente</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> Para ler metadados customizados anexados ao handler ou controller via decorators como @Roles()</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> Para acessar o body da requisição sem usar context.switchToHttp()</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. Você aplica <code>@UseGuards(AuthGuard, RolesGuard)</code> em um controller. Qual guard executa primeiro e qual é a consequência prática?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> RolesGuard executa primeiro, pois verificar roles é mais importante que autenticação</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Ambos executam em paralelo — o primeiro que resolver decide</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> AuthGuard executa primeiro (autentica e anexa req.user), depois RolesGuard pode usar req.user para verificar permissões</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> A ordem não importa — guards são comutáveis</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Seu <code>RolesGuard</code> encontra <code>undefined</code> ao chamar <code>reflector.get(Roles, context.getHandler())</code>. O que isso significa e o que o guard deve fazer?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Significa erro de configuração — o decorator @Roles() é obrigatório em toda rota protegida</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> O handler não tem @Roles() aplicado — a rota é considerada pública e o guard deve retornar true</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> Significa que o usuário não está autenticado — retornar false</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Lançar ForbiddenException pois rotas sem metadata são sempre privadas por padrão</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Qual a diferença entre lançar <code>UnauthorizedException</code> e retornar <code>false</code> em um guard?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> Nenhuma diferença — ambos bloqueiam a requisição da mesma forma</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Retornar false lança 403 Forbidden; lançar UnauthorizedException retorna 401. Use 401 quando sem autenticação, 403 quando sem permissão</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> Retornar false encerra o processo Node.js; lançar exceção apenas bloqueia a requisição</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> Lançar exceções em guards não funciona — devem sempre retornar boolean</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div class="quiz-q" id="q7">
+    <p>7. Por que usar <code>APP_GUARD</code> no módulo em vez de <code>app.useGlobalGuards()</code> para um guard global que precisa de serviços injetados?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(7,'a')"><span class="opt-letter">A</span> APP_GUARD é mais rápido em performance porque usa menos memória</button>
+      <button class="quiz-opt" onclick="answer(7,'b')"><span class="opt-letter">B</span> useGlobalGuards() opera fora do contexto de módulo e não tem acesso ao DI Container — dependências injetadas serão undefined. APP_GUARD mantém o guard dentro do DI do Nest</button>
+      <button class="quiz-opt" onclick="answer(7,'c')"><span class="opt-letter">C</span> useGlobalGuards() aplica o guard apenas em metade das rotas; APP_GUARD aplica em todas</button>
+      <button class="quiz-opt" onclick="answer(7,'d')"><span class="opt-letter">D</span> Não há diferença — ambas as abordagens suportam DI igualmente</button>
+    </div>
+    <div class="quiz-feedback" id="fb7"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+<script>
+const answers={1:'b',2:'b',3:'c',4:'c',5:'b',6:'b',7:'b'};
+const feedbacks={
+  1:{ok:'✅ Exato! Esse é o diferencial dos Guards. Middleware chama next() sem saber o que vem depois. Guard recebe o ExecutionContext — sabe o handler, o controller, pode ler metadados. Isso é o que permite autorização por roles.',err:'❌ A diferença central está no ExecutionContext. Middleware é "cego" — não sabe qual handler vai executar após next(). Guards têm ExecutionContext, sabem exatamente qual controller e método serão chamados, e podem ler metadados deles.'},
+  2:{ok:'✅ Correto! Retornar false em canActivate() faz o Nest lançar automaticamente ForbiddenException com status 403. Para retornar 401 (não autenticado), você precisa lançar UnauthorizedException explicitamente.',err:'❌ Quando canActivate() retorna false, o Nest lança automaticamente ForbiddenException → 403 Forbidden. Para 401, você precisa lançar UnauthorizedException() explicitamente — não é automático.'},
+  3:{ok:'✅ Perfeito! O Reflector lê metadados que você anexou a handlers/controllers via decorators. Com reflector.get(Roles, context.getHandler()), você lê o array de roles definido em @Roles(["admin"]) naquele handler específico.',err:'❌ O Reflector serve para ler metadados customizados. Quando você coloca @Roles(["admin"]) em um handler, ele armazena esses dados como metadado. O guard usa reflector.get(Roles, context.getHandler()) para recuperar esses dados e tomar a decisão de autorização.'},
+  4:{ok:'✅ Certo! Guards executam na ordem declarada. AuthGuard primeiro — autentica o token e coloca req.user. Depois RolesGuard pode acessar req.user.roles para verificar permissões. Inverter a ordem causaria erro pois req.user ainda seria undefined no RolesGuard.',err:'❌ Guards executam em sequência, na ordem declarada em @UseGuards(). AuthGuard deve sempre vir antes de RolesGuard porque: 1) AuthGuard autentica e anexa req.user; 2) RolesGuard depende de req.user para verificar os roles. Sem AuthGuard primeiro, req.user seria undefined.'},
+  5:{ok:'✅ Exato! undefined significa que o handler não tem @Roles() — é uma rota sem restrição de role. A prática padrão é retornar true nesse caso (rota pública/sem requisito de role). Se você quiser o contrário (negar por padrão), a lógica seria diferente.',err:'❌ undefined de reflector.get() significa que o handler não tem @Roles() aplicado. A convenção é tratar isso como "rota pública" e retornar true. Se toda rota exigisse @Roles(), seria impraticável — rotas públicas precisariam sempre de um decorator especial.'},
+  6:{ok:'✅ Perfeito! Há diferença semântica importante: false → 403 Forbidden (usuário autenticado mas sem permissão). UnauthorizedException → 401 Unauthorized (usuário não autenticado / token inválido). Usar o código certo ajuda o cliente a saber como reagir (ex: redirecionar para login no 401).',err:'❌ Há diferença importante: retornar false gera 403 Forbidden (sem permissão). Lançar UnauthorizedException gera 401 Unauthorized (sem autenticação). Use 401 quando o problema é identidade (sem token válido), 403 quando o problema é permissão (token válido mas sem acesso).'},
+  7:{ok:'✅ Exato! useGlobalGuards() cria o guard fora do contexto de módulo — o DI Container do Nest não gerencia essa instância, então dependências como JwtService ou ConfigService seriam undefined. APP_GUARD registra o guard como provider no módulo, mantendo DI funcionando.',err:'❌ A razão é DI: useGlobalGuards(new AuthGuard()) cria o guard manualmente, fora do sistema de módulos. O DI Container não o gerencia — JwtService e qualquer outro provider injetado será undefined. Com APP_GUARD no módulo, o Nest cria e gerencia a instância com DI completo.'}
+};
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===7)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 7`;
+  const msgs=['Revise ExecutionContext, Reflector e a diferença Guard vs Middleware.','Ainda tem bastante a cobrir! Foque em canActivate() e como o Reflector funciona.','Metade lá! Revise Reflector.createDecorator e APP_GUARD.','Bom progresso! Mais um estudo sobre escopos e 401 vs 403 vai fechar.','Indo bem! Revise o conceito que errou — está quase lá.','Muito bom! Um detalhe técnico — releia a seção correspondente.','Quase perfeito — um conceito fino apenas.','🎉 100%! Você dominou Guards no NestJS. Interceptors é o próximo!'];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

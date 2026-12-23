@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Providers — Aula Completa</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --red: #e0234e;
+    --red-dim: #3a0d1e;
+    --blue: #4f8ef7;
+    --blue-dim: #1a2a4a;
+    --green: #3ecf8e;
+    --green-dim: #0d2e20;
+    --yellow: #f7c948;
+    --yellow-dim: #2e2400;
+    --purple: #a78bfa;
+    --purple-dim: #1e1535;
+    --orange: #fb923c;
+    --orange-dim: #2d1200;
+    --text: #e2e8f0;
+    --text-muted: #7c85a2;
+    --code-bg: #12151f;
+    --tag-bg: #1e2235;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #0a0f1e 0%, #0f1117 70%);
+    border-bottom: 1px solid var(--border);
+    padding: 44px 32px 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(79,142,247,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+  }
+  header h1 {
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  header h1 span { color: var(--blue); }
+  header p {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 580px;
+    margin: 0 auto 28px;
+  }
+
+  /* ── Progress de aulas ── */
+  .lesson-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding-bottom: 36px;
+    padding-inline: 20px;
+  }
+  .lesson-nav a {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .lesson-nav a:hover { border-color: var(--blue); color: var(--text); }
+
+  /* ── Layout ── */
+  main { max-width: 880px; margin: 0 auto; padding: 0 24px 100px; }
+
+  /* ── Seções ── */
+  section { margin-top: 60px; scroll-margin-top: 20px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .section-number {
+    background: var(--blue);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .section-header h2 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* ── Prosa ── */
+  p { color: var(--text); margin-bottom: 14px; }
+  p:last-child { margin-bottom: 0; }
+  strong { color: #fff; }
+
+  /* ── Boxes ── */
+  .box {
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 18px 0;
+    border-left-width: 3px;
+    border-left-style: solid;
+    border-top: 1px solid;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+  }
+  .box-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .box.blue { background: var(--blue-dim); border-color: #1e3560; border-left-color: var(--blue); }
+  .box.blue .box-title { color: var(--blue); }
+  .box.yellow { background: var(--yellow-dim); border-color: #4a3800; border-left-color: var(--yellow); }
+  .box.yellow .box-title { color: var(--yellow); }
+  .box.red { background: var(--red-dim); border-color: #5a1020; border-left-color: var(--red); }
+  .box.red .box-title { color: var(--red); }
+  .box.green { background: var(--green-dim); border-color: #1a4a35; border-left-color: var(--green); }
+  .box.green .box-title { color: var(--green); }
+  .box.purple { background: var(--purple-dim); border-color: #2e2060; border-left-color: var(--purple); }
+  .box.purple .box-title { color: var(--purple); }
+  .box.orange { background: var(--orange-dim); border-color: #4a2000; border-left-color: var(--orange); }
+  .box.orange .box-title { color: var(--orange); }
+
+  /* ── Código ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 18px 0;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #181b29;
+    border-bottom: 1px solid var(--border);
+  }
+  .code-filename { font-size: 12px; color: var(--text-muted); font-family: monospace; }
+  .code-lang { font-size: 11px; background: var(--tag-bg); color: var(--blue); padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  pre { padding: 20px; overflow-x: auto; font-family: 'Cascadia Code','Fira Code','Courier New',monospace; font-size: 13.5px; line-height: 1.65; }
+  code { color: #abb2bf; }
+  .kw  { color: #c678dd; }
+  .dec { color: #e06c75; }
+  .str { color: #98c379; }
+  .fn  { color: #61afef; }
+  .ty  { color: #e5c07b; }
+  .cm  { color: #5c6370; font-style: italic; }
+  .num { color: #d19a66; }
+  .prop{ color: #abb2bf; }
+
+  /* ── Diagrama de fluxo ── */
+  .arch-diagram {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 20px;
+    margin: 20px 0;
+  }
+  .arch-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .arch-block .icon { font-size: 28px; margin-bottom: 8px; }
+  .arch-block .label { font-size: 13px; font-weight: 700; color: #fff; }
+  .arch-block .sublabel { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .arch-arrow { text-align: center; color: var(--text-muted); font-size: 24px; padding: 0 10px; }
+
+  /* ── Di (Dependency Injection) visual ── */
+  .di-visual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .di-visual h4 { font-size: 12px; font-weight: 700; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+  .di-row {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .di-box {
+    flex: 1;
+    min-width: 160px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .di-box .di-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .di-box h5 { font-size: 14px; color: #fff; margin-bottom: 6px; }
+  .di-box p { font-size: 12px; color: var(--text-muted); margin: 0; }
+  .di-connector {
+    display: flex;
+    align-items: center;
+    color: var(--blue);
+    font-size: 22px;
+    padding: 0 4px;
+  }
+
+  /* ── Scopes visual ── */
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .scope-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .scope-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .scope-card.singleton::before { background: var(--green); }
+  .scope-card.request::before { background: var(--blue); }
+  .scope-card.transient::before { background: var(--purple); }
+  .scope-card .scope-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .scope-card.singleton .scope-tag { color: var(--green); }
+  .scope-card.request .scope-tag { color: var(--blue); }
+  .scope-card.transient .scope-tag { color: var(--purple); }
+  .scope-card h4 { font-size: 14px; color: #fff; margin-bottom: 8px; }
+  .scope-card p { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+
+  /* ── Tipos de provider ── */
+  .provider-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .ptype {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .ptype .pt-icon { font-size: 26px; margin-bottom: 8px; }
+  .ptype h4 { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .ptype p { font-size: 11.5px; color: var(--text-muted); margin: 0; }
+
+  /* ── Comparação SEM vs COM DI ── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 18px 0;
+  }
+  .compare-col { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .compare-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-header.bad { background: #1e0a0a; color: var(--red); }
+  .compare-header.good { background: #0a1e12; color: var(--green); }
+  .compare-col pre { font-size: 12.5px; padding: 16px; }
+
+  /* ── Estrutura de pastas ── */
+  .folder-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 2;
+    margin: 18px 0;
+  }
+  .folder-tree .dir { color: var(--blue); }
+  .folder-tree .file { color: var(--text-muted); }
+  .folder-tree .highlight { color: var(--green); font-weight: 700; }
+  .folder-tree .new-file { color: var(--yellow); }
+
+  /* ── Separador ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* ── Quiz ── */
+  .quiz-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    margin-top: 60px;
+  }
+  .quiz-section h2 { font-size: 22px; color: #fff; margin-bottom: 6px; }
+  .quiz-section > p { color: var(--text-muted); margin-bottom: 28px; }
+  .quiz-q { margin-bottom: 32px; }
+  .quiz-q p { color: var(--text); font-weight: 600; margin-bottom: 14px; font-size: 15px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all .15s;
+    font-size: 14px;
+    color: var(--text);
+    text-align: left;
+    width: 100%;
+    line-height: 1.5;
+  }
+  .quiz-opt:hover:not(.disabled) { border-color: var(--blue); background: #1a2a4a44; }
+  .quiz-opt.correct { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .quiz-opt.wrong   { border-color: var(--red);   background: var(--red-dim);   color: var(--red); }
+  .quiz-opt.disabled { cursor: default; }
+  .opt-letter {
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+    opacity: .7;
+  }
+  .quiz-feedback {
+    font-size: 13px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-top: 10px;
+    display: none;
+    line-height: 1.6;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok  { background: var(--green-dim); color: var(--green); border: 1px solid #1a4a35; }
+  .quiz-feedback.err { background: var(--red-dim);   color: var(--red);   border: 1px solid #5a1020; }
+
+  /* ── Score final ── */
+  #score-display {
+    display: none;
+    text-align: center;
+    padding: 28px;
+    background: var(--surface2);
+    border-radius: 10px;
+    margin-top: 24px;
+    border: 1px solid var(--border);
+  }
+  #score-display h3 { font-size: 24px; color: #fff; margin-bottom: 8px; }
+  #score-display p { color: var(--text-muted); font-size: 15px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    header { padding: 28px 18px 24px; }
+    main { padding: 0 16px 60px; }
+    .arch-diagram { grid-template-columns: 1fr; }
+    .arch-arrow { transform: rotate(90deg); }
+    .compare-grid { grid-template-columns: 1fr; }
+    .di-row { flex-direction: column; }
+    .di-connector { transform: rotate(90deg); align-self: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">NestJS · Bootcamp</div>
+  <h1>Providers no <span>NestJS</span></h1>
+  <p>O coração da lógica de negócio — Services, Injeção de Dependência, Scopes e muito mais.</p>
+</header>
+
+<div class="lesson-nav">
+  <a href="#s1">O que é um Provider</a>
+  <a href="#s2">Services</a>
+  <a href="#s3">@Injectable()</a>
+  <a href="#s4">Dependency Injection</a>
+  <a href="#s5">Por que DI existe</a>
+  <a href="#s6">Scopes</a>
+  <a href="#s7">Tipos de Provider</a>
+  <a href="#s8">Optional Providers</a>
+  <a href="#s9">Property Injection</a>
+  <a href="#s10">Registro no Módulo</a>
+  <a href="#s11">Estrutura Final</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s1">
+  <div class="section-header">
+    <div class="section-number">1</div>
+    <h2>O que é um Provider?</h2>
+  </div>
+
+  <p>Na aula anterior vimos que o <strong>Controller</strong> é o garçom — recebe pedidos e devolve respostas. Mas ele não cozinha. Quem cozinha são os <strong>Providers</strong>.</p>
+  <p>Provider é qualquer classe decorada com <code>@Injectable()</code> que pode ser <strong>injetada</strong> em outras classes. Services, repositories, factories, helpers — todos são providers. A ideia central é uma só: <em>delegar responsabilidades e compartilhar instâncias</em>.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🍽️ Analogia completa do restaurante</div>
+    <p><strong>Controller</strong> → Garçom: recebe pedido, entrega resposta<br>
+    <strong>Service (Provider)</strong> → Cozinheiro: executa a lógica de negócio<br>
+    <strong>Repository (Provider)</strong> → Estoquista: busca/salva dados no banco<br>
+    <strong>IoC Container do Nest</strong> → Gerente: contrata e distribui quem vai trabalhar onde</p>
+  </div>
+
+  <div class="arch-diagram">
+    <div class="arch-block">
+      <div class="icon">🌐</div>
+      <div class="label">Controller</div>
+      <div class="sublabel">recebe HTTP</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block" style="border-color: var(--blue);">
+      <div class="icon">⚙️</div>
+      <div class="label">Service</div>
+      <div class="sublabel">lógica de negócio</div>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-block">
+      <div class="icon">💾</div>
+      <div class="label">Repository</div>
+      <div class="sublabel">acesso ao banco</div>
+    </div>
+  </div>
+
+  <div class="provider-types">
+    <div class="ptype">
+      <div class="pt-icon">⚙️</div>
+      <h4>Services</h4>
+      <p>Lógica de negócio. O mais comum.</p>
+    </div>
+    <div class="ptype">
+      <div class="pt-icon">🗄️</div>
+      <h4>Repositories</h4>
+      <p>Acesso ao banco de dados.</p>
+    </div>
+    <div class="ptype">
+      <div class="pt-icon">🏭</div>
+      <h4>Factories</h4>
+      <p>Criam objetos complexos.</p>
+    </div>
+    <div class="ptype">
+      <div class="pt-icon">🔧</div>
+      <h4>Helpers</h4>
+      <p>Utilitários reutilizáveis.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s2">
+  <div class="section-header">
+    <div class="section-number">2</div>
+    <h2>Criando um Service</h2>
+  </div>
+
+  <p>Vamos criar o <code>CatsService</code> — ele vai encapsular toda a lógica de negócio relacionada a gatos, deixando o controller limpo e focado só em HTTP.</p>
+
+  <div class="box blue">
+    <div class="box-title">📋 Interface primeiro</div>
+    <p>Antes do service, definimos a interface do modelo de dados. Interface aqui é do TypeScript — serve só para tipagem, não vira provider.</p>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">interfaces/cat.interface.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// Interface define o "formato" de um gato</span>
+<span class="cm">// É TypeScript puro — não tem decorator nenhum</span>
+<span class="kw">export interface</span> <span class="ty">Cat</span> {
+  name: <span class="ty">string</span>;
+  age: <span class="ty">number</span>;
+  breed: <span class="ty">string</span>;
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.service.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Injectable } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import type</span> { <span class="ty">Cat</span> } <span class="kw">from</span> <span class="str">'./interfaces/cat.interface'</span>;
+
+<span class="cm">// @Injectable() é o que transforma essa classe em um Provider</span>
+<span class="cm">// Sem ele, o Nest não consegue injetar essa classe em ninguém</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CatsService</span> {
+
+  <span class="cm">// Simula um banco em memória (array)</span>
+  <span class="cm">// Na prática, você usaria TypeORM, Prisma, etc.</span>
+  <span class="kw">private readonly</span> cats: <span class="ty">Cat</span>[] = [];
+
+  <span class="cm">// Método para criar um gato</span>
+  <span class="fn">create</span>(cat: <span class="ty">Cat</span>): <span class="ty">void</span> {
+    this.cats.<span class="fn">push</span>(cat);
+  }
+
+  <span class="cm">// Método para listar todos os gatos</span>
+  <span class="fn">findAll</span>(): <span class="ty">Cat</span>[] {
+    <span class="kw">return</span> this.cats;
+  }
+}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">⚡ CLI do NestJS</div>
+    <p>Gera o arquivo automaticamente com tudo no lugar:</p>
+    <code style="display:block; background:var(--code-bg); padding:12px; border-radius:6px; font-family:monospace; font-size:13px; color:var(--green); margin-top:10px;">$ nest g service cats</code>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s3">
+  <div class="section-header">
+    <div class="section-number">3</div>
+    <h2>O decorator @Injectable()</h2>
+  </div>
+
+  <p>O <code>@Injectable()</code> é como colocar a classe no "catálogo" do Nest. Ele adiciona <strong>metadados</strong> à classe dizendo: <em>"ei Nest, pode gerenciar essa classe para mim"</em>.</p>
+  <p>Tecnicamente, ele registra a classe no <strong>IoC Container</strong> (Inversion of Control Container) — o sistema do Nest que cuida de criar, compartilhar e destruir instâncias de providers.</p>
+
+  <div class="box purple">
+    <div class="box-title">🔬 O que é um IoC Container?</div>
+    <p>Imagine um container de serviços como um <strong>depósito de objetos prontos</strong>. Você declara o que precisa, e o container te entrega. Você nunca escreve <code>new CatsService()</code> na mão — o Nest faz isso por você, na hora certa, e reutiliza a mesma instância para todos que precisam.</p>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">Sem @Injectable() vs Com @Injectable()</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ❌ SEM @Injectable() — classe normal, Nest não gerencia</span>
+<span class="kw">export class</span> <span class="ty">CatsService</span> {
+  <span class="fn">findAll</span>() { <span class="kw">return</span> []; }
+}
+<span class="cm">// Para usar: const svc = new CatsService() — você cria e gerencia</span>
+
+<span class="cm">// ✅ COM @Injectable() — Nest entra na jogada</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CatsService</span> {
+  <span class="fn">findAll</span>() { <span class="kw">return</span> []; }
+}
+<span class="cm">// Para usar: declare no construtor e o Nest injeta automaticamente</span></code></pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s4">
+  <div class="section-header">
+    <div class="section-number">4</div>
+    <h2>Dependency Injection na Prática</h2>
+  </div>
+
+  <p>Agora que temos o <code>CatsService</code>, como o Controller usa ele? Através da <strong>Injeção de Dependência</strong> pelo construtor.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.controller.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Controller, Get, Post, Body } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CreateCatDto</span> } <span class="kw">from</span> <span class="str">'./dto/create-cat.dto'</span>;
+<span class="kw">import</span> { <span class="ty">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats.service'</span>;
+<span class="kw">import type</span> { <span class="ty">Cat</span> } <span class="kw">from</span> <span class="str">'./interfaces/cat.interface'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="cm">// ─── INJEÇÃO DE DEPENDÊNCIA ───────────────────</span>
+  <span class="cm">// Essa única linha faz DUAS coisas ao mesmo tempo:</span>
+  <span class="cm">//</span>
+  <span class="cm">// 1. "private" → cria a propriedade this.catsService na classe</span>
+  <span class="cm">//    (atalho TypeScript — equivale a declarar + atribuir)</span>
+  <span class="cm">//</span>
+  <span class="cm">// 2. "CatsService" (o tipo) → é o TOKEN que o Nest usa</span>
+  <span class="cm">//    para saber QUAL instância injetar aqui</span>
+  <span class="kw">constructor</span>(<span class="kw">private</span> catsService: <span class="ty">CatsService</span>) {}
+  <span class="cm">// ─────────────────────────────────────────────</span>
+
+  <span class="dec">@Post</span>()
+  <span class="kw">async</span> <span class="fn">create</span>(<span class="dec">@Body</span>() createCatDto: <span class="ty">CreateCatDto</span>) {
+    <span class="cm">// Delega a lógica pro service — controller não sabe COMO funciona</span>
+    this.catsService.<span class="fn">create</span>(createCatDto);
+  }
+
+  <span class="dec">@Get</span>()
+  <span class="kw">async</span> <span class="fn">findAll</span>(): <span class="ty">Promise</span>&lt;<span class="ty">Cat</span>[]&gt; {
+    <span class="cm">// Controller só chama o service e retorna o resultado</span>
+    <span class="kw">return</span> this.catsService.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="di-visual">
+    <h4>Como o Nest resolve a dependência</h4>
+    <div class="di-row">
+      <div class="di-box">
+        <div class="di-badge" style="background:var(--blue-dim); color:var(--blue);">1. Bootstrap</div>
+        <h5>Nest inicia</h5>
+        <p>Lê os metadados de todos os módulos e providers registrados</p>
+      </div>
+      <div class="di-connector">→</div>
+      <div class="di-box">
+        <div class="di-badge" style="background:var(--purple-dim); color:var(--purple);">2. Análise</div>
+        <h5>Verifica dependências</h5>
+        <p>CatsController precisa de CatsService → procura no container</p>
+      </div>
+      <div class="di-connector">→</div>
+      <div class="di-box">
+        <div class="di-badge" style="background:var(--green-dim); color:var(--green);">3. Injeção</div>
+        <h5>Instancia e injeta</h5>
+        <p>Cria UMA instância de CatsService e passa para o construtor</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Armadilha: import type apaga o token</div>
+    <p>O Nest usa o <strong>tipo do parâmetro</strong> no construtor como token para encontrar o provider. Se você usar <code>import type { CatsService }</code>, o TypeScript apaga esse import durante a compilação — e o Nest não consegue resolver a dependência, gerando erro na inicialização.</p>
+    <div style="margin-top:12px; font-family:monospace; font-size:13px; background:var(--code-bg); padding:14px; border-radius:8px; line-height:2;">
+      <span style="color:var(--red)">❌ import type { CatsService } from '...'</span><br>
+      <span style="color:var(--text-muted)">   → apagado após compilação → token não existe → erro!</span><br><br>
+      <span style="color:var(--green)">✅ import { CatsService } from '...'</span><br>
+      <span style="color:var(--text-muted)">   → permanece no JS compilado → token existe → funciona!</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s5">
+  <div class="section-header">
+    <div class="section-number">5</div>
+    <h2>Por que Injeção de Dependência existe?</h2>
+  </div>
+
+  <p>Antes de DI, os desenvolvedores criavam dependências manualmente dentro das classes. Isso cria um acoplamento forte — se você mudar a implementação, precisa mudar em todo lugar que usa. Veja a diferença:</p>
+
+  <div class="compare-grid">
+    <div class="compare-col">
+      <div class="compare-header bad">❌ Sem DI — Acoplado</div>
+      <pre><code><span class="kw">class</span> <span class="ty">CatsController</span> {
+  <span class="cm">// Cria a dependência na mão</span>
+  <span class="cm">// Problema: e se CatsService</span>
+  <span class="cm">// precisar de parâmetros?</span>
+  <span class="kw">private</span> service =
+    <span class="kw">new</span> <span class="ty">CatsService</span>();
+
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span>
+      this.service.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+    </div>
+    <div class="compare-col">
+      <div class="compare-header good">✅ Com DI — Desacoplado</div>
+      <pre><code><span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">class</span> <span class="ty">CatsController</span> {
+  <span class="cm">// Nest cria e injeta</span>
+  <span class="cm">// Controller não sabe (nem</span>
+  <span class="cm">// precisa saber) como criar</span>
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> service:
+      <span class="ty">CatsService</span>
+  ) {}
+
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span>
+      this.service.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Os 3 benefícios do DI</div>
+    <p><strong>1. Testabilidade</strong> — Em testes unitários você pode passar um <em>mock</em> de CatsService no construtor, sem precisar de banco real.<br><br>
+    <strong>2. Reutilização</strong> — Uma única instância de CatsService é compartilhada por todos que dependem dela (singleton).<br><br>
+    <strong>3. Substituição fácil</strong> — Quer trocar a implementação de banco de dados? Muda o service e o controller não precisa saber de nada.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s6">
+  <div class="section-header">
+    <div class="section-number">6</div>
+    <h2>Scopes — O tempo de vida de um Provider</h2>
+  </div>
+
+  <p>Por padrão, providers no NestJS são <strong>Singleton</strong>: criados uma vez, vivem enquanto o app estiver no ar. Mas você pode configurar outros escopos.</p>
+
+  <div class="scope-grid">
+    <div class="scope-card singleton">
+      <span class="scope-tag">DEFAULT</span>
+      <h4>Singleton</h4>
+      <p>Uma única instância para toda a aplicação. Compartilhada entre todos os que dependem do provider. É o padrão e o mais eficiente.</p>
+    </div>
+    <div class="scope-card request">
+      <span class="scope-tag">REQUEST</span>
+      <h4>Request-scoped</h4>
+      <p>Nova instância criada para CADA requisição HTTP. Útil quando o provider precisa guardar dados específicos de uma requisição (ex: multi-tenancy, user context).</p>
+    </div>
+    <div class="scope-card transient">
+      <span class="scope-tag">TRANSIENT</span>
+      <h4>Transient</h4>
+      <p>Nova instância a CADA injeção. Cada classe que pede esse provider recebe sua própria cópia. Raro, mas útil para providers sem estado compartilhável.</p>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">Como definir o scope</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Injectable, Scope } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// Singleton (padrão — não precisa declarar)</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CatsService</span> {}
+
+<span class="cm">// Request-scoped — nova instância por requisição</span>
+<span class="dec">@Injectable</span>({ scope: Scope.<span class="prop">REQUEST</span> })
+<span class="kw">export class</span> <span class="ty">RequestService</span> {}
+
+<span class="cm">// Transient — nova instância por injeção</span>
+<span class="dec">@Injectable</span>({ scope: Scope.<span class="prop">TRANSIENT</span> })
+<span class="kw">export class</span> <span class="ty">TransientService</span> {}</code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">💡 Quando usar cada scope?</div>
+    <p><strong>Singleton (padrão):</strong> quase sempre. Services de CRUD, repositories, helpers.<br>
+    <strong>Request:</strong> quando você precisa do usuário autenticado ou de dados da requisição atual dentro do service.<br>
+    <strong>Transient:</strong> raramente. Apenas quando o provider tem estado que não pode ser compartilhado entre consumidores.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s7">
+  <div class="section-header">
+    <div class="section-number">7</div>
+    <h2>Tipos de Provider Customizado</h2>
+  </div>
+
+  <p>Além de classes com <code>@Injectable()</code>, o Nest suporta outros formatos de provider para casos especiais. Você vai ver isso quando precisar injetar um valor simples, uma config, ou usar uma factory.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">Formas de registrar providers no módulo</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="dec">@Module</span>({
+  providers: [
+
+    <span class="cm">// ── 1. Forma curta (mais comum) ───────────────</span>
+    <span class="ty">CatsService</span>,
+    <span class="cm">// equivale a:</span>
+    <span class="cm">// { provide: CatsService, useClass: CatsService }</span>
+
+    <span class="cm">// ── 2. useClass — trocar a implementação ───────</span>
+    {
+      provide: <span class="ty">CatsService</span>,
+      useClass: <span class="cm">/* em prod: */</span> <span class="ty">RealCatsService</span>,
+      <span class="cm">// em testes: MockCatsService</span>
+    },
+
+    <span class="cm">// ── 3. useValue — injetar um valor puro ────────</span>
+    {
+      provide: <span class="str">'APP_CONFIG'</span>,
+      useValue: { debug: <span class="kw">false</span>, version: <span class="str">'1.0'</span> },
+    },
+
+    <span class="cm">// ── 4. useFactory — injetar dinamicamente ──────</span>
+    {
+      provide: <span class="str">'DB_CONNECTION'</span>,
+      useFactory: <span class="kw">async</span> (config: <span class="ty">AppConfig</span>) => {
+        <span class="cm">// lógica assíncrona permitida!</span>
+        <span class="kw">const</span> conn = <span class="kw">await</span> <span class="fn">createConnection</span>(config.dbUrl);
+        <span class="kw">return</span> conn;
+      },
+      inject: [<span class="ty">AppConfig</span>], <span class="cm">// dependências da factory</span>
+    },
+
+  ],
+})</code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Token de injeção</div>
+    <p>Em providers customizados, o <code>provide</code> é o <strong>token</strong> — a "chave" para encontrar o provider no container. Pode ser uma classe, uma string (<code>'APP_CONFIG'</code>) ou um <code>Symbol</code>. Para injetar providers com token string, use <code>@Inject('APP_CONFIG')</code> no construtor.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s8">
+  <div class="section-header">
+    <div class="section-number">8</div>
+    <h2>Optional Providers</h2>
+  </div>
+
+  <p>Às vezes uma dependência é <strong>opcional</strong> — o service funciona com ou sem ela, usando valores padrão quando ausente. Use <code>@Optional()</code> para não quebrar a aplicação se o provider não estiver registrado.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">http.service.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Injectable, Optional, Inject } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">HttpService</span>&lt;<span class="ty">T</span>&gt; {
+  <span class="kw">constructor</span>(
+    <span class="cm">// @Optional() = "se não existir, injeta undefined, não dá erro"</span>
+    <span class="cm">// @Inject('HTTP_OPTIONS') = token customizado (não é uma classe)</span>
+    <span class="dec">@Optional</span>() <span class="dec">@Inject</span>(<span class="str">'HTTP_OPTIONS'</span>) <span class="kw">private</span> httpClient: <span class="ty">T</span>
+  ) {}
+
+  <span class="fn">makeRequest</span>() {
+    <span class="cm">// Usa o client injetado, ou cria um padrão se não tiver</span>
+    <span class="kw">const</span> client = this.httpClient ?? <span class="fn">createDefaultClient</span>();
+    <span class="kw">return</span> client.<span class="fn">get</span>(<span class="str">'...'</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">⚠️ Quando usar @Optional()</div>
+    <p>Use quando o provider é uma configuração ou plugin que pode não estar disponível em todos os ambientes (dev, test, prod). A classe fica responsável por tratar o caso em que o provider é <code>undefined</code>.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s9">
+  <div class="section-header">
+    <div class="section-number">9</div>
+    <h2>Property-based Injection</h2>
+  </div>
+
+  <p>Em vez de injetar pelo construtor, você pode injetar diretamente em uma <strong>propriedade da classe</strong> com <code>@Inject()</code>. É útil principalmente em classes base com herança profunda.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">Construtor vs Propriedade</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="cm">// ── Construtor (RECOMENDADO na maioria dos casos) ────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> repo: <span class="ty">CatsRepository</span>) {}
+}
+
+<span class="cm">// ── Propriedade (útil em herança) ────────────────────</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">HttpService</span>&lt;<span class="ty">T</span>&gt; {
+
+  <span class="cm">// Injeta direto na propriedade, sem construtor</span>
+  <span class="dec">@Inject</span>(<span class="str">'HTTP_OPTIONS'</span>)
+  <span class="kw">private readonly</span> httpClient: <span class="ty">T</span>;
+
+  <span class="fn">getClient</span>() { <span class="kw">return</span> this.httpClient; }
+}
+
+<span class="cm">// ── Exemplo de herança onde property injection ajuda ──</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">BaseService</span> {
+  <span class="dec">@Inject</span>(<span class="ty">SharedService</span>)
+  <span class="kw">protected</span> shared: <span class="ty">SharedService</span>;
+  <span class="cm">// Filhos herdam sem precisar passar no super()</span>
+}
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">DogsService</span> <span class="kw">extends</span> <span class="ty">BaseService</span> {
+  <span class="cm">// this.shared já está disponível aqui</span>
+}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Prefira sempre o construtor</div>
+    <p>Injeção por propriedade esconde as dependências — alguém lendo a classe não sabe o que ela precisa sem vasculhar todas as propriedades. Construtor deixa explícito. Use property injection <strong>só quando a herança exigir</strong>.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s10">
+  <div class="section-header">
+    <div class="section-number">10</div>
+    <h2>Registrando o Provider no Módulo</h2>
+  </div>
+
+  <p>Assim como o Controller precisa estar em <code>controllers: []</code>, o Service precisa estar em <code>providers: []</code>. Sem isso, o Nest não sabe que ele existe.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">app.module.ts</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CatsController</span> } <span class="kw">from</span> <span class="str">'./cats/cats.controller'</span>;
+<span class="kw">import</span> { <span class="ty">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats/cats.service'</span>;
+
+<span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>], <span class="cm">// ← recebe requisições</span>
+  providers:   [<span class="ty">CatsService</span>],   <span class="cm">// ← lógica injetável</span>
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}
+
+<span class="cm">// Com isso, o Nest consegue:</span>
+<span class="cm">// 1. Criar CatsService (porque está em providers)</span>
+<span class="cm">// 2. Injetar no CatsController (porque declarou no construtor)</span>
+<span class="cm">// 3. Chamar os métodos do controller nas requisições HTTP</span></code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">💡 O fluxo completo em 5 passos</div>
+    <p>
+      <strong>1.</strong> Nest lê <code>@Module({ providers: [CatsService] })</code><br>
+      <strong>2.</strong> Lê que CatsController tem <code>constructor(private svc: CatsService)</code><br>
+      <strong>3.</strong> Instancia <code>CatsService</code> (uma vez — singleton)<br>
+      <strong>4.</strong> Injeta a instância no construtor do <code>CatsController</code><br>
+      <strong>5.</strong> Tudo pronto — <code>GET /cats</code> chama <code>svc.findAll()</code> normalmente
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="s11">
+  <div class="section-header">
+    <div class="section-number">11</div>
+    <h2>Estrutura Final do Projeto</h2>
+  </div>
+
+  <p>Com providers em ação, a estrutura de arquivos recomendada pelo NestJS fica assim:</p>
+
+  <div class="folder-tree">
+    <span class="dir">src/</span><br>
+    <span class="dir">├── cats/</span><br>
+    <span class="dir">│   ├── dto/</span><br>
+    <span class="file">│   │   └── create-cat.dto.ts</span><br>
+    <span class="dir">│   ├── interfaces/</span><br>
+    <span class="file">│   │   └── cat.interface.ts</span><br>
+    <span class="file">│   ├── cats.controller.ts</span><span class="file">   ← recebe HTTP, delega pro service</span><br>
+    <span class="highlight">│   ├── cats.service.ts</span><span class="highlight">      ← @Injectable() — lógica de negócio</span><br>
+    <span class="file">│   └── cats.module.ts</span><span class="file">       ← une controller + provider</span><br>
+    <span class="file">├── app.module.ts</span><br>
+    <span class="file">└── main.ts</span>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-filename">cats.module.ts — o jeito profissional</span>
+      <span class="code-lang">TypeScript</span>
+    </div>
+    <pre><code><span class="kw">import</span> { Module } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="ty">CatsController</span> } <span class="kw">from</span> <span class="str">'./cats.controller'</span>;
+<span class="kw">import</span> { <span class="ty">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats.service'</span>;
+
+<span class="dec">@Module</span>({
+  controllers: [<span class="ty">CatsController</span>],
+  providers: [<span class="ty">CatsService</span>],
+  exports: [<span class="ty">CatsService</span>],  <span class="cm">// ← permite outros módulos usarem este service</span>
+})
+<span class="kw">export class</span> <span class="ty">CatsModule</span> {}
+
+<span class="cm">// Em app.module.ts, você só importa o módulo:</span>
+<span class="cm">// @Module({ imports: [CatsModule] })</span></code></pre>
+  </div>
+
+  <hr>
+
+  <div class="box blue">
+    <div class="box-title">🗺️ Mapa Mental — Tudo que você aprendeu</div>
+    <p>
+      <strong>Provider</strong> → qualquer classe com <code>@Injectable()</code>, gerenciada pelo Nest<br>
+      <strong>@Injectable()</strong> → registra a classe no IoC Container<br>
+      <strong>Service</strong> → provider mais comum, carrega lógica de negócio<br>
+      <strong>DI pelo construtor</strong> → <code>constructor(private svc: CatsService)</code><br>
+      <strong>Token</strong> → chave que o Nest usa para encontrar o provider (geralmente a classe)<br>
+      <strong>Singleton</strong> → padrão: uma instância para toda a aplicação<br>
+      <strong>@Optional()</strong> → não quebra se o provider não estiver registrado<br>
+      <strong>@Inject()</strong> → injection via propriedade ou com token customizado (string/Symbol)<br>
+      <strong>providers: []</strong> → registra no módulo para o Nest gerenciar<br>
+      <strong>exports: []</strong> → disponibiliza o provider para outros módulos importarem
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Solidifica o Conhecimento</h2>
+  <p>6 perguntas sobre Providers. Tente sem consultar as seções acima!</p>
+
+  <!-- Q1 -->
+  <div class="quiz-q" id="q1">
+    <p>1. O que o decorator <code>@Injectable()</code> faz tecnicamente?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> Faz a classe ser executada automaticamente ao iniciar o app</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> Adiciona metadados à classe, registrando-a no IoC Container do Nest para ser gerenciada e injetada</button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> Define o escopo singleton para a classe automaticamente</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> Transforma a classe em um Controller HTTP</button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="quiz-q" id="q2">
+    <p>2. Qual é o escopo padrão de um provider no NestJS?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> Transient — nova instância a cada injeção</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> Request — nova instância por requisição HTTP</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> Singleton — uma instância compartilhada por toda a aplicação</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> Session — uma instância por sessão de usuário</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="quiz-q" id="q3">
+    <p>3. O que acontece se você usar <code>import type { CatsService }</code> ao injetar via construtor?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> Nada — <code>import type</code> e <code>import</code> são equivalentes no NestJS</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> A aplicação fica mais rápida por não importar o módulo inteiro</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> O TypeScript remove o import na compilação, o Nest não consegue resolver o token e a aplicação falha ao iniciar</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> O Nest usa o nome da variável como token alternativo</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="quiz-q" id="q4">
+    <p>4. Você quer que um service receba uma instância diferente para cada requisição HTTP (para acessar o usuário logado). Qual scope usar?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> Scope.SINGLETON</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Scope.REQUEST</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Scope.TRANSIENT</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> Scope.SESSION</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="quiz-q" id="q5">
+    <p>5. Um CatsService está criado e o CatsController já declara ele no construtor. Mas ao testar, o Nest lança erro dizendo que não consegue resolver a dependência. O que provavelmente falta?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Faltou o decorator @Controller no CatsController</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> O CatsService não foi adicionado ao array <code>providers: []</code> do módulo</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> CatsService precisa estender uma classe base do NestJS</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Faltou instanciar manualmente: <code>new CatsService()</code></button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="quiz-q" id="q6">
+    <p>6. Quando a property-based injection (<code>@Inject()</code> em propriedade) é <em>mais</em> indicada do que construtor?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> Sempre — é mais moderna e limpa que o construtor</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> Quando a classe tem muitos métodos e o construtor ficaria grande</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> Em classes base com herança, onde passagem por super() seria repetitiva em cada subclasse</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> Quando o provider é opcional</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const answers = { 1:'b', 2:'c', 3:'c', 4:'b', 5:'b', 6:'c' };
+const feedbacks = {
+  1: {
+    ok:  '✅ Correto! @Injectable() adiciona metadados à classe via Reflection, sinalizando ao Nest que ela pode ser gerenciada pelo IoC Container e injetada em outros providers.',
+    err: '❌ @Injectable() adiciona metadados que registram a classe no IoC Container do Nest. Sem ele, o Nest simplesmente não sabe que essa classe pode ser injetada.'
+  },
+  2: {
+    ok:  '✅ Exato! O padrão é Singleton. O Nest cria a instância uma vez ao inicializar e a compartilha com todos que dependem desse provider.',
+    err: '❌ O padrão é Singleton — uma única instância criada no bootstrap e compartilhada por toda a aplicação durante sua vida útil.'
+  },
+  3: {
+    ok:  '✅ Perfeito! "import type" é apagado pelo TypeScript na compilação (é só uma dica de tipo). O Nest precisa do tipo no JavaScript gerado para usar como token de resolução.',
+    err: '❌ "import type" é completamente removido pelo TypeScript ao compilar. O Nest usa o tipo do parâmetro do construtor como token — sem ele no JS compilado, o container não sabe o que injetar e falha.'
+  },
+  4: {
+    ok:  '✅ Certo! Scope.REQUEST cria uma nova instância do provider para cada requisição HTTP. Isso permite acessar dados da request atual, como o usuário autenticado.',
+    err: '❌ Para uma instância por requisição, use Scope.REQUEST. O Singleton compartilha uma instância para tudo, e Transient cria uma nova por injeção (não por request).'
+  },
+  5: {
+    ok:  '✅ Correto! O Nest só resolve dependências de providers que estão declarados em providers: [] de algum módulo. Sem isso, o container não sabe que CatsService existe.',
+    err: '❌ O erro clássico "Nest can\'t resolve dependencies" geralmente significa que o provider não foi adicionado ao array providers: [] do módulo. O Nest não resolve o que não está registrado.'
+  },
+  6: {
+    ok:  '✅ Certo! Em hierarquias de herança, passar dependências pelo super() em cada subclasse é verboso. A injeção via propriedade na classe base resolve isso elegantemente.',
+    err: '❌ A injeção via propriedade tem um uso principal: classes com herança profunda, onde a classe base precisa de um provider sem forçar cada subclasse a passá-lo no super(). Em casos normais, o construtor é mais legível e explícito.'
+  }
+};
+
+const answered = {};
+let score = 0;
+
+function answer(q, opt) {
+  if (answered[q]) return;
+  answered[q] = true;
+  const isRight = opt === answers[q];
+  if (isRight) score++;
+
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn => {
+    btn.classList.add('disabled');
+    const letter = btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if (letter === answers[q]) btn.classList.add('correct');
+    else if (letter === opt) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById(`fb${q}`);
+  fb.textContent = feedbacks[q][isRight ? 'ok' : 'err'];
+  fb.className = `quiz-feedback show ${isRight ? 'ok' : 'err'}`;
+
+  if (Object.keys(answered).length === 6) showScore();
+}
+
+function showScore() {
+  const el = document.getElementById('score-display');
+  el.style.display = 'block';
+  document.getElementById('score-text').textContent = `Você acertou ${score} de 6`;
+  const msgs = [
+    'Hora de reler a aula — especialmente Seções 3, 4 e 6.',
+    'Bom começo! As seções sobre DI e Scopes merecem revisão.',
+    'Indo bem! Metade do conteúdo absorvido. Revise @Injectable() e Scopes.',
+    'Ótimo! Mais uma lida nas seções sobre token e import type vai fechar o ciclo.',
+    'Muito bom! Quase perfeito — revise o ponto que errou.',
+    'Quase lá! Um detalhe escapou — consulte a seção correspondente.',
+    '🎉 Perfeito! Você dominou Providers no NestJS! Bora para Modules!'
+  ];
+  document.getElementById('score-msg').textContent = msgs[score];
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NestJS Exception Filters — Aula Completa</title>
+<style>
+  :root {
+    --bg:#0f1117;--surface:#1a1d27;--surface2:#22263a;--border:#2e3250;
+    --red:#e0234e;--red-dim:#3a0d1e;
+    --blue:#4f8ef7;--blue-dim:#1a2a4a;
+    --green:#3ecf8e;--green-dim:#0d2e20;
+    --yellow:#f7c948;--yellow-dim:#2e2400;
+    --purple:#a78bfa;--purple-dim:#1e1535;
+    --orange:#fb923c;--orange-dim:#2d1200;
+    --teal:#2dd4bf;--teal-dim:#0d2825;
+    --pink:#f472b6;--pink-dim:#2d0a1e;
+    --text:#e2e8f0;--text-muted:#7c85a2;
+    --code-bg:#12151f;--tag-bg:#1e2235;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:15px;line-height:1.75;}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,#140508 0%,#0f1117 70%);border-bottom:1px solid var(--border);padding:44px 32px 36px;text-align:center;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% -10%,rgba(224,35,78,.07) 0%,transparent 70%);pointer-events:none;}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:4px 14px;border-radius:20px;margin-bottom:18px;}
+  header h1{font-size:clamp(24px,5vw,38px);font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;}
+  header h1 span{color:var(--red);}
+  header p{color:var(--text-muted);font-size:15px;max-width:620px;margin:0 auto 28px;}
+
+  /* TRILHA */
+  .trilha{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-bottom:36px;padding-inline:20px;}
+  .trilha a{background:var(--surface);border:1px solid var(--border);color:var(--text-muted);text-decoration:none;font-size:12px;padding:5px 14px;border-radius:20px;transition:all .2s;white-space:nowrap;}
+  .trilha a:hover{border-color:var(--red);color:var(--text);}
+
+  /* LAYOUT */
+  main{max-width:900px;margin:0 auto;padding:0 24px 100px;}
+  section{margin-top:62px;scroll-margin-top:20px;}
+  .sh{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .sn{background:var(--red);color:#fff;font-weight:800;font-size:13px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;}
+  .sh h2{font-size:23px;font-weight:700;color:#fff;}
+
+  p{color:var(--text);margin-bottom:14px;}
+  p:last-child{margin-bottom:0;}
+  strong{color:#fff;}
+
+  /* BOXES */
+  .box{border-radius:10px;padding:18px 20px;margin:18px 0;border:1px solid;border-left-width:3px;border-left-style:solid;}
+  .box-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .box.blue{background:var(--blue-dim);border-color:#1e3560;border-left-color:var(--blue);}.box.blue .box-title{color:var(--blue);}
+  .box.yellow{background:var(--yellow-dim);border-color:#4a3800;border-left-color:var(--yellow);}.box.yellow .box-title{color:var(--yellow);}
+  .box.red{background:var(--red-dim);border-color:#5a1020;border-left-color:var(--red);}.box.red .box-title{color:var(--red);}
+  .box.green{background:var(--green-dim);border-color:#1a4a35;border-left-color:var(--green);}.box.green .box-title{color:var(--green);}
+  .box.purple{background:var(--purple-dim);border-color:#2e2060;border-left-color:var(--purple);}.box.purple .box-title{color:var(--purple);}
+  .box.orange{background:var(--orange-dim);border-color:#4a2000;border-left-color:var(--orange);}.box.orange .box-title{color:var(--orange);}
+  .box.teal{background:var(--teal-dim);border-color:#0d3530;border-left-color:var(--teal);}.box.teal .box-title{color:var(--teal);}
+  .box.pink{background:var(--pink-dim);border-color:#4a1028;border-left-color:var(--pink);}.box.pink .box-title{color:var(--pink);}
+
+  /* CÓDIGO */
+  .cb{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden;}
+  .ch{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#181b29;border-bottom:1px solid var(--border);}
+  .cf{font-size:12px;color:var(--text-muted);font-family:monospace;}
+  .cl{font-size:11px;background:var(--tag-bg);color:var(--red);padding:2px 8px;border-radius:4px;font-weight:600;}
+  pre{padding:20px;overflow-x:auto;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:13.5px;line-height:1.65;}
+  code{color:#abb2bf;}
+  .kw{color:#c678dd;}.dec{color:#e06c75;}.str{color:#98c379;}
+  .fn{color:#61afef;}.ty{color:#e5c07b;}.cm{color:#5c6370;font-style:italic;}
+  .num{color:#d19a66;}.prop{color:#abb2bf;}
+
+  /* JSON RESPONSE */
+  .json-resp{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:20px;font-family:monospace;font-size:13.5px;line-height:1.8;margin:14px 0;}
+  .jk{color:#e06c75;}.jv-str{color:#98c379;}.jv-num{color:#d19a66;}.jv-bool{color:#c678dd;}
+
+  /* EXCEPTIONS LAYER VISUAL */
+  .exc-layer{display:flex;flex-direction:column;align-items:center;gap:0;margin:24px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 20px;}
+  .el-block{border-radius:10px;padding:14px 24px;text-align:center;min-width:260px;position:relative;}
+  .el-block.throw{background:var(--red-dim);border:1px solid var(--red);}
+  .el-block.layer{background:linear-gradient(135deg,#1e0d35,#140a28);border:2px solid var(--purple);}
+  .el-block.builtin{background:var(--blue-dim);border:1px solid var(--blue);}
+  .el-block.custom{background:var(--green-dim);border:1px solid var(--green);}
+  .el-block.resp{background:var(--orange-dim);border:1px solid var(--orange);}
+  .el-block .eb-label{font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;}
+  .el-block .eb-sub{font-size:11px;color:var(--text-muted);}
+  .el-arrow{font-size:20px;color:var(--text-muted);padding:8px 0;}
+  .el-fork{display:flex;gap:16px;width:100%;justify-content:center;}
+  .el-fork-arrow{display:flex;flex-direction:column;align-items:center;flex:1;max-width:220px;}
+  .fork-line{width:2px;height:18px;background:var(--border);}
+
+  /* HTTP EXCEPTION HIERARCHY */
+  .hierarchy{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:20px 0;}
+  .hier-root{background:var(--red-dim);border:2px solid var(--red);border-radius:8px;padding:12px 20px;text-align:center;font-weight:700;color:#fff;font-size:14px;max-width:220px;margin:0 auto 0;}
+  .hier-line{width:2px;height:20px;background:var(--border);margin:0 auto;}
+  .hier-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .hier-child{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:600;color:#fff;text-align:center;cursor:default;transition:border-color .2s;}
+  .hier-child:hover{border-color:var(--red);}
+  .hier-child .hc-code{font-size:10px;color:var(--text-muted);margin-top:2px;}
+
+  /* SCOPE VISUAL */
+  .scope-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0;}
+  .scope-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;text-align:center;position:relative;overflow:hidden;}
+  .scope-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .scope-card.method::before{background:var(--teal);}
+  .scope-card.controller::before{background:var(--blue);}
+  .scope-card.global::before{background:var(--red);}
+  .scope-tag{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:10px;}
+  .scope-card.method .scope-tag{color:var(--teal);}
+  .scope-card.controller .scope-tag{color:var(--blue);}
+  .scope-card.global .scope-tag{color:var(--red);}
+  .scope-icon{font-size:26px;margin-bottom:8px;}
+  .scope-card h4{font-size:13px;color:#fff;font-weight:700;margin-bottom:6px;}
+  .scope-card p{font-size:11.5px;color:var(--text-muted);margin:0;}
+
+  /* COMPARAÇÃO */
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0;}
+  .cmp-col{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .cmp-h{padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+  .cmp-h.bad{background:#1e0a0a;color:var(--red);}
+  .cmp-h.good{background:#0a1e12;color:var(--green);}
+  .cmp-col pre{font-size:12.5px;padding:16px;}
+
+  /* TABELA HTTP CODES */
+  .http-table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13px;}
+  .http-table th{background:var(--surface2);color:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  .http-table td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+  .http-table tr:last-child td{border-bottom:none;}
+  .http-table tr:hover td{background:var(--surface);}
+  .http-table .mono{font-family:monospace;font-size:13px;color:var(--red);}
+  .http-table .code{font-family:monospace;font-size:12px;color:var(--yellow);}
+
+  /* FOLDER TREE */
+  .folder-tree{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:20px;font-family:monospace;font-size:13px;line-height:2;margin:18px 0;}
+  .ft-dir{color:var(--blue);}.ft-file{color:var(--text-muted);}.ft-hi{color:var(--red);font-weight:700;}
+
+  hr{border:none;border-top:1px solid var(--border);margin:50px 0;}
+
+  /* QUIZ */
+  .quiz-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;margin-top:60px;}
+  .quiz-section h2{font-size:22px;color:#fff;margin-bottom:6px;}
+  .quiz-section>p{color:var(--text-muted);margin-bottom:28px;}
+  .quiz-q{margin-bottom:32px;}
+  .quiz-q>p{color:var(--text);font-weight:600;margin-bottom:14px;font-size:15px;}
+  .quiz-opts{display:flex;flex-direction:column;gap:8px;}
+  .quiz-opt{display:flex;align-items:flex-start;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:var(--text);text-align:left;width:100%;line-height:1.5;}
+  .quiz-opt:hover:not(.disabled){border-color:var(--red);}
+  .quiz-opt.correct{border-color:var(--green);background:var(--green-dim);color:var(--green);}
+  .quiz-opt.wrong{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+  .quiz-opt.disabled{cursor:default;}
+  .opt-letter{min-width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;opacity:.7;}
+  .quiz-feedback{font-size:13px;padding:12px 16px;border-radius:8px;margin-top:10px;display:none;line-height:1.6;}
+  .quiz-feedback.show{display:block;}
+  .quiz-feedback.ok{background:var(--green-dim);color:var(--green);border:1px solid #1a4a35;}
+  .quiz-feedback.err{background:var(--red-dim);color:var(--red);border:1px solid #5a1020;}
+  #score-display{display:none;text-align:center;padding:28px;background:var(--surface2);border-radius:10px;margin-top:24px;border:1px solid var(--border);}
+  #score-display h3{font-size:24px;color:#fff;margin-bottom:8px;}
+  #score-display p{color:var(--text-muted);font-size:15px;}
+
+  @media(max-width:640px){
+    header{padding:28px 18px 24px;}
+    main{padding:0 16px 60px;}
+    .scope-grid{grid-template-columns:1fr;}
+    .cmp{grid-template-columns:1fr;}
+    .el-fork{flex-direction:column;align-items:center;}
+    .hier-row{gap:8px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">NestJS · Bootcamp</div>
+  <h1>Exception Filters no <span>NestJS</span></h1>
+  <p>Controle total sobre como sua API responde a erros — da camada de exceções global aos filtros customizados por rota.</p>
+</header>
+
+<div class="trilha">
+  <a href="#s1">A Camada de Exceções</a>
+  <a href="#s2">HttpException</a>
+  <a href="#s3">Customizando a Resposta</a>
+  <a href="#s4">Exceções Customizadas</a>
+  <a href="#s5">Built-in HTTP Exceptions</a>
+  <a href="#s6">Machine-readable Error Codes</a>
+  <a href="#s7">Criando Exception Filters</a>
+  <a href="#s8">ArgumentsHost</a>
+  <a href="#s9">Escopos de Aplicação</a>
+  <a href="#s10">Catch Everything</a>
+  <a href="#s11">Herança de Filtros</a>
+  <a href="#s12">Estrutura Final</a>
+  <a href="#quiz">Quiz</a>
+</div>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s1">
+  <div class="sh"><div class="sn">1</div><h2>A Camada de Exceções do NestJS</h2></div>
+
+  <p>O NestJS possui uma <strong>camada de exceções embutida</strong> que captura automaticamente todas as exceções não tratadas na aplicação. Quando seu código lança uma exceção que não é capturada em lugar nenhum, essa camada a pega e envia uma resposta amigável ao cliente.</p>
+
+  <div class="box yellow">
+    <div class="box-title">🏥 Analogia — Pronto-Socorro do Seu Backend</div>
+    <p>Imagine que cada requisição é um paciente entrando no hospital (sua API). Às vezes algo dá errado durante o atendimento — uma exceção é lançada. O <strong>Exceptions Layer</strong> é o setor de emergência: está sempre de plantão, pega qualquer problema que não foi resolvido pelos médicos (seus handlers), e garante que o paciente receba uma resposta estruturada em vez de ser abandonado sem explicação.<br><br>
+    Você pode ter médicos especializados (<strong>Exception Filters customizados</strong>) que tratam casos específicos antes de chegar à emergência geral.</p>
+  </div>
+
+  <!-- VISUAL DA CAMADA -->
+  <div class="exc-layer">
+    <div class="el-block throw">
+      <div class="eb-label">💥 Exceção lançada</div>
+      <div class="eb-sub">Em qualquer ponto: middleware, guard, pipe, handler…</div>
+    </div>
+    <div class="el-arrow">↓</div>
+    <div class="el-block layer">
+      <div class="eb-label">🛡️ Exceptions Layer</div>
+      <div class="eb-sub">Captura toda exceção não tratada — sempre ativa</div>
+    </div>
+    <div class="el-arrow">↓ verifica o tipo da exceção ↓</div>
+    <div class="el-fork">
+      <div class="el-fork-arrow">
+        <div class="fork-line"></div>
+        <div class="el-block builtin">
+          <div class="eb-label" style="color:var(--blue);">HttpException</div>
+          <div class="eb-sub">Usa o status e mensagem da exceção</div>
+        </div>
+      </div>
+      <div class="el-fork-arrow">
+        <div class="fork-line"></div>
+        <div class="el-block custom">
+          <div class="eb-label" style="color:var(--green);">Exception Filter</div>
+          <div class="eb-sub">Seu filtro customizado se aplica</div>
+        </div>
+      </div>
+      <div class="el-fork-arrow">
+        <div class="fork-line"></div>
+        <div class="el-block resp" style="background:var(--red-dim);border-color:var(--red);">
+          <div class="eb-label" style="color:var(--red);">Exceção desconhecida</div>
+          <div class="eb-sub">500 Internal Server Error</div>
+        </div>
+      </div>
+    </div>
+    <div class="el-arrow">↓</div>
+    <div class="el-block resp">
+      <div class="eb-label">📦 Resposta JSON ao cliente</div>
+      <div class="eb-sub">Sempre estruturada, nunca um crash nu</div>
+    </div>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📋 O que a camada faz por padrão</div>
+    <p>Se uma exceção <strong>não reconhecida</strong> (não é <code>HttpException</code> nem herda dela) chegar à camada, o Nest retorna automaticamente:</p>
+  </div>
+
+  <div class="json-resp">
+    {<br>
+    &nbsp;&nbsp;<span class="jk">"statusCode"</span>: <span class="jv-num">500</span>,<br>
+    &nbsp;&nbsp;<span class="jk">"message"</span>: <span class="jv-str">"Internal server error"</span><br>
+    }
+  </div>
+
+  <div class="box green">
+    <div class="box-title">✅ Por que isso é importante?</div>
+    <p>Sem essa camada, qualquer exceção não capturada quebraria o processo Node.js ou deixaria a requisição travada. Com ela, sua API <strong>nunca</strong> expõe stack traces ou crashes ao cliente — sempre retorna JSON bem formado com o código HTTP correto.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s2">
+  <div class="sh"><div class="sn">2</div><h2>HttpException — A Exceção Base</h2></div>
+
+  <p>Para APIs REST, a prática recomendada é lançar <code>HttpException</code> — a classe base do NestJS para erros HTTP. Ela já faz o mapeamento automático para a resposta JSON correta.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">cats.controller.ts — lançando HttpException</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Controller, Get, HttpException, HttpStatus } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {
+
+  <span class="dec">@Get</span>()
+  <span class="kw">async</span> <span class="fn">findAll</span>() {
+    <span class="cm">// Argumento 1: mensagem (string) ou corpo completo (object)</span>
+    <span class="cm">// Argumento 2: status HTTP — use o enum HttpStatus</span>
+    <span class="kw">throw new</span> <span class="ty">HttpException</span>(<span class="str">'Forbidden'</span>, HttpStatus.<span class="prop">FORBIDDEN</span>);
+    <span class="cm">// HttpStatus.FORBIDDEN = 403</span>
+  }
+}</code></pre>
+  </div>
+
+  <p>O cliente recebe:</p>
+  <div class="json-resp">
+    {<br>
+    &nbsp;&nbsp;<span class="jk">"statusCode"</span>: <span class="jv-num">403</span>,<br>
+    &nbsp;&nbsp;<span class="jk">"message"</span>: <span class="jv-str">"Forbidden"</span><br>
+    }
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔧 O construtor do HttpException</div>
+    <p>
+      <strong>Argumento 1 — response</strong>: <code>string</code> ou <code>object</code>. Se string → substitui só o <code>message</code>. Se object → <em>substitui o corpo inteiro</em> da resposta JSON.<br><br>
+      <strong>Argumento 2 — status</strong>: código HTTP. Use <code>HttpStatus.FORBIDDEN</code>, <code>HttpStatus.NOT_FOUND</code>, etc. (enum do <code>@nestjs/common</code>).<br><br>
+      <strong>Argumento 3 — options</strong> (opcional): objeto com <code>cause</code> (erro original para logging) e <code>description</code> (texto extra).
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s3">
+  <div class="sh"><div class="sn">3</div><h2>Customizando a Resposta de Erro</h2></div>
+
+  <p>Você tem controle total sobre o corpo JSON retornado e pode incluir informações extras como a causa original do erro (útil para logging interno).</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">três formas de customizar HttpException</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. Só a mensagem (string simples) ─────────────────</span>
+<span class="kw">throw new</span> <span class="ty">HttpException</span>(<span class="str">'Acesso negado'</span>, HttpStatus.<span class="prop">FORBIDDEN</span>);
+<span class="cm">// → { statusCode: 403, message: "Acesso negado" }</span>
+
+<span class="cm">// ── 2. Corpo completo (object) ─────────────────────────</span>
+<span class="kw">throw new</span> <span class="ty">HttpException</span>(
+  {
+    status: HttpStatus.<span class="prop">FORBIDDEN</span>,
+    error: <span class="str">'Mensagem customizada'</span>,
+    details: <span class="str">'Você não tem permissão para acessar este recurso'</span>,
+  },
+  HttpStatus.<span class="prop">FORBIDDEN</span>,
+);
+<span class="cm">// → { status: 403, error: "Mensagem customizada", details: "..." }</span>
+
+<span class="cm">// ── 3. Com cause (erro original — para logging, não vai na resposta) ──</span>
+<span class="dec">@Get</span>()
+<span class="kw">async</span> <span class="fn">findAll</span>() {
+  <span class="kw">try</span> {
+    <span class="kw">await</span> this.catsService.<span class="fn">findAll</span>();
+  } <span class="kw">catch</span> (error) {
+    <span class="kw">throw new</span> <span class="ty">HttpException</span>(
+      {
+        status: HttpStatus.<span class="prop">FORBIDDEN</span>,
+        error: <span class="str">'Esta ação é proibida'</span>,
+      },
+      HttpStatus.<span class="prop">FORBIDDEN</span>,
+      { cause: error }, <span class="cm">// ← só para logs, nunca aparece na resposta</span>
+    );
+  }
+}</code></pre>
+  </div>
+
+  <div class="box orange">
+    <div class="box-title">⚠️ cause vs errorCode vs description</div>
+    <p>
+      <strong>cause</strong>: o erro original (ex: erro do banco). Vai para logs, <em>nunca</em> aparece na resposta JSON. Útil para rastrear a causa raiz.<br><br>
+      <strong>description</strong>: texto extra para descrição do erro. <em>Aparece</em> na resposta como campo <code>"error"</code>.<br><br>
+      <strong>errorCode</strong>: identificador estável para consumo programático pelo cliente (veremos na seção 6).
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s4">
+  <div class="sh"><div class="sn">4</div><h2>Exceções Customizadas</h2></div>
+
+  <p>Em vez de lançar <code>HttpException</code> diretamente com parâmetros em todo lugar, você pode criar sua própria <strong>hierarquia de exceções</strong> estendendo <code>HttpException</code>. O Nest reconhece qualquer subclasse automaticamente.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">exceptions/forbidden.exception.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { HttpException, HttpStatus } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="cm">// Cria uma exceção de domínio específica da sua aplicação</span>
+<span class="cm">// Estender HttpException garante que o Nest trata automaticamente</span>
+<span class="kw">export class</span> <span class="ty">ForbiddenException</span> <span class="kw">extends</span> <span class="ty">HttpException</span> {
+  <span class="kw">constructor</span>() {
+    <span class="kw">super</span>(<span class="str">'Forbidden'</span>, HttpStatus.<span class="prop">FORBIDDEN</span>);
+  }
+}
+
+<span class="cm">// Outro exemplo: exceção de negócio específica</span>
+<span class="kw">export class</span> <span class="ty">CatNotFoundException</span> <span class="kw">extends</span> <span class="ty">HttpException</span> {
+  <span class="kw">constructor</span>(id: <span class="ty">number</span>) {
+    <span class="kw">super</span>(
+      { message: <span class="str">`Gato com id ${id} não encontrado`</span>, statusCode: <span class="num">404</span> },
+      HttpStatus.<span class="prop">NOT_FOUND</span>,
+    );
+  }
+}
+
+<span class="cm">// Uso: limpo, semântico, sem repetir códigos HTTP espalhados</span>
+<span class="cm">// No controller:</span>
+<span class="cm">// throw new CatNotFoundException(42);</span>
+<span class="cm">// throw new ForbiddenException();</span></code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Por que criar exceções customizadas?</div>
+    <p>
+      <strong>Semântica</strong>: <code>throw new CatNotFoundException(42)</code> é muito mais claro que <code>throw new HttpException('Cat not found', 404)</code> espalhado em 10 lugares.<br><br>
+      <strong>Centralização</strong>: a mensagem, o status e o formato vivem em um único lugar. Para mudar, você edita apenas a classe da exceção.<br><br>
+      <strong>Testabilidade</strong>: você pode capturar por tipo específico: <code>catch (e) { if (e instanceof CatNotFoundException) ... }</code>
+    </p>
+  </div>
+
+  <!-- HIERARQUIA VISUAL -->
+  <div class="hierarchy">
+    <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:16px;">Hierarquia recomendada</div>
+    <div class="hier-root">HttpException<div style="font-size:11px;color:var(--text-muted);font-weight:400;margin-top:3px;">@nestjs/common</div></div>
+    <div class="hier-line"></div>
+    <div class="hier-row">
+      <div class="hier-child">ForbiddenException<div class="hc-code">sua classe</div></div>
+      <div class="hier-child">CatNotFoundException<div class="hc-code">sua classe</div></div>
+      <div class="hier-child">BusinessException<div class="hc-code">sua classe base</div></div>
+      <div class="hier-child">PaymentException<div class="hc-code">herda de Business</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s5">
+  <div class="sh"><div class="sn">5</div><h2>Built-in HTTP Exceptions</h2></div>
+
+  <p>Antes de criar exceções customizadas, verifique se o NestJS já tem uma pronta. Todas herdam de <code>HttpException</code> e estão disponíveis em <code>@nestjs/common</code>:</p>
+
+  <table class="http-table">
+    <thead><tr><th>Classe</th><th>Status</th><th>Quando usar</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">BadRequestException</td><td class="code">400</td><td>Dados inválidos enviados pelo cliente</td></tr>
+      <tr><td class="mono">UnauthorizedException</td><td class="code">401</td><td>Não autenticado — sem token ou token inválido</td></tr>
+      <tr><td class="mono">ForbiddenException</td><td class="code">403</td><td>Autenticado mas sem permissão para o recurso</td></tr>
+      <tr><td class="mono">NotFoundException</td><td class="code">404</td><td>Recurso não encontrado no banco ou sistema</td></tr>
+      <tr><td class="mono">ConflictException</td><td class="code">409</td><td>Conflito de dados (ex: e-mail já cadastrado)</td></tr>
+      <tr><td class="mono">UnprocessableEntityException</td><td class="code">422</td><td>Dados válidos sintaticamente mas inválidos semanticamente</td></tr>
+      <tr><td class="mono">InternalServerErrorException</td><td class="code">500</td><td>Erro inesperado do servidor</td></tr>
+      <tr><td class="mono">ServiceUnavailableException</td><td class="code">503</td><td>Serviço temporariamente indisponível</td></tr>
+      <tr><td class="mono">GatewayTimeoutException</td><td class="code">504</td><td>Serviço upstream demorou demais</td></tr>
+      <tr><td class="mono">RequestTimeoutException</td><td class="code">408</td><td>Requisição demorou demais</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">uso com options — message, cause, description</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// Todas as built-in exceptions aceitam options</span>
+<span class="kw">throw new</span> <span class="ty">BadRequestException</span>(<span class="str">'Algo errado aconteceu'</span>, {
+  cause: <span class="kw">new</span> <span class="ty">Error</span>(<span class="str">'Erro interno original'</span>),  <span class="cm">// para logging</span>
+  description: <span class="str">'Descrição detalhada do erro'</span>,   <span class="cm">// aparece como "error" na resposta</span>
+});
+<span class="cm">// Resposta: { message: "Algo errado aconteceu", error: "Descrição detalhada", statusCode: 400 }</span>
+
+<span class="kw">throw new</span> <span class="ty">NotFoundException</span>(<span class="str">`Usuário com id 42 não encontrado`</span>);
+<span class="cm">// Resposta: { message: "Usuário com id 42 não encontrado", statusCode: 404 }</span>
+
+<span class="kw">throw new</span> <span class="ty">ConflictException</span>(<span class="str">'E-mail já está em uso'</span>);
+<span class="cm">// Resposta: { message: "E-mail já está em uso", statusCode: 409 }</span></code></pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s6">
+  <div class="sh"><div class="sn">6</div><h2>Machine-readable Error Codes</h2></div>
+
+  <p>Status HTTP e mensagens de texto são bons para humanos, mas difíceis para o frontend processar programaticamente. Quando dois erros diferentes retornam o mesmo <code>400 Bad Request</code>, o cliente precisa <em>parsear a mensagem como string</em> para diferenciá-los — frágil e ruim. A solução é o <strong>errorCode</strong>: um identificador estável e legível por máquina.</p>
+
+  <div class="cmp">
+    <div class="cmp-col">
+      <div class="cmp-h bad">❌ Sem errorCode — frágil</div>
+      <pre><code><span class="cm">// Frontend precisa fazer:</span>
+<span class="kw">if</span> (error.message ===
+    <span class="str">'Password is too weak'</span>) {
+  <span class="cm">// mostra dica de senha</span>
+} <span class="kw">else if</span> (error.message ===
+    <span class="str">'Invalid email format'</span>) {
+  <span class="cm">// mostra erro de e-mail</span>
+}
+<span class="cm">// 💀 Qualquer mudança na mensagem</span>
+<span class="cm">// quebra o frontend silenciosamente</span></code></pre>
+    </div>
+    <div class="cmp-col">
+      <div class="cmp-h good">✅ Com errorCode — robusto</div>
+      <pre><code><span class="cm">// Frontend faz:</span>
+<span class="kw">if</span> (error.errorCode ===
+    <span class="str">'WEAK_PASSWORD'</span>) {
+  <span class="cm">// mostra dica de senha</span>
+} <span class="kw">else if</span> (error.errorCode ===
+    <span class="str">'INVALID_EMAIL'</span>) {
+  <span class="cm">// mostra erro de e-mail</span>
+}
+<span class="cm">// ✅ Mensagem pode mudar livremente</span>
+<span class="cm">// sem afetar o frontend</span></code></pre>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">usando errorCode nas exceções</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// Em BadRequestException e qualquer HttpException</span>
+<span class="kw">throw new</span> <span class="ty">BadRequestException</span>(<span class="str">'Senha muito fraca'</span>, {
+  errorCode: <span class="str">'WEAK_PASSWORD'</span>,  <span class="cm">// ← identificador estável</span>
+});
+<span class="cm">// Resposta:</span>
+<span class="cm">// { message: "Senha muito fraca", errorCode: "WEAK_PASSWORD", statusCode: 400 }</span>
+
+<span class="cm">// Na própria HttpException</span>
+<span class="kw">throw new</span> <span class="ty">HttpException</span>(<span class="str">'Forbidden'</span>, HttpStatus.<span class="prop">FORBIDDEN</span>, {
+  errorCode: <span class="str">'ACCOUNT_SUSPENDED'</span>,
+});
+<span class="cm">// Resposta: { message: "Forbidden", errorCode: "ACCOUNT_SUSPENDED", statusCode: 403 }</span>
+
+<span class="cm">// Combinando tudo</span>
+<span class="kw">throw new</span> <span class="ty">UnprocessableEntityException</span>(<span class="str">'CPF inválido'</span>, {
+  cause: <span class="kw">new</span> <span class="ty">Error</span>(<span class="str">'validation.cpf.invalid'</span>),  <span class="cm">// para log, não aparece na resp</span>
+  description: <span class="str">'O CPF informado não é válido'</span>,   <span class="cm">// aparece como "error"</span>
+  errorCode: <span class="str">'INVALID_CPF'</span>,                     <span class="cm">// identificador para o cliente</span>
+});</code></pre>
+  </div>
+
+  <div class="box teal">
+    <div class="box-title">💡 Convenção para errorCodes</div>
+    <p>Use <code>SCREAMING_SNAKE_CASE</code> e prefixos por domínio para evitar colisões:<br><br>
+    <code>AUTH_TOKEN_EXPIRED</code>, <code>AUTH_INVALID_CREDENTIALS</code><br>
+    <code>CAT_NOT_FOUND</code>, <code>CAT_ALREADY_EXISTS</code><br>
+    <code>PAYMENT_DECLINED</code>, <code>PAYMENT_INSUFFICIENT_FUNDS</code>
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s7">
+  <div class="sh"><div class="sn">7</div><h2>Criando Exception Filters Customizados</h2></div>
+
+  <p>Para ter controle total sobre o formato da resposta, logging, ou lógica especial, você cria um <strong>Exception Filter</strong>. Ele implementa a interface <code>ExceptionFilter</code> e usa <code>@Catch()</code> para declarar quais tipos de exceção captura.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">common/filters/http-exception.filter.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  ExceptionFilter, Catch, ArgumentsHost, HttpException
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { Request, Response } <span class="kw">from</span> <span class="str">'express'</span>;
+
+<span class="cm">// @Catch(HttpException) → este filtro só captura HttpException e subclasses</span>
+<span class="dec">@Catch</span>(<span class="ty">HttpException</span>)
+<span class="kw">export class</span> <span class="ty">HttpExceptionFilter</span> <span class="kw">implements</span> <span class="ty">ExceptionFilter</span> {
+
+  <span class="cm">// catch() é o método obrigatório da interface ExceptionFilter</span>
+  <span class="cm">// exception → a exceção capturada (tipada como HttpException)</span>
+  <span class="cm">// host → acesso ao contexto de execução (HTTP, WebSocket, etc.)</span>
+  <span class="fn">catch</span>(exception: <span class="ty">HttpException</span>, host: <span class="ty">ArgumentsHost</span>) {
+
+    <span class="cm">// Muda o contexto para HTTP (pois pode ser WS ou microserviço)</span>
+    <span class="kw">const</span> ctx = host.<span class="fn">switchToHttp</span>();
+
+    <span class="cm">// Extrai os objetos de request e response do Express</span>
+    <span class="kw">const</span> response = ctx.<span class="fn">getResponse</span>&lt;<span class="ty">Response</span>&gt;();
+    <span class="kw">const</span> request  = ctx.<span class="fn">getRequest</span>&lt;<span class="ty">Request</span>&gt;();
+
+    <span class="cm">// getStatus() retorna o código HTTP da exceção</span>
+    <span class="kw">const</span> status = exception.<span class="fn">getStatus</span>();
+
+    <span class="cm">// Monta resposta totalmente customizada</span>
+    response
+      .<span class="fn">status</span>(status)
+      .<span class="fn">json</span>({
+        statusCode: status,
+        timestamp: <span class="kw">new</span> <span class="ty">Date</span>().<span class="fn">toISOString</span>(),
+        path: request.url,       <span class="cm">// qual rota gerou o erro</span>
+        method: request.method,  <span class="cm">// qual método HTTP</span>
+      });
+  }
+}</code></pre>
+  </div>
+
+  <p>A resposta agora terá o formato:</p>
+  <div class="json-resp">
+    {<br>
+    &nbsp;&nbsp;<span class="jk">"statusCode"</span>: <span class="jv-num">403</span>,<br>
+    &nbsp;&nbsp;<span class="jk">"timestamp"</span>: <span class="jv-str">"2026-09-27T10:30:00.000Z"</span>,<br>
+    &nbsp;&nbsp;<span class="jk">"path"</span>: <span class="jv-str">"/cats"</span>,<br>
+    &nbsp;&nbsp;<span class="jk">"method"</span>: <span class="jv-str">"GET"</span><br>
+    }
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ @Catch() define o que o filtro captura</div>
+    <p>
+      <code>@Catch(HttpException)</code> → captura HttpException e todas as subclasses (NotFoundException, ForbiddenException, etc.)<br>
+      <code>@Catch(NotFoundException)</code> → captura apenas NotFoundException<br>
+      <code>@Catch(TypeError, RangeError)</code> → aceita múltiplos tipos separados por vírgula<br>
+      <code>@Catch()</code> → captura <em>tudo</em> (sem parâmetro = catch-all)
+    </p>
+  </div>
+
+  <div class="box purple">
+    <div class="box-title">🔌 Exception Filter com Injeção de Dependência</div>
+    <p>Como qualquer classe com <code>@Injectable()</code>, o filtro pode injetar services no construtor — útil para integrar com um serviço de logging:</p>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">exception filter com logging via DI</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Injectable } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Catch</span>(<span class="ty">HttpException</span>)
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="ty">HttpExceptionFilter</span> <span class="kw">implements</span> <span class="ty">ExceptionFilter</span> {
+
+  <span class="cm">// Injeta um LogService para registrar os erros</span>
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> logger: <span class="ty">LogService</span>) {}
+
+  <span class="fn">catch</span>(exception: <span class="ty">HttpException</span>, host: <span class="ty">ArgumentsHost</span>) {
+    <span class="kw">const</span> ctx    = host.<span class="fn">switchToHttp</span>();
+    <span class="kw">const</span> status = exception.<span class="fn">getStatus</span>();
+
+    <span class="cm">// Loga o erro com detalhes internos (nunca vai para o cliente)</span>
+    this.logger.<span class="fn">error</span>({
+      statusCode: status,
+      message: exception.<span class="fn">message</span>,
+      stack: exception.stack,
+    });
+
+    ctx.<span class="fn">getResponse</span>().<span class="fn">status</span>(status).<span class="fn">json</span>({
+      statusCode: status,
+      message: exception.<span class="fn">getMessage</span>(),
+      timestamp: <span class="kw">new</span> <span class="ty">Date</span>().<span class="fn">toISOString</span>(),
+    });
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s8">
+  <div class="sh"><div class="sn">8</div><h2>ArgumentsHost — O Contexto Universal</h2></div>
+
+  <p>O parâmetro <code>host: ArgumentsHost</code> no método <code>catch()</code> é uma abstração que funciona em qualquer contexto do Nest: HTTP, WebSocket, microserviço. Por isso, antes de usar <code>request</code> e <code>response</code>, você sempre chama <code>switchToHttp()</code>.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">ArgumentsHost em detalhe</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="fn">catch</span>(exception: <span class="ty">HttpException</span>, host: <span class="ty">ArgumentsHost</span>) {
+
+  <span class="cm">// ── Para contexto HTTP (Express/Fastify) ──────────────</span>
+  <span class="kw">const</span> ctx      = host.<span class="fn">switchToHttp</span>();
+  <span class="kw">const</span> request  = ctx.<span class="fn">getRequest</span>&lt;<span class="ty">Request</span>&gt;();
+  <span class="kw">const</span> response = ctx.<span class="fn">getResponse</span>&lt;<span class="ty">Response</span>&gt;();
+
+  <span class="cm">// ── Para WebSocket ────────────────────────────────────</span>
+  <span class="kw">const</span> wsCtx  = host.<span class="fn">switchToWs</span>();
+  <span class="kw">const</span> client = wsCtx.<span class="fn">getClient</span>();
+  <span class="kw">const</span> data   = wsCtx.<span class="fn">getData</span>();
+
+  <span class="cm">// ── Para RPC/Microserviços ────────────────────────────</span>
+  <span class="kw">const</span> rpcCtx = host.<span class="fn">switchToRpc</span>();
+  <span class="kw">const</span> data2  = rpcCtx.<span class="fn">getData</span>();
+
+  <span class="cm">// ── Verificar o tipo de contexto antes de trocar ──────</span>
+  <span class="kw">const</span> type = host.<span class="fn">getType</span>(); <span class="cm">// 'http' | 'ws' | 'rpc'</span>
+  <span class="kw">if</span> (type === <span class="str">'http'</span>) {
+    <span class="cm">// trata HTTP</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="box blue">
+    <div class="box-title">📖 Por que essa abstração existe?</div>
+    <p>Um Exception Filter pode ser escrito uma vez e funcionar em HTTP, WebSocket e microserviços. O <code>ArgumentsHost</code> abstrai o contexto — você troca para o tipo certo quando precisar. Na prática, para APIs REST, você sempre usará <code>switchToHttp()</code>.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s9">
+  <div class="sh"><div class="sn">9</div><h2>Escopos de Aplicação — Onde Aplicar o Filtro</h2></div>
+
+  <p>Exception Filters podem ser aplicados em três escopos diferentes, do mais específico ao mais amplo:</p>
+
+  <div class="scope-grid">
+    <div class="scope-card method">
+      <span class="scope-tag">Method-scoped</span>
+      <div class="scope-icon">🎯</div>
+      <h4>Por Método</h4>
+      <p>Aplica apenas no handler específico do controller. O mais granular.</p>
+    </div>
+    <div class="scope-card controller">
+      <span class="scope-tag">Controller-scoped</span>
+      <div class="scope-icon">🗂️</div>
+      <h4>Por Controller</h4>
+      <p>Aplica em todos os handlers do controller. Útil por domínio.</p>
+    </div>
+    <div class="scope-card global">
+      <span class="scope-tag">Global-scoped</span>
+      <div class="scope-icon">🌐</div>
+      <h4>Global</h4>
+      <p>Aplica em toda a aplicação — toda rota, todo controller.</p>
+    </div>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">os três escopos em código</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="cm">// ── 1. METHOD-SCOPED: só em um método ────────────────────</span>
+<span class="dec">@Post</span>()
+<span class="dec">@UseFilters</span>(<span class="ty">HttpExceptionFilter</span>)   <span class="cm">// ← passa a CLASSE (não instância)</span>
+<span class="kw">async</span> <span class="fn">create</span>(<span class="dec">@Body</span>() dto: <span class="ty">CreateCatDto</span>) {
+  <span class="kw">throw new</span> <span class="ty">ForbiddenException</span>();
+}
+
+<span class="cm">// Pode passar instância também, mas classe é melhor (Nest reutiliza)</span>
+<span class="dec">@UseFilters</span>(<span class="kw">new</span> <span class="ty">HttpExceptionFilter</span>())  <span class="cm">// ← instância: cria novo objeto todo acesso</span>
+
+<span class="cm">// ── 2. CONTROLLER-SCOPED: todos os métodos do controller ──</span>
+<span class="dec">@Controller</span>(<span class="str">'cats'</span>)
+<span class="dec">@UseFilters</span>(<span class="ty">HttpExceptionFilter</span>)
+<span class="kw">export class</span> <span class="ty">CatsController</span> {}
+
+<span class="cm">// ── 3a. GLOBAL via main.ts (sem DI!) ─────────────────────</span>
+<span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>(<span class="ty">AppModule</span>);
+app.<span class="fn">useGlobalFilters</span>(<span class="kw">new</span> <span class="ty">HttpExceptionFilter</span>());
+<span class="cm">// ❌ Não suporta DI — o filtro não pode injetar services</span>
+
+<span class="cm">// ── 3b. GLOBAL via módulo (COM DI!) ──────────────────────</span>
+<span class="cm">// app.module.ts</span>
+<span class="kw">import</span> { APP_FILTER } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Module</span>({
+  providers: [
+    {
+      provide: APP_FILTER,
+      useClass: <span class="ty">HttpExceptionFilter</span>, <span class="cm">// ← global E com DI</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="box green">
+    <div class="box-title">💡 Classe vs Instância no @UseFilters()</div>
+    <p>Prefira sempre passar a <strong>classe</strong> em vez da instância: <code>@UseFilters(HttpExceptionFilter)</code>. O Nest reutiliza a mesma instância para todas as requisições, economizando memória. Ao passar <code>new HttpExceptionFilter()</code>, um novo objeto é criado a cada invocação.</p>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ app.useGlobalFilters() não tem DI</div>
+    <p>Registrar um filtro via <code>app.useGlobalFilters()</code> no <code>main.ts</code> acontece fora do contexto de qualquer módulo — o DI Container do Nest não está disponível ali. Se seu filtro precisa injetar um <code>LogService</code> ou outro provider, use obrigatoriamente o <strong>token APP_FILTER no módulo</strong>.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s10">
+  <div class="sh"><div class="sn">10</div><h2>Catch Everything — Capturando Tudo</h2></div>
+
+  <p>Para capturar <strong>qualquer</strong> exceção não tratada independente do tipo — incluindo erros JavaScript puros como <code>TypeError</code> — use <code>@Catch()</code> sem argumentos. O exemplo abaixo usa o <strong>HTTP Adapter</strong>, tornando o filtro portável entre Express e Fastify.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">common/filters/catch-everything.filter.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> {
+  ExceptionFilter, Catch, ArgumentsHost,
+  HttpException, HttpStatus
+} <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { HttpAdapterHost } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="cm">// @Catch() sem parâmetros = captura TUDO</span>
+<span class="dec">@Catch</span>()
+<span class="kw">export class</span> <span class="ty">CatchEverythingFilter</span> <span class="kw">implements</span> <span class="ty">ExceptionFilter</span> {
+
+  <span class="cm">// HttpAdapterHost: abstração que funciona com Express E Fastify</span>
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> httpAdapterHost: <span class="ty">HttpAdapterHost</span>) {}
+
+  <span class="cm">// exception: unknown → pode ser QUALQUER coisa: Error, string, null…</span>
+  <span class="fn">catch</span>(exception: <span class="ty">unknown</span>, host: <span class="ty">ArgumentsHost</span>): <span class="ty">void</span> {
+    <span class="kw">const</span> { httpAdapter } = this.httpAdapterHost;
+    <span class="kw">const</span> ctx = host.<span class="fn">switchToHttp</span>();
+
+    <span class="cm">// Verifica se é HttpException para pegar o status correto</span>
+    <span class="cm">// Qualquer outra coisa → 500 Internal Server Error</span>
+    <span class="kw">const</span> httpStatus =
+      exception <span class="kw">instanceof</span> <span class="ty">HttpException</span>
+        ? exception.<span class="fn">getStatus</span>()
+        : HttpStatus.<span class="prop">INTERNAL_SERVER_ERROR</span>;
+
+    <span class="kw">const</span> responseBody = {
+      statusCode: httpStatus,
+      timestamp: <span class="kw">new</span> <span class="ty">Date</span>().<span class="fn">toISOString</span>(),
+      <span class="cm">// httpAdapter.getRequestUrl() funciona em Express e Fastify</span>
+      path: httpAdapter.<span class="fn">getRequestUrl</span>(ctx.<span class="fn">getRequest</span>()),
+    };
+
+    <span class="cm">// httpAdapter.reply() também é agnóstico de plataforma</span>
+    httpAdapter.<span class="fn">reply</span>(ctx.<span class="fn">getResponse</span>(), responseBody, httpStatus);
+  }
+}</code></pre>
+  </div>
+
+  <div class="box red">
+    <div class="box-title">⚠️ Ordem importa com catch-everything + específico</div>
+    <p>Ao usar um filtro catch-all junto com filtros específicos, declare o catch-all <strong>primeiro</strong> no array. O mais específico precisa ter chance de capturar antes que o geral entre em ação. No <code>APP_FILTER</code>, o primeiro da lista tem menor prioridade — então coloque o catch-all antes dos específicos.</p>
+  </div>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">registrando catch-all global com DI — app.module.ts</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { APP_FILTER } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Module</span>({
+  providers: [
+    <span class="cm">// Catch-all primeiro (prioridade mais baixa)</span>
+    { provide: APP_FILTER, useClass: <span class="ty">CatchEverythingFilter</span> },
+
+    <span class="cm">// Específico depois (prioridade mais alta — captura antes)</span>
+    { provide: APP_FILTER, useClass: <span class="ty">HttpExceptionFilter</span> },
+  ],
+})
+<span class="kw">export class</span> <span class="ty">AppModule</span> {}</code></pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s11">
+  <div class="sh"><div class="sn">11</div><h2>Herança — Estendendo o Filtro Base</h2></div>
+
+  <p>Em vez de criar um filtro do zero, você pode <strong>estender o filtro global embutido</strong> do NestJS (<code>BaseExceptionFilter</code>) e sobrescrever apenas o que precisa mudar — adicionando logging, por exemplo, sem reescrever toda a lógica de resposta.</p>
+
+  <div class="cb">
+    <div class="ch"><span class="cf">common/filters/all-exceptions.filter.ts — herança</span><span class="cl">TypeScript</span></div>
+    <pre><code><span class="kw">import</span> { Catch, ArgumentsHost } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { BaseExceptionFilter } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Catch</span>()
+<span class="kw">export class</span> <span class="ty">AllExceptionsFilter</span> <span class="kw">extends</span> <span class="ty">BaseExceptionFilter</span> {
+
+  <span class="fn">catch</span>(exception: <span class="ty">unknown</span>, host: <span class="ty">ArgumentsHost</span>) {
+    <span class="cm">// Adicione sua lógica ANTES de delegar ao filtro base</span>
+    console.<span class="fn">error</span>(<span class="str">'[AllExceptionsFilter]'</span>, exception);
+
+    <span class="cm">// super.catch() delega ao comportamento padrão do Nest</span>
+    <span class="cm">// Ele já sabe tratar HttpException, erros desconhecidos, etc.</span>
+    <span class="kw">super</span>.<span class="fn">catch</span>(exception, host);
+  }
+}
+
+<span class="cm">// ── Registrando como global no main.ts ─────────────────</span>
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> NestFactory.<span class="fn">create</span>(<span class="ty">AppModule</span>);
+
+  <span class="cm">// Precisa passar o HttpAdapter para BaseExceptionFilter</span>
+  <span class="kw">const</span> { httpAdapter } = app.<span class="fn">get</span>(<span class="ty">HttpAdapterHost</span>);
+  app.<span class="fn">useGlobalFilters</span>(<span class="kw">new</span> <span class="ty">AllExceptionsFilter</span>(httpAdapter));
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>(<span class="num">3000</span>);
+}</code></pre>
+  </div>
+
+  <div class="box yellow">
+    <div class="box-title">⚠️ Não instancie filtros filhos com new em @UseFilters</div>
+    <p>Filtros que estendem <code>BaseExceptionFilter</code> com escopo de método ou controller <strong>não devem</strong> ser instanciados manualmente com <code>new</code>. Deixe o framework instanciar para manter o DI funcionando corretamente. Apenas filtros globais no <code>main.ts</code> precisam de instanciação manual (com <code>httpAdapter</code>).</p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="s12">
+  <div class="sh"><div class="sn">12</div><h2>Estrutura Final do Projeto</h2></div>
+
+  <div class="folder-tree">
+    <span class="ft-dir">src/</span><br>
+    <span class="ft-dir">├── common/</span><br>
+    <span class="ft-dir">│   ├── exceptions/</span><br>
+    <span class="ft-hi">│   │   ├── forbidden.exception.ts</span><span class="ft-hi">        ← extends HttpException</span><br>
+    <span class="ft-hi">│   │   └── cat-not-found.exception.ts</span><span class="ft-hi">   ← extends HttpException</span><br>
+    <span class="ft-dir">│   └── filters/</span><br>
+    <span class="ft-hi">│       ├── http-exception.filter.ts</span><span class="ft-hi">     ← @Catch(HttpException)</span><br>
+    <span class="ft-hi">│       ├── catch-everything.filter.ts</span><span class="ft-hi">   ← @Catch() — catch-all</span><br>
+    <span class="ft-hi">│       └── all-exceptions.filter.ts</span><span class="ft-hi">     ← extends BaseExceptionFilter</span><br>
+    <span class="ft-dir">├── cats/</span><br>
+    <span class="ft-file">│   ├── cats.controller.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← @UseFilters() por método ou controller</span><br>
+    <span class="ft-file">│   └── cats.module.ts</span><br>
+    <span class="ft-file">├── app.module.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← APP_FILTER para filtros globais com DI</span><br>
+    <span class="ft-file">└── main.ts</span><span style="color:var(--text-muted);font-size:11px;"> ← useGlobalFilters() para filtros sem DI</span>
+  </div>
+
+  <hr>
+
+  <div class="box red">
+    <div class="box-title">🗺️ Mapa Mental — Tudo sobre Exception Filters</div>
+    <p>
+      <strong>Exceptions Layer</strong> → sempre ativa, captura tudo não tratado<br>
+      <strong>HttpException</strong> → classe base para erros HTTP no Nest<br>
+      <strong>HttpStatus</strong> → enum com todos os códigos HTTP<br>
+      <strong>cause</strong> → erro original para logging, nunca aparece na resposta<br>
+      <strong>errorCode</strong> → identificador estável legível por máquina, aparece na resposta<br>
+      <strong>Exceções customizadas</strong> → extends HttpException, semântica de domínio<br>
+      <strong>Built-in exceptions</strong> → BadRequestException, NotFoundException, etc.<br>
+      <strong>@Catch(Tipo)</strong> → define quais exceções o filtro captura<br>
+      <strong>@Catch()</strong> → captura absolutamente tudo<br>
+      <strong>ExceptionFilter</strong> → interface que o filtro implementa (método catch)<br>
+      <strong>ArgumentsHost</strong> → acessa req/res via switchToHttp()<br>
+      <strong>@UseFilters()</strong> → aplica filtro em método ou controller<br>
+      <strong>useGlobalFilters()</strong> → global mas sem DI<br>
+      <strong>APP_FILTER</strong> → global COM DI (via providers no módulo)<br>
+      <strong>BaseExceptionFilter</strong> → filtro base para estender e adicionar comportamento
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ -->
+<section id="quiz" class="quiz-section">
+  <h2>🎯 Quiz — Testa seu Domínio de Exception Filters</h2>
+  <p>7 perguntas para solidificar o conteúdo. Sem consultar as seções acima!</p>
+
+  <div class="quiz-q" id="q1">
+    <p>1. Você lança um <code>TypeError</code> dentro de um service (não herda de <code>HttpException</code>). O que o NestJS retorna ao cliente por padrão?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(1,'a')"><span class="opt-letter">A</span> O stack trace completo do erro, para facilitar o debug</button>
+      <button class="quiz-opt" onclick="answer(1,'b')"><span class="opt-letter">B</span> <code>{ "statusCode": 500, "message": "Internal server error" }</code></button>
+      <button class="quiz-opt" onclick="answer(1,'c')"><span class="opt-letter">C</span> Nada — a requisição trava indefinidamente</button>
+      <button class="quiz-opt" onclick="answer(1,'d')"><span class="opt-letter">D</span> <code>{ "statusCode": 400, "message": "Bad Request" }</code></button>
+    </div>
+    <div class="quiz-feedback" id="fb1"></div>
+  </div>
+
+  <div class="quiz-q" id="q2">
+    <p>2. Qual é a diferença entre <code>cause</code> e <code>errorCode</code> nas opções do <code>HttpException</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(2,'a')"><span class="opt-letter">A</span> São sinônimos — tanto cause quanto errorCode aparecem na resposta JSON</button>
+      <button class="quiz-opt" onclick="answer(2,'b')"><span class="opt-letter">B</span> cause é para o cliente identificar o erro; errorCode é para logging interno</button>
+      <button class="quiz-opt" onclick="answer(2,'c')"><span class="opt-letter">C</span> cause é para logging interno (nunca vai na resposta); errorCode é um identificador estável que aparece na resposta para consumo programático pelo cliente</button>
+      <button class="quiz-opt" onclick="answer(2,'d')"><span class="opt-letter">D</span> Ambos são internos — nenhum deles aparece na resposta enviada ao cliente</button>
+    </div>
+    <div class="quiz-feedback" id="fb2"></div>
+  </div>
+
+  <div class="quiz-q" id="q3">
+    <p>3. Você criou um <code>HttpExceptionFilter</code> com <code>@Catch(HttpException)</code>. Ele capturará uma <code>NotFoundException</code> lançada no código?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(3,'a')"><span class="opt-letter">A</span> Não — @Catch(HttpException) só captura a classe HttpException exata, não subclasses</button>
+      <button class="quiz-opt" onclick="answer(3,'b')"><span class="opt-letter">B</span> Sim — NotFoundException herda de HttpException, então o filtro a captura</button>
+      <button class="quiz-opt" onclick="answer(3,'c')"><span class="opt-letter">C</span> Somente se NotFoundException estiver explicitamente listada no @Catch()</button>
+      <button class="quiz-opt" onclick="answer(3,'d')"><span class="opt-letter">D</span> Depende do escopo (method, controller ou global) do filtro</button>
+    </div>
+    <div class="quiz-feedback" id="fb3"></div>
+  </div>
+
+  <div class="quiz-q" id="q4">
+    <p>4. Seu filtro global precisa injetar um <code>LogService</code> para registrar erros. Qual abordagem funciona corretamente?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(4,'a')"><span class="opt-letter">A</span> <code>app.useGlobalFilters(new MyFilter(logService))</code> no main.ts</button>
+      <button class="quiz-opt" onclick="answer(4,'b')"><span class="opt-letter">B</span> Registrar com o token <code>APP_FILTER</code> e <code>useClass: MyFilter</code> no array providers de um módulo</button>
+      <button class="quiz-opt" onclick="answer(4,'c')"><span class="opt-letter">C</span> Declarar o filtro em <code>controllers: []</code> do módulo</button>
+      <button class="quiz-opt" onclick="answer(4,'d')"><span class="opt-letter">D</span> As duas opções A e B funcionam igualmente para DI</button>
+    </div>
+    <div class="quiz-feedback" id="fb4"></div>
+  </div>
+
+  <div class="quiz-q" id="q5">
+    <p>5. Qual é a vantagem de passar a <strong>classe</strong> para <code>@UseFilters(HttpExceptionFilter)</code> em vez de uma <strong>instância</strong> <code>@UseFilters(new HttpExceptionFilter())</code>?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(5,'a')"><span class="opt-letter">A</span> Com a classe, o filtro executa mais rápido pois não usa orientação a objetos</button>
+      <button class="quiz-opt" onclick="answer(5,'b')"><span class="opt-letter">B</span> Passando a classe, o Nest gerencia a instanciação e pode reutilizar a mesma instância, economizando memória</button>
+      <button class="quiz-opt" onclick="answer(5,'c')"><span class="opt-letter">C</span> A classe permite que o filtro capture mais tipos de exceção</button>
+      <button class="quiz-opt" onclick="answer(5,'d')"><span class="opt-letter">D</span> Não há diferença — as duas formas são equivalentes em todos os aspectos</button>
+    </div>
+    <div class="quiz-feedback" id="fb5"></div>
+  </div>
+
+  <div class="quiz-q" id="q6">
+    <p>6. Para que serve o <code>ArgumentsHost</code> e por que ele chama <code>switchToHttp()</code> antes de acessar request e response?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(6,'a')"><span class="opt-letter">A</span> É apenas uma nomenclatura do Express — sem significado especial para o Nest</button>
+      <button class="quiz-opt" onclick="answer(6,'b')"><span class="opt-letter">B</span> ArgumentsHost é uma abstração que funciona em HTTP, WebSocket e microserviços. switchToHttp() é necessário para obter os objetos corretos do contexto HTTP especificamente</button>
+      <button class="quiz-opt" onclick="answer(6,'c')"><span class="opt-letter">C</span> switchToHttp() converte automaticamente a exceção para o formato HTTP</button>
+      <button class="quiz-opt" onclick="answer(6,'d')"><span class="opt-letter">D</span> ArgumentsHost só é necessário em filtros globais, não nos de método</button>
+    </div>
+    <div class="quiz-feedback" id="fb6"></div>
+  </div>
+
+  <div class="quiz-q" id="q7">
+    <p>7. Você quer que um filtro adicione logging mas mantenha todo o comportamento padrão de resposta do NestJS. Qual é a abordagem mais adequada?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(7,'a')"><span class="opt-letter">A</span> Criar um filtro do zero implementando ExceptionFilter e replicar toda a lógica do Nest</button>
+      <button class="quiz-opt" onclick="answer(7,'b')"><span class="opt-letter">B</span> Estender <code>BaseExceptionFilter</code>, adicionar o logging antes de chamar <code>super.catch(exception, host)</code></button>
+      <button class="quiz-opt" onclick="answer(7,'c')"><span class="opt-letter">C</span> Adicionar o logging diretamente no constructor do filtro base</button>
+      <button class="quiz-opt" onclick="answer(7,'d')"><span class="opt-letter">D</span> Não é possível adicionar comportamento extra sem reescrever o filtro completo</button>
+    </div>
+    <div class="quiz-feedback" id="fb7"></div>
+  </div>
+
+  <div id="score-display">
+    <h3 id="score-text"></h3>
+    <p id="score-msg"></p>
+  </div>
+</section>
+
+</main>
+
+<script>
+const answers={1:'b',2:'c',3:'b',4:'b',5:'b',6:'b',7:'b'};
+const feedbacks={
+  1:{
+    ok:'✅ Correto! Qualquer exceção que não herda de HttpException é tratada como erro desconhecido. O Nest retorna automaticamente 500 com a mensagem padrão, protegendo detalhes internos.',
+    err:'❌ Quando uma exceção não reconhecida (não herda de HttpException) chega à camada, o Nest sempre retorna { statusCode: 500, message: "Internal server error" }. Nunca expõe stack traces ao cliente.'
+  },
+  2:{
+    ok:'✅ Exato! cause é informação interna para logging — ajuda a rastrear a origem do erro mas nunca vai na resposta. errorCode é um identificador estável para o cliente, aparece no JSON de resposta e permite branching programático sem depender de mensagens de texto.',
+    err:'❌ A distinção é: cause serve para logging interno (o erro original que causou a HttpException — nunca serializado na resposta). errorCode é um identificador para o cliente processar programaticamente, aparece no corpo JSON da resposta.'
+  },
+  3:{
+    ok:'✅ Perfeito! @Catch(HttpException) captura a classe declarada E todas as subclasses. Como NotFoundException, ForbiddenException, BadRequestException, etc. herdam de HttpException, todas serão capturadas.',
+    err:'❌ @Catch(TipoBase) captura o tipo declarado e todas as suas subclasses. NotFoundException herda de HttpException, então um filtro com @Catch(HttpException) a captura normalmente — sem precisar listá-la explicitamente.'
+  },
+  4:{
+    ok:'✅ Certo! O token APP_FILTER no array providers de um módulo é a única forma de ter um filtro global com DI funcionando. app.useGlobalFilters() no main.ts opera fora do contexto do DI Container.',
+    err:'❌ app.useGlobalFilters() no main.ts opera fora do módulo, sem acesso ao DI Container — não consegue injetar services. Para DI em filtros globais, use { provide: APP_FILTER, useClass: MyFilter } no array providers de um módulo.'
+  },
+  5:{
+    ok:'✅ Correto! Passando a classe, o NestJS gerencia o ciclo de vida e pode compartilhar uma única instância entre todos os pontos que usam o filtro. Com new, um objeto novo é criado a cada uso — desperdício de memória.',
+    err:'❌ A diferença está no gerenciamento de memória: passando a classe, o Nest reutiliza a mesma instância. Passando new HttpExceptionFilter(), um objeto novo é criado a cada invocação. Prefira sempre a classe.'
+  },
+  6:{
+    ok:'✅ Exato! ArgumentsHost é uma abstração agnóstica de plataforma. O mesmo filtro pode ser usado em HTTP, WebSocket e microserviços. switchToHttp() "muda a lente" para o contexto HTTP e expõe os objetos Request e Response do Express/Fastify.',
+    err:'❌ ArgumentsHost abstrai o contexto de execução para que um filtro funcione em HTTP, WebSocket e microserviços. switchToHttp() é necessário porque sem ele você não teria os objetos Request e Response do contexto HTTP — poderia estar num WebSocket ou num microserviço.'
+  },
+  7:{
+    ok:'✅ Exato! Estender BaseExceptionFilter é a forma idiomática de adicionar comportamento (logging, alertas, etc.) sem reescrever toda a lógica de tratamento. super.catch() delega para o comportamento padrão do Nest após suas adições.',
+    err:'❌ A abordagem correta é extends BaseExceptionFilter e super.catch(exception, host). Isso permite adicionar logging, notificações ou qualquer lógica customizada antes ou depois, sem reimplementar toda a lógica de tratamento de erros do Nest.'
+  }
+};
+
+const answered={};let score=0;
+function answer(q,opt){
+  if(answered[q])return;
+  answered[q]=true;
+  const isRight=opt===answers[q];
+  if(isRight)score++;
+  document.querySelectorAll(`#q${q} .quiz-opt`).forEach(btn=>{
+    btn.classList.add('disabled');
+    const l=btn.querySelector('.opt-letter').textContent.toLowerCase();
+    if(l===answers[q])btn.classList.add('correct');
+    else if(l===opt)btn.classList.add('wrong');
+  });
+  const fb=document.getElementById(`fb${q}`);
+  fb.textContent=feedbacks[q][isRight?'ok':'err'];
+  fb.className=`quiz-feedback show ${isRight?'ok':'err'}`;
+  if(Object.keys(answered).length===7)showScore();
+}
+function showScore(){
+  const el=document.getElementById('score-display');
+  el.style.display='block';
+  document.getElementById('score-text').textContent=`Você acertou ${score} de 7`;
+  const msgs=[
+    'Releia as seções 1, 7 e 9 — a base da camada de exceções precisa estar sólida.',
+    'Bom início! Foque em cause vs errorCode, @Catch() e escopos de filtro.',
+    'Progredindo! Revise BaseExceptionFilter, APP_FILTER e ArgumentsHost.',
+    'Na metade! Mais um foco em DI global e @Catch() com herança e você fecha.',
+    'Quase lá! Revise os pontos sobre escopos e reutilização de instâncias.',
+    'Muito bem! Um detalhe técnico escapou — releia a seção correspondente.',
+    'Quase perfeito! Um ponto fino ainda a dominar.',
+    '🎉 100%! Você dominou Exception Filters no NestJS. Pipes é o próximo!'
+  ];
+  document.getElementById('score-msg').textContent=msgs[score];
+}
+</script>
+</body>
+</html>

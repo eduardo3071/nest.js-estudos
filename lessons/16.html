@@ -1,0 +1,1008 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Lazy Loading Modules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (amber/orange — carregamento sob demanda) ── */
+:root {
+  --bg:     #120e08;
+  --bg2:    #1a150d;
+  --bg3:    #231c12;
+  --border: #352610;
+  --muted:  #6b4e28;
+  --fg:     #f5e8d0;
+  --fg2:    #b8936a;
+  --accent: #fb923c;
+  --accent2:#ea580c;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --cyan:   #22d3ee;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fdf8f2;
+    --bg2:    #ffffff;
+    --bg3:    #fef3e2;
+    --border: #f0d9b5;
+    --muted:  #a0693a;
+    --fg:     #1a0e04;
+    --fg2:    #7a4b1e;
+    --accent: #c2410c;
+    --accent2:#9a3412;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --cyan:   #0891b2;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fdf8f2;
+  --bg2:    #ffffff;
+  --bg3:    #fef3e2;
+  --border: #f0d9b5;
+  --muted:  #a0693a;
+  --fg:     #1a0e04;
+  --fg2:    #7a4b1e;
+  --accent: #c2410c;
+  --accent2:#9a3412;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --cyan:   #0891b2;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+/* theme toggle */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* header */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* nav */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* sections */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* code blocks */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #f9a8d4; }
+.en   { color: #fca5a5; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+
+/* callouts */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--cyan)   10%, transparent); border: 1px solid color-mix(in srgb, var(--cyan)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info  .callout-icon { color: var(--cyan); }
+.callout.tip   .callout-icon { color: var(--green); }
+.callout.warn  .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* startup timeline */
+.timeline { margin: 1.6rem 0; display: flex; flex-direction: column; gap: 0; }
+.tl-item  { display: flex; gap: 0; }
+.tl-left  { display: flex; flex-direction: column; align-items: center; width: 48px; flex-shrink: 0; }
+.tl-dot   {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .68rem; font-weight: 700;
+}
+.tl-line  { flex: 1; width: 2px; background: var(--border); }
+.tl-item:last-child .tl-line { display: none; }
+.tl-body  { padding-bottom: 24px; padding-top: 4px; min-width: 0; flex: 1; }
+.tl-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
+.tl-desc  { font-size: .85rem; color: var(--fg2); }
+
+.dot-eager { background: color-mix(in srgb, var(--red)   14%, transparent); border: 1px solid var(--red);    color: var(--red); }
+.dot-lazy  { background: color-mix(in srgb, var(--green) 14%, transparent); border: 1px solid var(--green);  color: var(--green); }
+.dot-warm  { background: color-mix(in srgb, var(--amber) 14%, transparent); border: 1px solid var(--amber);  color: var(--amber); }
+.label-eager { color: var(--red); }
+.label-lazy  { color: var(--green); }
+.label-warm  { color: var(--amber); }
+
+/* use-case cards */
+.usecase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 1.4rem 0; }
+.usecase-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 16px 14px;
+}
+.usecase-icon { font-size: 1.5rem; margin-bottom: 8px; }
+.usecase-title { font-size: .88rem; font-weight: 700; color: var(--fg); margin-bottom: 4px; }
+.usecase-desc  { font-size: .8rem; color: var(--fg2); line-height: 1.5; }
+
+/* caveat grid */
+.caveat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .caveat-grid { grid-template-columns: 1fr; } }
+.caveat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; display: flex; gap: 10px;
+}
+.caveat-icon { font-size: 1.1rem; flex-shrink: 0; }
+.caveat-body .caveat-title { font-size: .84rem; font-weight: 700; color: var(--fg); margin-bottom: 2px; }
+.caveat-body .caveat-desc  { font-size: .78rem; color: var(--fg2); line-height: 1.5; }
+
+/* flow: loading steps */
+.load-steps { display: flex; flex-direction: column; gap: 0; margin: 1.4rem 0; }
+.load-step  { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.load-step:last-child { border-bottom: none; }
+.load-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.load-body { min-width: 0; }
+.load-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.load-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* eager vs lazy comparison */
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .cmp-grid { grid-template-columns: 1fr; } }
+.cmp-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.cmp-header {
+  padding: 10px 14px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+}
+.cmp-card.eager .cmp-header { color: var(--red);   background: color-mix(in srgb, var(--red)   8%, transparent); }
+.cmp-card.lazy  .cmp-header { color: var(--green); background: color-mix(in srgb, var(--green) 8%, transparent); }
+.cmp-body { padding: 14px; font-size: .82rem; color: var(--fg2); }
+.cmp-body ul { padding-left: 1.1rem; }
+.cmp-body li { margin-bottom: 4px; }
+
+/* quiz */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #120e08;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 15</div>
+  <h1>Lazy Loading Modules</h1>
+  <p class="header-sub">
+    Como carregar módulos do NestJS sob demanda com <code>LazyModuleLoader</code> —
+    reduzindo o cold-start de serverless functions, workers e lambdas sem abrir mão
+    do cache de módulos entre invocações.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Circular Dependency</a><span>›</span>
+    <a href="#">Module Reference</a><span>›</span>
+    <a href="#" class="active">Lazy Loading</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#problema">O Problema</a>
+    <a href="#lazy-module-loader">LazyModuleLoader</a>
+    <a href="#como-usar">Como Usar</a>
+    <a href="#providers">Acessar Providers</a>
+    <a href="#webpack">Webpack</a>
+    <a href="#limitacoes">Limitações</a>
+    <a href="#quando-usar">Quando Usar</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. O PROBLEMA -->
+<section id="problema">
+  <div class="section-num">01 — O Problema</div>
+  <h2>Eager Loading vs Lazy Loading</h2>
+  <p>
+    Por padrão, o NestJS usa <strong>eager loading</strong>: todos os módulos são instanciados
+    na inicialização da aplicação, independentemente de serem usados naquela invocação.
+    Para monolíticos de longa duração, isso é ideal. Para <strong>serverless functions e workers</strong>,
+    onde cada invocação paga o custo de cold-start, isso vira um problema.
+  </p>
+
+  <div class="cmp-grid">
+    <div class="cmp-card eager">
+      <div class="cmp-header">🐢 Eager Loading (padrão)</div>
+      <div class="cmp-body">
+        <ul>
+          <li>Todos os módulos são carregados no bootstrap</li>
+          <li>Cold-start lento em ambientes serverless</li>
+          <li>Lambda paga por tempo de inicialização</li>
+          <li>Workers carregam módulos que nunca usarão</li>
+          <li>Hooks de ciclo de vida executam em todos</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cmp-card lazy">
+      <div class="cmp-header">⚡ Lazy Loading</div>
+      <div class="cmp-body">
+        <ul>
+          <li>Apenas módulos necessários são carregados</li>
+          <li>Bootstrap mínimo → cold-start reduzido</li>
+          <li>Outros módulos carregados em background (pré-aquecimento)</li>
+          <li>Módulos são cacheados após a primeira carga</li>
+          <li>Integra-se com o grafo de módulos existente</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-bottom: .6rem; margin-top: 1.4rem;">Ciclo de vida comparado em serverless</h3>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-dot dot-eager">E</div>
+        <div class="tl-line"></div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-label label-eager">Eager — Cold Start</div>
+        <div class="tl-desc">Bootstrap carrega <em>todos</em> os módulos, mesmo que a rota chamada use apenas um. Tempo de inicialização proporcional ao tamanho da aplicação.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-dot dot-lazy">L</div>
+        <div class="tl-line"></div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-label label-lazy">Lazy — Cold Start</div>
+        <div class="tl-desc">Bootstrap mínimo: apenas módulos essenciais. O módulo específico da rota é carregado sob demanda, no momento em que o handler roda.</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-dot dot-warm">W</div>
+        <div class="tl-line"></div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-label label-warm">Lazy — Warm (invocações seguintes)</div>
+        <div class="tl-desc">Módulo já está no cache — <code>load()</code> retorna a instância cacheada quase instantaneamente. Outros módulos podem ter sido pré-aquecidos em background.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p>O lazy loading do NestJS <strong>não é o mesmo</strong> que o lazy loading do Angular (mesmo nome, contexto diferente). No Angular, lazy loading refere-se a rotas e bundles de JavaScript. No NestJS, refere-se ao carregamento tardio do grafo de injeção de dependência.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. LAZY MODULE LOADER -->
+<section id="lazy-module-loader">
+  <div class="section-num">02 — LazyModuleLoader</div>
+  <h2>A classe LazyModuleLoader</h2>
+  <p>
+    <code>LazyModuleLoader</code> é o ponto de entrada para o lazy loading no NestJS.
+    Importada de <code>@nestjs/core</code>, é injetada como qualquer outro provider —
+    ou obtida diretamente da instância da aplicação em <code>main.ts</code>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Injetar via construtor</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">LazyModuleLoader</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">lazyModuleLoader</span>: <span class="tp">LazyModuleLoader</span>) {}
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Obter de app.get() em main.ts</span>
+    </div>
+    <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Obter LazyModuleLoader da instância da aplicação</span>
+  <span class="kw">const</span> <span class="prop">lazyModuleLoader</span> = <span class="prop">app</span>.<span class="fn">get</span>(<span class="tp">LazyModuleLoader</span>);
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="num">3000</span>);
+}
+<span class="fn">bootstrap</span>();</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">JavaScript</span>
+      <span class="code-label">Sem TypeScript — @Dependencies()</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="dec">@Dependencies</span>(<span class="tp">LazyModuleLoader</span>)
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="prop">lazyModuleLoader</span>) {
+    <span class="kw">this</span>.<span class="prop">lazyModuleLoader</span> = <span class="prop">lazyModuleLoader</span>;
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><code>LazyModuleLoader</code> não precisa ser declarado no array <code>providers</code> do módulo — ele já está disponível globalmente no container do NestJS, como <code>ModuleRef</code> e outros providers internos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. COMO USAR -->
+<section id="como-usar">
+  <div class="section-num">03 — Como Usar</div>
+  <h2>Carregando um módulo sob demanda</h2>
+  <p>
+    O método principal é <code>load()</code>. Ele recebe uma função que retorna a classe do módulo
+    e retorna uma <code>Promise</code> com a referência do módulo (<code>ModuleRef</code>), que pode ser usada
+    para acessar os providers registrados dentro dele.
+  </p>
+
+  <div class="load-steps">
+    <div class="load-step">
+      <div class="load-num">1</div>
+      <div class="load-body">
+        <div class="load-title">Dynamic import — carregar o arquivo</div>
+        <div class="load-desc">Use <code>import()</code> dinâmico para carregar o arquivo do módulo apenas quando necessário. O bundler (Webpack) faz code-splitting automático.</div>
+      </div>
+    </div>
+    <div class="load-step">
+      <div class="load-num">2</div>
+      <div class="load-body">
+        <div class="load-title">lazyModuleLoader.load() — registrar no container</div>
+        <div class="load-desc">Passe uma factory que retorna a classe do módulo. O NestJS inicializa o módulo e o integra ao grafo de DI existente.</div>
+      </div>
+    </div>
+    <div class="load-step">
+      <div class="load-num">3</div>
+      <div class="load-body">
+        <div class="load-title">moduleRef.get() — acessar providers</div>
+        <div class="load-desc">O <code>ModuleRef</code> retornado funciona como o <code>ModuleRef</code> que você já conhece. Use <code>.get(token)</code> para recuperar qualquer provider do módulo.</div>
+      </div>
+    </div>
+    <div class="load-step">
+      <div class="load-num">4</div>
+      <div class="load-body">
+        <div class="load-title">Cache automático nas chamadas seguintes</div>
+        <div class="load-desc">Uma vez carregado, o módulo é cacheado. Chamadas subsequentes a <code>load()</code> retornam a referência cacheada quase instantaneamente, sem re-inicializar.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Padrão completo de lazy loading</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">LazyModuleLoader</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">lazyModuleLoader</span>: <span class="tp">LazyModuleLoader</span>) {}
+
+  <span class="kw">async</span> <span class="fn">findAll</span>() {
+    <span class="cm">// 1. Dynamic import — carrega o arquivo apenas agora</span>
+    <span class="kw">const</span> { <span class="tp">LazyModule</span> } = <span class="kw">await import</span>(<span class="str">'./lazy.module'</span>);
+
+    <span class="cm">// 2. Registrar no container de DI e obter ModuleRef</span>
+    <span class="kw">const</span> <span class="prop">moduleRef</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">lazyModuleLoader</span>.<span class="fn">load</span>(() => <span class="tp">LazyModule</span>);
+
+    <span class="cm">// 3. Acessar providers do módulo carregado</span>
+    <span class="kw">const</span> { <span class="tp">LazyService</span> } = <span class="kw">await import</span>(<span class="str">'./lazy.service'</span>);
+    <span class="kw">const</span> <span class="prop">lazyService</span> = <span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">LazyService</span>);
+
+    <span class="kw">return</span> <span class="prop">lazyService</span>.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>O import dinâmico do <strong>token</strong> (<code>LazyService</code>) é feito separadamente do import do módulo. Você precisa do token tipado para passar ao <code>moduleRef.get()</code>. Ambos precisam ser lazy para não anular o benefício do code-splitting.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. PROVIDERS -->
+<section id="providers">
+  <div class="section-num">04 — Acessando Providers</div>
+  <h2>O módulo lazy não precisa de modificações</h2>
+  <p>
+    Um módulo carregado lazily é um módulo NestJS completamente normal — sem decorator especial,
+    sem configuração adicional. A única exigência é que o provider a ser acessado esteja no
+    array <code>exports</code> do módulo.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">lazy.module.ts — módulo normal, sem mudanças</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">LazyService</span> } <span class="kw">from</span> <span class="str">'./lazy.service'</span>;
+
+<span class="dec">@Module</span>({
+  providers: [<span class="tp">LazyService</span>],
+  exports:   [<span class="tp">LazyService</span>],  <span class="cm">// obrigatório para ser acessível via moduleRef.get()</span>
+})
+<span class="kw">export class</span> <span class="tp">LazyModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">lazy.service.ts — provider normal</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">LazyService</span> {
+  <span class="fn">findAll</span>() {
+    <span class="kw">return</span> [{ <span class="prop">id</span>: <span class="num">1</span>, <span class="prop">name</span>: <span class="str">'Cat'</span> }];
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">🔗</span>
+    <div class="callout-body">
+      <p>O módulo lazy é integrado ao <strong>mesmo grafo de módulos</strong> da aplicação. Ele pode importar módulos globais normalmente, e seus providers compartilham o mesmo container de DI que os módulos eager. <code>moduleRef.get()</code> aqui funciona igual ao <code>ModuleRef</code> estudado na Aula 14.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. WEBPACK -->
+<section id="webpack">
+  <div class="section-num">05 — Configuração com Webpack</div>
+  <h2>Habilitar code splitting no tsconfig</h2>
+  <p>
+    Para que o import dinâmico (<code>import()</code>) seja tratado como code splitting
+    pelo Webpack (ou pelo bundler da plataforma serverless), o TypeScript precisa
+    compilar os módulos para o formato correto. Ajuste o <code>tsconfig.json</code>:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">JSON</span>
+      <span class="code-label">tsconfig.json — configuração para dynamic import</span>
+    </div>
+    <pre><code>{
+  <span class="str">"compilerOptions"</span>: {
+    <span class="str">"module"</span>: <span class="str">"esnext"</span>,          <span class="cm">// preserva import() no output JS</span>
+    <span class="str">"moduleResolution"</span>: <span class="str">"node"</span>,   <span class="cm">// resolve módulos via Node.js</span>
+    <span class="str">"target"</span>: <span class="str">"ES2017"</span>,
+    <span class="str">"experimentalDecorators"</span>: <span class="bool">true</span>,
+    <span class="str">"emitDecoratorMetadata"</span>: <span class="bool">true</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>Com <code>"module": "esnext"</code>, o TypeScript preserva o <code>import()</code> dinâmico no código compilado em vez de transformá-lo em <code>require()</code>. Isso permite ao Webpack criar chunks separados por módulo — o arquivo do <code>LazyModule</code> só é baixado/lido quando a rota correspondente é chamada pela primeira vez.</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>Se você está usando a configuração padrão do NestJS CLI (<code>"module": "commonjs"</code>), o code splitting <strong>não funciona</strong> — o Webpack transformará todos os imports em <code>require()</code> síncrono. O lazy loading ainda funciona (os módulos são inicializados sob demanda pelo NestJS), mas não haverá separação de bundle.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. LIMITAÇÕES -->
+<section id="limitacoes">
+  <div class="section-num">06 — Limitações Importantes</div>
+  <h2>O que não pode ser carregado lazily</h2>
+  <p>
+    Lazy loading não é uma bala de prata — há elementos do NestJS que, por design,
+    precisam ser registrados <em>antes</em> que a aplicação esteja pronta para receber tráfego.
+  </p>
+
+  <div class="caveat-grid">
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--red);">🚫</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Controllers &amp; Resolvers</div>
+        <div class="caveat-desc">Não podem ser registrados em módulos lazy. Com Fastify, rotas HTTP não podem ser adicionadas após o app estar pronto. GraphQL code-first precisa gerar o schema antes do boot.</div>
+      </div>
+    </div>
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--red);">🚫</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Gateways (WebSocket)</div>
+        <div class="caveat-desc">Gateways precisam se conectar antes de qualquer mensagem chegar. Não é possível registrá-los tardiamente.</div>
+      </div>
+    </div>
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--red);">🚫</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Módulos Globais</div>
+        <div class="caveat-desc">Módulos lazy não podem ser declarados com <code>@Global()</code>. Global enhancers (guards, interceptors, pipes globais) também não funcionam dentro de módulos lazy.</div>
+      </div>
+    </div>
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--red);">🚫</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Middleware sob demanda</div>
+        <div class="caveat-desc">Não é possível registrar middleware dinamicamente após o bootstrap. Middleware deve ser configurado no <code>configure()</code> do módulo normalmente.</div>
+      </div>
+    </div>
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--amber);">⚠</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Hooks de ciclo de vida</div>
+        <div class="caveat-desc"><code>OnModuleInit</code>, <code>OnApplicationBootstrap</code> e os hooks de destroy <strong>não são invocados</strong> em módulos e services lazy. Leve isso em conta ao usá-los.</div>
+      </div>
+    </div>
+    <div class="caveat-card">
+      <div class="caveat-icon" style="color: var(--amber);">⚠</div>
+      <div class="caveat-body">
+        <div class="caveat-title">Transportes de microservice</div>
+        <div class="caveat-desc">Kafka, gRPC e RabbitMQ precisam subscrever tópicos antes de conectar ao broker. Não é possível fazer isso lazily.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🛑</span>
+    <div class="callout-body">
+      <p><strong>Resumo da regra:</strong> lazy loading é adequado apenas para <strong>providers de serviço</strong>. Qualquer coisa que precise estar "ouvindo" (rotas HTTP, WebSocket, mensageria) deve ser eager. Se tentar registrar um controller dentro de um módulo lazy, o NestJS não lançará erro — mas as rotas simplesmente não funcionarão.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. QUANDO USAR -->
+<section id="quando-usar">
+  <div class="section-num">07 — Quando Usar</div>
+  <h2>Casos de uso ideais</h2>
+  <p>
+    Lazy loading oferece benefício real apenas em ambientes onde o cold-start é cobrado
+    ou onde diferentes invocações rodam conjuntos completamente diferentes de lógica de negócio.
+    Para monolíticos de longa duração, o custo de setup supera qualquer ganho.
+  </p>
+
+  <div class="usecase-grid">
+    <div class="usecase-card">
+      <div class="usecase-icon">⚡</div>
+      <div class="usecase-title">AWS Lambda / Azure Functions</div>
+      <div class="usecase-desc">Cada invocação paga por tempo de cold-start. Carregar apenas o módulo da rota chamada reduz drasticamente o tempo de inicialização.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">⚙️</div>
+      <div class="usecase-title">Workers &amp; Cron Jobs</div>
+      <div class="usecase-desc">Um worker que executa jobs diferentes em cada invocação carrega apenas o módulo correspondente ao job atual, sem inicializar módulos de outros jobs.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🌐</div>
+      <div class="usecase-title">Webhooks</div>
+      <div class="usecase-desc">Webhooks roteados por tipo de evento (pagamento, e-mail, SMS) carregam o módulo específico do evento recebido, em vez de todos os módulos de integração.</div>
+    </div>
+    <div class="usecase-card">
+      <div class="usecase-icon">🔀</div>
+      <div class="usecase-title">Roteamento por parâmetro</div>
+      <div class="usecase-desc">Funções que variam de comportamento por data, tenant ID, feature flag ou query param carregam o módulo correspondente ao contexto da invocação.</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.4rem; margin-bottom: .6rem;">Padrão com pré-aquecimento em background</h3>
+  <p>
+    Uma estratégia comum em serverless é carregar o módulo necessário no cold-start,
+    responder à requisição, e depois disparar o carregamento dos outros módulos em background
+    para que invocações futuras (warm) não paguem o custo de inicialização.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Lambda handler com pré-aquecimento em background</span>
+    </div>
+    <pre><code><span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">lazyModuleLoader</span>: <span class="tp">LazyModuleLoader</span>) {}
+
+  <span class="kw">async</span> <span class="fn">handleEvent</span>(<span class="prop">event</span>: <span class="tp">SomeEvent</span>) {
+    <span class="cm">// 1. Carregar apenas o módulo necessário para ESTE evento</span>
+    <span class="kw">if</span> (<span class="prop">event</span>.<span class="prop">type</span> === <span class="str">'payment'</span>) {
+      <span class="kw">const</span> { <span class="tp">PaymentModule</span> } = <span class="kw">await import</span>(<span class="str">'./payment/payment.module'</span>);
+      <span class="kw">const</span> { <span class="tp">PaymentService</span> } = <span class="kw">await import</span>(<span class="str">'./payment/payment.service'</span>);
+
+      <span class="kw">const</span> <span class="prop">moduleRef</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">lazyModuleLoader</span>.<span class="fn">load</span>(() => <span class="tp">PaymentModule</span>);
+      <span class="kw">const</span> <span class="prop">paymentService</span> = <span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">PaymentService</span>);
+      <span class="kw">await</span> <span class="prop">paymentService</span>.<span class="fn">process</span>(<span class="prop">event</span>);
+    }
+
+    <span class="cm">// 2. Pré-aquecer outros módulos em background (sem await)</span>
+    <span class="cm">// Invocações seguintes já encontram o módulo no cache</span>
+    <span class="kw">this</span>.<span class="fn">warmUpModules</span>(); <span class="cm">// não bloqueia o retorno</span>
+  }
+
+  <span class="kw">private async</span> <span class="fn">warmUpModules</span>() {
+    <span class="kw">const</span> { <span class="tp">EmailModule</span> }   = <span class="kw">await import</span>(<span class="str">'./email/email.module'</span>);
+    <span class="kw">const</span> { <span class="tp">SmsModule</span> }     = <span class="kw">await import</span>(<span class="str">'./sms/sms.module'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">lazyModuleLoader</span>.<span class="fn">load</span>(() => <span class="tp">EmailModule</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">lazyModuleLoader</span>.<span class="fn">load</span>(() => <span class="tp">SmsModule</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">🚀</span>
+    <div class="callout-body">
+      <p>Chamar <code>load()</code> para o mesmo módulo múltiplas vezes é seguro e barato. O NestJS verifica o cache antes de inicializar — chamadas subsequentes ao mesmo módulo têm custo próximo de zero e retornam quase instantaneamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">08 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Lazy Loading Modules no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Lazy Loading Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Por que o lazy loading é especialmente útil em ambientes serverless, mas oferece pouco benefício em monolíticos?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Porque em serverless os módulos são mais pesados e têm mais providers</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Porque em serverless cada invocação paga o custo de cold-start (tempo de bootstrap), enquanto em monolíticos a inicialização ocorre apenas uma vez e o servidor fica ativo por horas ou dias</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Porque em serverless o NestJS não suporta eager loading por limitações da plataforma</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Porque monolíticos usam mais memória e precisam carregar todos os módulos de uma vez</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. O que <code>lazyModuleLoader.load(() => LazyModule)</code> retorna?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">A instância do <code>LazyModule</code> (a classe em si)</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">Um array com todos os providers registrados no módulo</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>Uma <code>Promise&lt;ModuleRef&gt;</code> — uma referência ao módulo carregado, que permite acessar seus providers via <code>.get(token)</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O objeto de configuração do módulo (<code>ModuleMetadata</code>)</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Se <code>load()</code> for chamado duas vezes para o mesmo módulo, o que acontece na segunda chamada?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O NestJS lança um erro de módulo duplicado</button>
+        <button class="quiz-opt" data-q="q3" data-i="1">O módulo é descarregado e recarregado do zero</button>
+        <button class="quiz-opt" data-q="q3" data-i="2" data-correct>O módulo é retornado do cache quase instantaneamente, sem re-inicialização. Módulos lazy são cacheados após a primeira carga</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Um segundo grafo de DI paralelo é criado para o módulo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Por que controllers <strong>não podem</strong> ser carregados lazily?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Porque controllers têm um decorator especial incompatível com lazy loading</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Porque as rotas HTTP precisam estar registradas antes que o app esteja pronto para receber tráfego. Com Fastify (e Express em certos cenários), não é possível adicionar rotas depois que o servidor está ouvindo</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Porque controllers dependem do objeto Request, que só existe durante uma requisição ativa</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Porque o NestJS bloqueia explicitamente controllers em módulos carregados com LazyModuleLoader</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Um módulo lazy usa <code>@Global()</code>. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">O módulo se torna global assim que é carregado, disponível para todos os outros módulos</button>
+        <button class="quiz-opt" data-q="q5" data-i="1"><code>@Global()</code> é ignorado em módulos lazy, sem nenhum efeito colateral</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>Módulos lazy não podem ser registrados como globais. <code>@Global()</code> em um módulo lazy não funciona como esperado — a semântica de módulo global é incompatível com carregamento tardio</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">O NestJS lança um erro na hora do <code>load()</code> se o módulo tiver <code>@Global()</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. O que é necessário configurar no <code>tsconfig.json</code> para que o import dinâmico funcione com code splitting no Webpack?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0"><code>"module": "commonjs"</code> e <code>"target": "es5"</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="1"><code>"allowSyntheticDefaultImports": true</code> e <code>"esModuleInterop": true</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct><code>"module": "esnext"</code> e <code>"moduleResolution": "node"</code> — para que o TypeScript preserve o <code>import()</code> dinâmico no output em vez de convertê-lo para <code>require()</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Nenhuma configuração é necessária — o Webpack detecta <code>import()</code> automaticamente em qualquer configuração do TypeScript</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Qual é o efeito do lazy loading sobre hooks de ciclo de vida como <code>OnModuleInit</code> em services lazy?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">São executados normalmente no momento em que o módulo é carregado</button>
+        <button class="quiz-opt" data-q="q7" data-i="1">São executados uma única vez, durante o bootstrap da aplicação</button>
+        <button class="quiz-opt" data-q="q7" data-i="2" data-correct>Hooks de ciclo de vida <strong>não são invocados</strong> em módulos e services lazy. Se a lógica de inicialização depende deles, lazy loading é incompatível com esse serviço</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">São executados apenas se o módulo for chamado mais de uma vez</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Não — o tamanho dos módulos não é a questão. O que importa é quando o custo de inicialização é pago.',
+    'Correto! Em serverless (AWS Lambda, Azure Functions, Google Cloud Functions), cada instância "fria" precisa inicializar o container de DI do zero antes de responder à primeira requisição. Com eager loading, isso significa carregar TODOS os módulos — mesmo que apenas um seja usado naquela invocação. Em monolíticos, o Bootstrap acontece uma vez e o servidor fica online por horas ou dias, tornando o custo de inicialização desprezível.',
+    'Não — o NestJS suporta eager loading em qualquer plataforma. O padrão é eager em todos os casos.',
+    'Não — uso de memória não é o fator. O fator é o TEMPO de cold-start pago por invocação.',
+  ],
+  q2: [
+    'Não — load() não retorna a classe do módulo. Retorna uma referência ao módulo inicializado.',
+    'Não — load() não expõe diretamente a lista de providers. Você os acessa pelo ModuleRef retornado.',
+    'Correto! load() é assíncrono (retorna Promise) e resolve com um ModuleRef — a mesma interface da Aula 14. Com o ModuleRef em mãos, use .get(Token) para recuperar qualquer provider exportado pelo módulo. É exatamente por isso que você também precisa fazer import dinâmico do token (a classe) para passá-lo ao .get().',
+    'Não — o objeto de metadados do módulo não é exposto publicamente. Você interage com o módulo via ModuleRef.',
+  ],
+  q3: [
+    'Não — o NestJS não lança erro por múltiplas chamadas a load() com o mesmo módulo.',
+    'Não — o módulo não é destruído e recriado. O cache é o comportamento correto do NestJS aqui.',
+    'Correto! O LazyModuleLoader mantém um cache interno de módulos já carregados. Chamadas subsequentes ao mesmo módulo (mesmo referência de classe) retornam o ModuleRef cacheado quase imediatamente. Isso torna o padrão de pré-aquecimento (warmup) seguro e eficiente: você pode chamar load() em background sem preocupação com duplicidade.',
+    'Não — um único grafo de DI é compartilhado entre todos os módulos, eager ou lazy.',
+  ],
+  q4: [
+    'Não — não há incompatibilidade de decorator. O problema é de timing de registro de rotas.',
+    'Correto! O roteamento HTTP (Fastify ou Express) precisa registrar as rotas durante o setup do servidor, antes de começar a ouvir conexões. Após o app chamar listen(), novos handlers não podem ser adicionados. O mesmo vale para GraphQL code-first (precisa gerar o schema completo antes do boot) e transportes de microservice (Kafka, gRPC precisam subscrever tópicos antes de conectar). Por isso, controllers, resolvers e gateways devem sempre estar em módulos eager.',
+    'Não — controllers não dependem do objeto Request para serem registrados. O Request só existe quando uma requisição chega, muito depois do registro.',
+    'Não — o NestJS não bloqueia explicitamente. O problema é que as rotas simplesmente não existirão no roteador, sem erro explícito.',
+  ],
+  q5: [
+    'Não — ao contrário do que parece, módulos lazy não podem se tornar globais, pois o mecanismo global é parte do bootstrap eager.',
+    'Não — não é ignorado silenciosamente: há comportamento inesperado. Mas o ponto é que @Global() em módulos lazy é incompatível com a semântica do sistema.',
+    'Correto! Módulos lazy vivem em um contexto de carregamento tardio que é incompatível com o mecanismo de módulos globais do NestJS. Módulos globais precisam ser registrados no bootstrap para que outros módulos possam encontrá-los sem importá-los explicitamente. Lazy loading por definição adia esse registro. Da mesma forma, global enhancers (guards, interceptors, pipes globais) não funcionam quando declarados em módulos lazy.',
+    'Não — o NestJS não valida isso em tempo de execução com um erro explícito.',
+  ],
+  q6: [
+    'Não — "commonjs" faz o TypeScript transformar import() em require() síncrono. Isso derrota o propósito do code splitting.',
+    'Não — essas opções lidam com interoperabilidade de exports default, não com o formato de módulo.',
+    'Correto! Com "module": "esnext", o TypeScript preserva o import() dinâmico no JavaScript compilado. Isso sinaliza ao Webpack que aquele ponto é um split point — o bundler cria um chunk separado para o módulo importado dinamicamente. Com "moduleResolution": "node", a resolução de módulos segue a semântica do Node.js. Se você mantiver "module": "commonjs" (o padrão do NestJS CLI), o import() vira require() e o code splitting não acontece — o módulo é incluído no bundle principal.',
+    'Não — o Webpack precisa de import() no JavaScript compilado para fazer o split. Se o TypeScript o converteu para require(), o Webpack não tem como detectar o split point.',
+  ],
+  q7: [
+    'Não — esse seria o comportamento ideal, mas NÃO é o que acontece. Hooks não são chamados em módulos lazy.',
+    'Não — se o módulo só é carregado tardiamente, impossível o hook ter rodado no bootstrap.',
+    'Correto! Esta é uma das principais limitações do lazy loading no NestJS: hooks de ciclo de vida (OnModuleInit, OnApplicationBootstrap e os hooks de destroy como OnModuleDestroy) não são executados para providers dentro de módulos lazy. Se um serviço depende de onModuleInit() para configuração assíncrona (conectar a um banco, pré-carregar dados, inicializar um pool de conexões), ele não é compatível com lazy loading sem uma adaptação explícita na lógica de inicialização.',
+    'Não — o número de chamadas não afeta a execução dos hooks.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

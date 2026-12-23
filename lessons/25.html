@@ -1,0 +1,1195 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Task Scheduling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (amber/yellow — agendamento, tempo, relógio, cron) ── */
+:root {
+  --bg:     #100e00;
+  --bg2:    #1a1600;
+  --bg3:    #251f00;
+  --border: #352d00;
+  --muted:  #6b5a00;
+  --fg:     #fef9d9;
+  --fg2:    #c9a900;
+  --accent: #facc15;
+  --accent2:#eab308;
+  --green:  #4ade80;
+  --amber:  #fb923c;
+  --red:    #f87171;
+  --violet: #c084fc;
+  --rose:   #fb7185;
+  --sky:    #38bdf8;
+  --teal:   #2dd4bf;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fefce8;
+    --bg2:    #ffffff;
+    --bg3:    #fef9c3;
+    --border: #fde047;
+    --muted:  #a16207;
+    --fg:     #1a1200;
+    --fg2:    #854d0e;
+    --accent: #ca8a04;
+    --accent2:#a16207;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --rose:   #e11d48;
+    --sky:    #0284c7;
+    --teal:   #0d9488;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fefce8;
+  --bg2:    #ffffff;
+  --bg3:    #fef9c3;
+  --border: #fde047;
+  --muted:  #a16207;
+  --fg:     #1a1200;
+  --fg2:    #854d0e;
+  --accent: #ca8a04;
+  --accent2:#a16207;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --rose:   #e11d48;
+  --sky:    #0284c7;
+  --teal:   #0d9488;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100; transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+.header { padding: 48px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px; transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+.code-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.2rem 0; }
+.code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.code-lang  { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre { padding: 16px 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2; }
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #bae6fd; }
+.bool { color: #c084fc; }
+.num  { color: #86efac; }
+.env  { color: #fca5a5; }
+
+.callout { border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--sky)   10%, transparent); border: 1px solid color-mix(in srgb, var(--sky)   22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--green)  10%, transparent); border: 1px solid color-mix(in srgb, var(--green)  22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info   .callout-icon { color: var(--sky); }
+.callout.tip    .callout-icon { color: var(--green); }
+.callout.warn   .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── flow diagram ── */
+.flow {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 24px 20px; margin: 1.4rem 0;
+}
+.flow-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.flow-row:last-child { margin-bottom: 0; }
+.flow-box {
+  border-radius: 8px; padding: 8px 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.fb-cron   { background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid var(--accent); color: var(--accent); }
+.fb-int    { background: color-mix(in srgb, var(--teal) 14%, transparent); border: 1px solid var(--teal); color: var(--teal); }
+.fb-tout   { background: color-mix(in srgb, var(--violet) 14%, transparent); border: 1px solid var(--violet); color: var(--violet); }
+.fb-reg    { background: color-mix(in srgb, var(--sky) 14%, transparent); border: 1px solid var(--sky); color: var(--sky); }
+.fb-dyn    { background: color-mix(in srgb, var(--green) 14%, transparent); border: 1px solid var(--green); color: var(--green); }
+.fb-err    { background: color-mix(in srgb, var(--red) 10%, transparent); border: 1px solid var(--red); color: var(--red); }
+.flow-arrow { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
+.flow-desc  { font-size: .78rem; color: var(--fg2); flex: 1; min-width: 0; }
+
+/* ── option table ── */
+.opt-table { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.opt-table-head { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.opt-table-head span { padding: 8px 14px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opt-row { display: grid; grid-template-columns: 220px 100px 1fr; border-bottom: 1px solid var(--border); align-items: start; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row > * { padding: 10px 14px; font-size: .82rem; }
+.opt-key     { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: .78rem; }
+.opt-default { font-family: 'JetBrains Mono', monospace; color: var(--violet); font-size: .75rem; }
+.opt-desc    { color: var(--fg2); }
+@media (max-width: 640px) {
+  .opt-table-head { display: none; }
+  .opt-row { grid-template-columns: 1fr; }
+  .opt-key  { padding-bottom: 2px; border-bottom: none; }
+  .opt-default { padding-top: 0; }
+  .opt-desc { padding-top: 2px; }
+}
+
+/* ── cron reference ── */
+.cron-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.cron-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.cron-pattern { font-family: 'JetBrains Mono', monospace; font-size: .9rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; letter-spacing: .04em; }
+.cron-label { font-size: .78rem; color: var(--fg2); margin-bottom: 6px; }
+.cron-enum  { font-family: 'JetBrains Mono', monospace; font-size: .68rem; background: color-mix(in srgb, var(--violet) 10%, transparent); border: 1px solid color-mix(in srgb, var(--violet) 22%, transparent); border-radius: 4px; padding: 2px 8px; color: var(--violet); display: inline-block; margin-top: 2px; }
+
+/* ── cron anatomy ── */
+.cron-anatomy { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 1.4rem 0; }
+.ca-title { font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.ca-expr { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 700; color: var(--accent); letter-spacing: .18em; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.ca-seg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ca-val  { font-size: 1.3rem; }
+.ca-name { font-size: .6rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ca-sep  { color: var(--muted); align-self: center; padding-bottom: 18px; }
+.ca-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.ca-field { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.ca-field-name { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.ca-field-vals { font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--accent); }
+.ca-field-desc { font-size: .72rem; color: var(--fg2); margin-top: 2px; }
+
+/* ── API method grid ── */
+.api-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 1.4rem 0; }
+.api-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.api-method { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 600; color: var(--sky); margin-bottom: 4px; }
+.api-sub    { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.api-desc   { font-size: .82rem; color: var(--fg2); }
+
+/* ── comparison table ── */
+.compare { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 1.4rem 0; }
+.compare-head { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border-bottom: 1px solid var(--border); background: var(--bg3); }
+.compare-head span { padding: 8px 12px; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; border-bottom: 1px solid var(--border); align-items: center; }
+.compare-row:last-child { border-bottom: none; }
+.compare-row > * { padding: 10px 12px; font-size: .82rem; }
+.c-name { color: var(--fg); font-weight: 600; }
+.c-val  { color: var(--fg2); font-family: 'JetBrains Mono', monospace; font-size: .76rem; }
+.c-yes  { color: var(--green); }
+.c-no   { color: var(--red); }
+@media (max-width: 600px) {
+  .compare-head { display: none; }
+  .compare-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── quiz ── */
+.quiz-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-top: 24px; }
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart { margin-top: 16px; background: var(--accent); color: #100e00; border: none; border-radius: 8px; padding: 10px 24px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s; }
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Techniques · Aula 24</div>
+  <h1>Task Scheduling</h1>
+  <p class="header-sub">
+    Como agendar tarefas no NestJS com <code>@nestjs/schedule</code>:
+    cron jobs declarativos com <code>@Cron()</code>, intervalos recorrentes com <code>@Interval()</code>,
+    execuções únicas com <code>@Timeout()</code>, e controle dinâmico completo via <code>SchedulerRegistry</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#">Lifecycle</a><span>›</span>
+    <a href="#">Configuration</a><span>›</span>
+    <a href="#">Validation</a><span>›</span>
+    <a href="#">Serialization</a><span>›</span>
+    <a href="#">Logger</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#" class="active">Task Scheduling</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#cron">@Cron()</a>
+    <a href="#interval">@Interval()</a>
+    <a href="#timeout">@Timeout()</a>
+    <a href="#registry">SchedulerRegistry</a>
+    <a href="#dinamico">Cron Dinâmico</a>
+    <a href="#distribuido">Multi-Instância</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Três formas de agendar tarefas</h2>
+  <p>
+    <code>@nestjs/schedule</code> oferece três mecanismos complementares para executar código
+    de forma agendada. Todos são registrados automaticamente durante <code>onApplicationBootstrap</code>
+    — após todos os módulos estarem carregados — e todos são envolvidos em try-catch internamente,
+    então erros são logados sem derrubar a aplicação.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-cron">@Cron()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><strong>Expressão cron</strong> — executa em horários precisos e recorrentes. Ex: "toda segunda-feira às 11:30" ou "a cada 30 minutos entre 9h e 17h". Padrão mais flexível e expressivo.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-int">@Interval()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><strong>Intervalo em ms</strong> — usa <code>setInterval()</code> internamente. Executa repetidamente a cada N milissegundos desde a inicialização. Mais simples que cron para intervalos fixos.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-tout">@Timeout()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><strong>Delay único em ms</strong> — usa <code>setTimeout()</code> internamente. Executa uma única vez após N milissegundos do bootstrap. Ideal para inicializações postergadas.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-reg">SchedulerRegistry</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc"><strong>API dinâmica</strong> — injete o registry para adicionar, remover, pausar, e inspecionar cron jobs, intervalos e timeouts em tempo de execução (sem decorators).</div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-head">
+      <span>Mecanismo</span>
+      <span>Timing</span>
+      <span>Repetição</span>
+      <span>API dinâmica</span>
+    </div>
+    <div class="compare-row">
+      <div class="c-name">@Cron()</div>
+      <div class="c-val">expressão cron / Date</div>
+      <div class="c-val c-yes">✓ recorrente</div>
+      <div class="c-val c-yes">✓ via registry</div>
+    </div>
+    <div class="compare-row">
+      <div class="c-name">@Interval()</div>
+      <div class="c-val">N milissegundos</div>
+      <div class="c-val c-yes">✓ recorrente</div>
+      <div class="c-val c-yes">✓ via registry</div>
+    </div>
+    <div class="compare-row">
+      <div class="c-name">@Timeout()</div>
+      <div class="c-val">N milissegundos</div>
+      <div class="c-val c-no">✗ única vez</div>
+      <div class="c-val c-yes">✓ via registry</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e configuração do ScheduleModule</h2>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Shell</span>
+      <span class="code-label">Instalação</span>
+    </div>
+    <pre><code>npm install --save @nestjs/schedule</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">app.module.ts — importando o ScheduleModule</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ScheduleModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+<span class="kw">import</span> { <span class="tp">TasksModule</span> } <span class="kw">from</span> <span class="str">'./tasks/tasks.module'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="cm">// Registrar apenas UMA VEZ no AppModule</span>
+    <span class="cm">// Cada importação duplicada registra os handlers novamente</span>
+    <span class="tp">ScheduleModule</span>.<span class="fn">forRoot</span>(),
+    <span class="tp">TasksModule</span>,
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}</code></pre>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Importe <code>ScheduleModule.forRoot()</code> em apenas um módulo</strong> (preferencialmente o <code>AppModule</code>). Cada importação duplicada faz com que todos os jobs declarativos sejam registrados novamente — um job com <code>@Interval(5000)</code> importado em 3 módulos executará 3x a cada 5 segundos.</p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Todos os jobs são registrados em <code>onApplicationBootstrap</code></strong> — o último hook do ciclo de lifecycle antes de <code>app.listen()</code>. Isso garante que todos os módulos e providers estejam disponíveis quando os jobs começam a executar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CRON -->
+<section id="cron">
+  <div class="section-num">03 — Cron Jobs com @Cron()</div>
+  <h2>Agendamento por expressão cron</h2>
+  <p>
+    O <code>@Cron()</code> aceita uma <strong>expressão cron de 6 campos</strong> (com suporte a segundos,
+    diferente do cron padrão de 5 campos), um objeto <code>Date</code> para execução única,
+    ou uma constante do enum <code>CronExpression</code>.
+  </p>
+
+  <div class="cron-anatomy">
+    <div class="ca-title">Anatomia de uma expressão cron (6 campos)</div>
+    <div class="ca-expr">
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">segundo</span></div>
+      <div class="ca-sep"> </div>
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">minuto</span></div>
+      <div class="ca-sep"> </div>
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">hora</span></div>
+      <div class="ca-sep"> </div>
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">dia/mês</span></div>
+      <div class="ca-sep"> </div>
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">mês</span></div>
+      <div class="ca-sep"> </div>
+      <div class="ca-seg"><span class="ca-val">*</span><span class="ca-name">dia/sem</span></div>
+    </div>
+    <div class="ca-fields">
+      <div class="ca-field">
+        <div class="ca-field-name">Segundo</div>
+        <div class="ca-field-vals">0–59</div>
+        <div class="ca-field-desc">Obrigatório no NestJS (6 campos)</div>
+      </div>
+      <div class="ca-field">
+        <div class="ca-field-name">Minuto</div>
+        <div class="ca-field-vals">0–59</div>
+        <div class="ca-field-desc"></div>
+      </div>
+      <div class="ca-field">
+        <div class="ca-field-name">Hora</div>
+        <div class="ca-field-vals">0–23</div>
+        <div class="ca-field-desc"></div>
+      </div>
+      <div class="ca-field">
+        <div class="ca-field-name">Dia/Mês</div>
+        <div class="ca-field-vals">1–31</div>
+        <div class="ca-field-desc"></div>
+      </div>
+      <div class="ca-field">
+        <div class="ca-field-name">Mês</div>
+        <div class="ca-field-vals">1–12 / JAN–DEC</div>
+        <div class="ca-field-desc"></div>
+      </div>
+      <div class="ca-field">
+        <div class="ca-field-name">Dia/Semana</div>
+        <div class="ca-field-vals">0–7 / SUN–SAT</div>
+        <div class="ca-field-desc">0 e 7 = domingo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cron-grid">
+    <div class="cron-card">
+      <div class="cron-pattern">* * * * * *</div>
+      <div class="cron-label">Todo segundo</div>
+      <div class="cron-enum">EVERY_SECOND</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 * * * * *</div>
+      <div class="cron-label">Todo minuto (segundo 0)</div>
+      <div class="cron-enum">EVERY_MINUTE</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 */30 * * * *</div>
+      <div class="cron-label">A cada 30 minutos</div>
+      <div class="cron-enum">EVERY_30_MINUTES</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 0 * * * *</div>
+      <div class="cron-label">Todo início de hora</div>
+      <div class="cron-enum">EVERY_HOUR</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 30 11 * * 1-5</div>
+      <div class="cron-label">Seg–Sex às 11h30</div>
+      <div class="cron-enum">— customizado —</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 0 0 * * *</div>
+      <div class="cron-label">Todo dia à meia-noite</div>
+      <div class="cron-enum">EVERY_DAY_AT_MIDNIGHT</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 0 0 1 * *</div>
+      <div class="cron-label">1º dia de cada mês</div>
+      <div class="cron-enum">EVERY_1ST_DAY_OF_MONTH</div>
+    </div>
+    <div class="cron-card">
+      <div class="cron-pattern">0 */30 9-17 * * *</div>
+      <div class="cron-label">A cada 30min entre 9h–17h</div>
+      <div class="cron-enum">— customizado —</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">tasks.service.ts — exemplos de @Cron()</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Cron</span>, <span class="tp">CronExpression</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">TasksService</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">TasksService</span>.<span class="prop">name</span>);
+
+  <span class="cm">// Usando CronExpression enum — mais legível</span>
+  <span class="dec">@Cron</span>(<span class="tp">CronExpression</span>.<span class="prop">EVERY_30_SECONDS</span>)
+  <span class="fn">handleEvery30Seconds</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Called every 30 seconds'</span>);
+  }
+
+  <span class="cm">// Padrão customizado: seg-sex às 11:30</span>
+  <span class="dec">@Cron</span>(<span class="str">'0 30 11 * * 1-5'</span>, {
+    <span class="prop">name</span>: <span class="str">'morning-report'</span>,       <span class="cm">// identifica o job no SchedulerRegistry</span>
+    <span class="prop">timeZone</span>: <span class="str">'America/Sao_Paulo'</span>, <span class="cm">// timezone do Brasil</span>
+  })
+  <span class="kw">async</span> <span class="fn">sendMorningReport</span>() {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">generateAndSendReport</span>();
+  }
+
+  <span class="cm">// Com waitForCompletion: evita overlap de execuções longas</span>
+  <span class="dec">@Cron</span>(<span class="str">'*/10 * * * * *'</span>, {
+    <span class="prop">name</span>: <span class="str">'sync-data'</span>,
+    <span class="prop">waitForCompletion</span>: <span class="bool">true</span>, <span class="cm">// pula a próxima run se a atual ainda estiver rodando</span>
+  })
+  <span class="kw">async</span> <span class="fn">syncData</span>() {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">externalApi</span>.<span class="fn">sync</span>(); <span class="cm">// pode demorar mais que 10s</span>
+  }
+
+  <span class="cm">// disabled: true — criado mas nunca executado (pode ser ativado dinamicamente)</span>
+  <span class="dec">@Cron</span>(<span class="tp">CronExpression</span>.<span class="prop">EVERY_HOUR</span>, {
+    <span class="prop">name</span>: <span class="str">'maintenance'</span>,
+    <span class="prop">disabled</span>: <span class="bool">true</span>,
+  })
+  <span class="fn">maintenanceTask</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Maintenance task'</span>);
+  }
+
+  <span class="cm">// Passando um Date — executa uma única vez nesse momento</span>
+  <span class="dec">@Cron</span>(<span class="kw">new</span> <span class="tp">Date</span>(<span class="tp">Date</span>.<span class="fn">now</span>() + <span class="num">5000</span>)) <span class="cm">// 5 segundos após o bootstrap</span>
+  <span class="fn">runOnce</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Runs once, 5 seconds after startup'</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="opt-table">
+    <div class="opt-table-head">
+      <span>Opção (@Cron)</span>
+      <span>Padrão</span>
+      <span>Descrição</span>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">name</div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Nome do job — necessário para acessá-lo via <code>SchedulerRegistry.getCronJob(name)</code>. Sem nome, o job não pode ser controlado dinamicamente.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">timeZone</div>
+      <div class="opt-default">UTC</div>
+      <div class="opt-desc">Timezone IANA para a expressão cron. Ex: <code>'America/Sao_Paulo'</code>. Lança erro se o valor for inválido. Não combine com <code>utcOffset</code>.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">utcOffset</div>
+      <div class="opt-default">—</div>
+      <div class="opt-desc">Offset UTC fixo em vez de um nome de timezone. Ex: <code>-180</code> para UTC-3 (Brasil). Alternativo ao <code>timeZone</code> — use um ou outro.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">waitForCompletion</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">Quando <code>true</code>, pula novas execuções enquanto a instância atual ainda está rodando. Fundamental para jobs assíncronos que podem demorar mais que o intervalo.</div>
+    </div>
+    <div class="opt-row">
+      <div class="opt-key">disabled</div>
+      <div class="opt-default">false</div>
+      <div class="opt-desc">O job é registrado mas nunca executado automaticamente. Útil para jobs que devem ser ativados manualmente via <code>SchedulerRegistry</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. INTERVAL -->
+<section id="interval">
+  <div class="section-num">04 — Intervalos com @Interval()</div>
+  <h2>Execução recorrente por milissegundos</h2>
+  <p>
+    <code>@Interval()</code> usa <code>setInterval()</code> internamente. Mais simples que <code>@Cron()</code>
+    para casos onde o timing é relativo à inicialização da app e não precisa de horário exato.
+    O primeiro argumento pode ser um <strong>nome</strong> (para controle dinâmico) ou
+    diretamente o delay em ms.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Interval() — sem nome e com nome</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Interval</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">HeartbeatService</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">HeartbeatService</span>.<span class="prop">name</span>);
+
+  <span class="cm">// Sem nome — apenas o delay em ms (não pode ser controlado dinamicamente)</span>
+  <span class="dec">@Interval</span>(<span class="num">10000</span>) <span class="cm">// a cada 10 segundos</span>
+  <span class="fn">handleInterval</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Heartbeat ping'</span>);
+  }
+
+  <span class="cm">// Com nome — pode ser gerenciado via SchedulerRegistry</span>
+  <span class="dec">@Interval</span>(<span class="str">'cache-refresh'</span>, <span class="num">30000</span>) <span class="cm">// nome, depois ms</span>
+  <span class="kw">async</span> <span class="fn">refreshCache</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Refreshing cache...'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">cache</span>.<span class="fn">refresh</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>@Interval vs @Cron para intervalos recorrentes:</strong> use <code>@Cron()</code> quando precisar de horários exatos (<code>'0 0 9 * * 1-5'</code> = "todo dia útil às 9h") ou fuso horário. Use <code>@Interval()</code> quando o timing é relativo ao startup e você pensa em ms (health checks, polling, etc.).</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. TIMEOUT -->
+<section id="timeout">
+  <div class="section-num">05 — Timeouts com @Timeout()</div>
+  <h2>Execução única com delay desde o bootstrap</h2>
+  <p>
+    <code>@Timeout()</code> usa <code>setTimeout()</code> internamente e executa
+    <strong>uma única vez</strong>, N milissegundos após o bootstrap da aplicação. Útil para
+    warmup de cache, seed inicial, ou qualquer inicialização que deve acontecer com um pequeno
+    delay após a app estar no ar.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">@Timeout() — sem nome e com nome</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Timeout</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">StartupService</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">StartupService</span>.<span class="prop">name</span>);
+
+  <span class="cm">// Sem nome — apenas o delay (5 segundos após o bootstrap)</span>
+  <span class="dec">@Timeout</span>(<span class="num">5000</span>)
+  <span class="kw">async</span> <span class="fn">warmupCache</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Warming up cache (5s after startup)...'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">cache</span>.<span class="fn">preload</span>();
+  }
+
+  <span class="cm">// Com nome — pode ser cancelado antes de executar via SchedulerRegistry</span>
+  <span class="dec">@Timeout</span>(<span class="str">'initial-seed'</span>, <span class="num">10000</span>)
+  <span class="kw">async</span> <span class="fn">seedDatabase</span>() {
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">'Running initial seed...'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">seedService</span>.<span class="fn">run</span>();
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 6. SCHEDULER REGISTRY -->
+<section id="registry">
+  <div class="section-num">06 — SchedulerRegistry</div>
+  <h2>Controle dinâmico de todos os jobs</h2>
+  <p>
+    Injete <code>SchedulerRegistry</code> para inspecionar e controlar em runtime todos os cron jobs,
+    intervalos e timeouts registrados — sejam declarativos (<code>@Cron()</code>, <code>@Interval()</code>,
+    <code>@Timeout()</code>) ou adicionados programaticamente.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Injetando e usando SchedulerRegistry</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">SchedulerRegistry</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+<span class="kw">import</span> { <span class="tp">CronJob</span> } <span class="kw">from</span> <span class="str">'cron'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">SchedulerService</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">SchedulerService</span>.<span class="prop">name</span>);
+
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">schedulerRegistry</span>: <span class="tp">SchedulerRegistry</span>) {}
+
+  <span class="cm">// ── Cron Jobs ──────────────────────────────────────────────</span>
+
+  <span class="fn">getCronJobInfo</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getCronJob</span>(<span class="prop">name</span>);
+    <span class="kw">return</span> {
+      <span class="prop">lastDate</span>: <span class="prop">job</span>.<span class="fn">lastDate</span>(), <span class="cm">// Date | null</span>
+      <span class="prop">nextDate</span>: <span class="prop">job</span>.<span class="fn">nextDate</span>().<span class="fn">toJSDate</span>(), <span class="cm">// DateTime Luxon → Date JS</span>
+      <span class="prop">nextDates</span>: <span class="prop">job</span>.<span class="fn">nextDates</span>(<span class="num">3</span>).<span class="fn">map</span>(<span class="prop">d</span> => <span class="prop">d</span>.<span class="fn">toJSDate</span>()), <span class="cm">// próximas 3</span>
+    };
+  }
+
+  <span class="fn">stopCronJob</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getCronJob</span>(<span class="prop">name</span>);
+    <span class="prop">job</span>.<span class="fn">stop</span>(); <span class="cm">// pausa sem remover</span>
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Cron job <span class="env">${name}</span> stopped`</span>);
+  }
+
+  <span class="fn">startCronJob</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getCronJob</span>(<span class="prop">name</span>);
+    <span class="prop">job</span>.<span class="fn">start</span>();
+  }
+
+  <span class="fn">listAllCronJobs</span>() {
+    <span class="kw">const</span> <span class="prop">jobs</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getCronJobs</span>(); <span class="cm">// Map&lt;string, CronJob&gt;</span>
+    <span class="prop">jobs</span>.<span class="fn">forEach</span>((<span class="prop">job</span>, <span class="prop">name</span>) => {
+      <span class="kw">let</span> <span class="prop">next</span>: <span class="kw">string</span>;
+      <span class="kw">try</span> {
+        <span class="prop">next</span> = <span class="prop">job</span>.<span class="fn">nextDate</span>().<span class="fn">toJSDate</span>().<span class="fn">toISOString</span>();
+      } <span class="kw">catch</span> (<span class="prop">e</span>) {
+        <span class="prop">next</span> = <span class="str">'no future runs'</span>; <span class="cm">// nextDate() lança se não há próxima run</span>
+      }
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Job: <span class="env">${name}</span> | Next: <span class="env">${next}</span>`</span>);
+    });
+  }
+
+  <span class="fn">deleteCronJob</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">deleteCronJob</span>(<span class="prop">name</span>);
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Cron job <span class="env">${name}</span> deleted`</span>);
+  }
+
+  <span class="cm">// ── Intervals ──────────────────────────────────────────────</span>
+
+  <span class="fn">stopInterval</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">interval</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getInterval</span>(<span class="prop">name</span>);
+    <span class="fn">clearInterval</span>(<span class="prop">interval</span>);
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">deleteInterval</span>(<span class="prop">name</span>);
+  }
+
+  <span class="fn">listIntervals</span>() {
+    <span class="kw">const</span> <span class="prop">intervals</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getIntervals</span>(); <span class="cm">// string[]</span>
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Active intervals: <span class="env">${intervals.join(', ')}</span>`</span>);
+  }
+
+  <span class="cm">// ── Timeouts ───────────────────────────────────────────────</span>
+
+  <span class="fn">cancelTimeout</span>(<span class="prop">name</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">timeout</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getTimeout</span>(<span class="prop">name</span>);
+    <span class="fn">clearTimeout</span>(<span class="prop">timeout</span>); <span class="cm">// cancela antes de executar</span>
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">deleteTimeout</span>(<span class="prop">name</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="api-grid">
+    <div class="api-card">
+      <div class="api-method">getCronJob(name)</div>
+      <div class="api-sub">Retorna CronJob</div>
+      <div class="api-desc">Retorna o objeto <code>CronJob</code> com métodos <code>start()</code>, <code>stop()</code>, <code>setTime()</code>, <code>lastDate()</code>, <code>nextDate()</code>, <code>nextDates(n)</code>.</div>
+    </div>
+    <div class="api-card">
+      <div class="api-method">getCronJobs()</div>
+      <div class="api-sub">Retorna Map</div>
+      <div class="api-desc"><code>Map&lt;string, CronJob&gt;</code> de todos os jobs registrados. Use <code>.forEach()</code> para iterar. Chame <code>nextDate()</code> dentro de try/catch.</div>
+    </div>
+    <div class="api-card">
+      <div class="api-method">deleteCronJob(name)</div>
+      <div class="api-sub">Remove job</div>
+      <div class="api-desc">Remove e para permanentemente um cron job pelo nome. Para remover, o job precisa ter sido registrado com <code>name</code>.</div>
+    </div>
+    <div class="api-card">
+      <div class="api-method">getInterval(name)</div>
+      <div class="api-sub">Handle setInterval</div>
+      <div class="api-desc">Retorna o handle do <code>setInterval</code>. Passe para <code>clearInterval()</code> para parar, depois chame <code>deleteInterval(name)</code>.</div>
+    </div>
+    <div class="api-card">
+      <div class="api-method">getIntervals()</div>
+      <div class="api-sub">Lista nomes</div>
+      <div class="api-desc">Retorna <code>string[]</code> com os nomes de todos os intervalos ativos registrados com <code>@Interval(nome, ms)</code>.</div>
+    </div>
+    <div class="api-card">
+      <div class="api-method">getTimeout(name)</div>
+      <div class="api-sub">Handle setTimeout</div>
+      <div class="api-desc">Retorna o handle do <code>setTimeout</code>. Passe para <code>clearTimeout()</code> para cancelar antes de executar.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. DINÂMICO -->
+<section id="dinamico">
+  <div class="section-num">07 — Cron Jobs Dinâmicos</div>
+  <h2>Criando cron jobs em runtime sem decorators</h2>
+  <p>
+    Além de controlar jobs declarativos, o <code>SchedulerRegistry</code> permite criar
+    cron jobs completamente em runtime — útil quando o agendamento depende de configuração
+    do banco de dados, input do usuário, ou lógica dinâmica que não pode ser codificada em
+    tempo de compilação.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Criando cron jobs dinamicamente em runtime</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Logger</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">SchedulerRegistry</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+<span class="kw">import</span> { <span class="tp">CronJob</span> } <span class="kw">from</span> <span class="str">'cron'</span>; <span class="cm">// package já instalado como dependência</span>
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DynamicSchedulerService</span> {
+  <span class="kw">private readonly</span> <span class="prop">logger</span> = <span class="kw">new</span> <span class="tp">Logger</span>(<span class="tp">DynamicSchedulerService</span>.<span class="prop">name</span>);
+
+  <span class="kw">constructor</span>(<span class="kw">private readonly</span> <span class="prop">schedulerRegistry</span>: <span class="tp">SchedulerRegistry</span>) {}
+
+  <span class="cm">// Adicionar cron job dinamicamente</span>
+  <span class="fn">addCronJob</span>(<span class="prop">name</span>: <span class="kw">string</span>, <span class="prop">cronExpression</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">new</span> <span class="tp">CronJob</span>(<span class="prop">cronExpression</span>, () => {
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Dynamic cron job [<span class="env">${name}</span>] fired at <span class="env">${new Date().toISOString()}</span>`</span>);
+    });
+
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">addCronJob</span>(<span class="prop">name</span>, <span class="prop">job</span>);
+    <span class="prop">job</span>.<span class="fn">start</span>(); <span class="cm">// IMPORTANTE: adicionar NÃO inicia automaticamente — start() explícito</span>
+
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Job <span class="env">${name}</span> added with schedule: <span class="env">${cronExpression}</span>`</span>);
+  }
+
+  <span class="cm">// Adicionar interval dinamicamente</span>
+  <span class="fn">addInterval</span>(<span class="prop">name</span>: <span class="kw">string</span>, <span class="prop">ms</span>: <span class="kw">number</span>) {
+    <span class="kw">const</span> <span class="prop">callback</span> = () => {
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Interval [<span class="env">${name}</span>] executing every <span class="env">${ms}</span>ms`</span>);
+    };
+    <span class="kw">const</span> <span class="prop">interval</span> = <span class="fn">setInterval</span>(<span class="prop">callback</span>, <span class="prop">ms</span>);
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">addInterval</span>(<span class="prop">name</span>, <span class="prop">interval</span>);
+  }
+
+  <span class="cm">// Adicionar timeout dinamicamente</span>
+  <span class="fn">addTimeout</span>(<span class="prop">name</span>: <span class="kw">string</span>, <span class="prop">ms</span>: <span class="kw">number</span>) {
+    <span class="kw">const</span> <span class="prop">callback</span> = () => {
+      <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">warn</span>(<span class="str">`Timeout [<span class="env">${name}</span>] fired after <span class="env">${ms}</span>ms`</span>);
+    };
+    <span class="kw">const</span> <span class="prop">timeout</span> = <span class="fn">setTimeout</span>(<span class="prop">callback</span>, <span class="prop">ms</span>);
+    <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">addTimeout</span>(<span class="prop">name</span>, <span class="prop">timeout</span>);
+  }
+
+  <span class="cm">// Alterar horário de um cron job existente</span>
+  <span class="fn">rescheduleCronJob</span>(<span class="prop">name</span>: <span class="kw">string</span>, <span class="prop">newCronExpression</span>: <span class="kw">string</span>) {
+    <span class="kw">const</span> { <span class="tp">CronTime</span> } = <span class="fn">require</span>(<span class="str">'cron'</span>);
+    <span class="kw">const</span> <span class="prop">job</span> = <span class="kw">this</span>.<span class="prop">schedulerRegistry</span>.<span class="fn">getCronJob</span>(<span class="prop">name</span>);
+    <span class="prop">job</span>.<span class="fn">setTime</span>(<span class="kw">new</span> <span class="tp">CronTime</span>(<span class="prop">newCronExpression</span>));
+    <span class="cm">// setTime() faz stop + define novo tempo + restart automaticamente</span>
+    <span class="kw">this</span>.<span class="prop">logger</span>.<span class="fn">log</span>(<span class="str">`Job <span class="env">${name}</span> rescheduled to <span class="env">${newCronExpression}</span>`</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong><code>addCronJob()</code> não inicia o job automaticamente.</strong> Após <code>schedulerRegistry.addCronJob(name, job)</code>, é necessário chamar explicitamente <code>job.start()</code>. Isso é diferente dos jobs declarativos com <code>@Cron()</code>, que são iniciados automaticamente no bootstrap.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Caso de uso prático: jobs configuráveis pelo usuário.</strong> Imagine um sistema de relatórios onde o usuário define o horário do relatório no banco. No <code>onApplicationBootstrap</code>, leia os agendamentos do banco e crie os cron jobs dinamicamente. Quando o usuário editar o agendamento, delete o job antigo com <code>deleteCronJob()</code> e crie um novo — ou use <code>job.setTime()</code> para apenas mudar o horário sem recriar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. MULTI-INSTÂNCIA -->
+<section id="distribuido">
+  <div class="section-num">08 — Multi-Instância e Produção</div>
+  <h2>Jobs em ambientes com múltiplas instâncias</h2>
+  <p>
+    Por padrão, o scheduler roda em cada processo Node.js independentemente. Com 3 instâncias
+    da app rodando, um job noturno executa 3 vezes. Para ambientes com múltiplas instâncias
+    (Kubernetes, PM2 cluster, etc.), o NestJS oferece integração com <code>@nestjs/locks</code>.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-err">❌ Sem controle</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">3 instâncias → job noturno executa 3x → dados duplicados, envio de email em triplicata, inconsistências</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-dyn">@OnOneInstance()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Instâncias competem por um lock distribuído (Redis/PostgreSQL). Apenas a vencedora executa. Se ela parar, outra assume.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-dyn">@WithoutOverlapping()</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Pula o tick se a execução anterior ainda não terminou — evita runs paralelas do mesmo job na mesma instância.</div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">Usando @nestjs/locks para ambientes distribuídos</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Cron</span>, <span class="tp">CronExpression</span> } <span class="kw">from</span> <span class="str">'@nestjs/schedule'</span>;
+<span class="kw">import</span> { <span class="tp">OnOneInstance</span>, <span class="tp">WithoutOverlapping</span> } <span class="kw">from</span> <span class="str">'@nestjs/locks'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">NightlyReportService</span> {
+  <span class="cm">// @OnOneInstance: apenas 1 instância executa por vez (lock distribuído)</span>
+  <span class="cm">// key: identifica o lock — deve ser único por job</span>
+  <span class="dec">@Cron</span>(<span class="tp">CronExpression</span>.<span class="prop">EVERY_DAY_AT_MIDNIGHT</span>)
+  <span class="dec">@OnOneInstance</span>({ <span class="prop">key</span>: <span class="str">'nightly-report'</span> })
+  <span class="kw">async</span> <span class="fn">generateNightlyReport</span>() {
+    <span class="cm">// só a instância que ganhou o lock executa</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">reportService</span>.<span class="fn">generate</span>();
+  }
+
+  <span class="cm">// @WithoutOverlapping: pula o próximo tick se o atual ainda roda</span>
+  <span class="dec">@Cron</span>(<span class="str">'*/5 * * * * *'</span>) <span class="cm">// a cada 5 segundos</span>
+  <span class="dec">@WithoutOverlapping</span>()
+  <span class="kw">async</span> <span class="fn">syncLargeDataset</span>() {
+    <span class="cm">// pode demorar mais de 5s — WithoutOverlapping evita runs paralelas</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">syncService</span>.<span class="fn">run</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong><code>waitForCompletion: true</code> vs <code>@WithoutOverlapping()</code>:</strong> o <code>waitForCompletion</code> na opção do <code>@Cron()</code> resolve o problema de overlap <em>na mesma instância</em>. <code>@WithoutOverlapping()</code> do <code>@nestjs/locks</code> usa um lock distribuído e resolve em <em>múltiplas instâncias</em>. Para deploys com múltiplas réplicas, use <code>@WithoutOverlapping()</code> + <code>@OnOneInstance()</code> juntos quando necessário.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">09 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Task Scheduling no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Task Scheduling Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Qual a expressão cron correta para executar um job <strong>de segunda a sexta às 8h30, no fuso de São Paulo</strong>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0"><code>'0 30 8 * * 1-5'</code> com <code>timeZone: 'America/Sao_Paulo'</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct><code>@Cron('0 30 8 * * 1-5', { timeZone: 'America/Sao_Paulo' })</code> — A expressão tem 6 campos: <code>0</code> (segundo 0), <code>30</code> (minuto 30), <code>8</code> (hora 8), <code>*</code> (qualquer dia do mês), <code>*</code> (qualquer mês), <code>1-5</code> (segunda=1 a sexta=5). O <code>timeZone</code> garante que "8h30" seja no horário de Brasília, não UTC — sem isso, em horário de verão ou dependendo do servidor, o job executaria no horário errado</button>
+        <button class="quiz-opt" data-q="q1" data-i="2"><code>'30 8 * * 1-5'</code> com <code>utcOffset: -180</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3"><code>CronExpression.EVERY_WEEKDAY</code> com <code>timeZone: 'America/Sao_Paulo'</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Você importou <code>ScheduleModule.forRoot()</code> no <code>AppModule</code> e também no <code>TasksModule</code>. Um job com <code>@Interval(10000)</code> executa a cada 10 segundos. Com essa configuração, qual o comportamento real?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O NestJS detecta a importação duplicada e ignora a segunda — o job executa normalmente 1x a cada 10s</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>O job executa <strong>2 vezes</strong> a cada 10 segundos. Cada <code>ScheduleModule.forRoot()</code> registra todos os handlers novamente. Não há detecção de duplicatas. Com N importações, o job executa N vezes por tick — podendo causar duplo processamento, envio duplicado de emails, inconsistências no banco, e uso dobrado de recursos. Regra: importe <code>ScheduleModule.forRoot()</code> em <strong>apenas um módulo</strong>, sempre o <code>AppModule</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="2">O job executa uma única vez mas no dobro do tempo — 20 segundos por ciclo</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O NestJS lança um erro na inicialização informando a importação duplicada</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Um cron job é registrado com <code>@Cron('*/10 * * * * *', { waitForCompletion: true })</code>. A execução do método demora 25 segundos. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">O job executa a cada 10s independente — múltiplas execuções ficam pendentes em paralelo</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Com <code>waitForCompletion: true</code>, as execuções dos segundos 10 e 20 são <strong>puladas</strong>. O job começa no segundo 0, dura 25s, e a próxima execução elegível só acontece no segundo 30 (o primeiro tick após os 25s terminarem). Sem <code>waitForCompletion</code>, três instâncias do método estariam rodando simultaneamente, o que pode causar problemas de concorrência (escrita duplicada, race conditions) em operações que não são idempotentes</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">O job espera 10s após cada execução terminar — o intervalo efetivo vira 35s (25+10)</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">O NestJS lança um timeout após 10s e cancela a execução em andamento</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Qual a diferença entre <code>@Interval(5000)</code> e <code>@Cron(CronExpression.EVERY_5_SECONDS)</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">São idênticos em comportamento — apenas sintaxes alternativas</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>@Interval(5000)</code> usa <code>setInterval()</code> e conta 5000ms a partir de cada execução anterior — o timing é relativo e pode acumular pequenos desvios. <code>@Cron()</code> usa uma expressão de horário absoluta e alinha ao relógio: <code>EVERY_5_SECONDS</code> dispara nos segundos 0, 5, 10, 15, 20... do relógio. Além disso, <code>@Cron()</code> suporta timezones, pode ser controlado via <code>SchedulerRegistry.getCronJob()</code>, e aceita expressões complexas como "seg-sex às 8h30". <code>@Interval()</code> é mais simples mas não tem alinhamento de relógio</button>
+        <button class="quiz-opt" data-q="q4" data-i="2"><code>@Interval()</code> executa em background thread; <code>@Cron()</code> bloqueia o event loop</button>
+        <button class="quiz-opt" data-q="q4" data-i="3"><code>@Cron()</code> não pode executar com menos de 1 minuto de intervalo</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Você quer criar um cron job dinamicamente com base em configuração do banco de dados. Após <code>schedulerRegistry.addCronJob('my-job', job)</code>, o job executa automaticamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Sim — <code>addCronJob()</code> registra e inicia o job automaticamente</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct><strong>Não.</strong> <code>addCronJob()</code> apenas registra o job no registry — é necessário chamar <code>job.start()</code> explicitamente em seguida. Isso é diferente dos jobs declarativos com <code>@Cron()</code>, que são iniciados automaticamente no <code>onApplicationBootstrap</code>. O padrão é: <code>const job = new CronJob(expression, callback)</code> → <code>schedulerRegistry.addCronJob(name, job)</code> → <code>job.start()</code>. Sem o <code>start()</code>, o job existe no registry mas nunca executa</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Depende — se o <code>CronJob</code> foi criado com <code>start: true</code> no construtor, sim; caso contrário, não</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Sim, mas apenas após o próximo ciclo do event loop</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. <code>schedulerRegistry.getCronJobs()</code> retorna um <code>Map</code>. Você itera e chama <code>job.nextDate()</code> em cada job. Para um job que executa uma vez (data passada), o que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Retorna <code>null</code> — a API retorna null quando não há próxima execução</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct><strong>Lança um erro.</strong> <code>nextDate()</code> e <code>nextDates()</code> lançam uma exceção quando não há data futura programada (job com <code>Date</code> passado, ou job explicitamente parado sem futuras runs). A documentação do NestJS adverte sobre isso: sempre envolva a chamada em try/catch ao iterar sobre todos os jobs, pois você não sabe previamente quais têm runs futuras. Padrão seguro: <code>try { const next = job.nextDate().toJSDate(); } catch { /* sem próxima run */ }</code></button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Retorna a última data de execução — útil para saber quando rodou pela última vez</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Retorna a mesma data — a expressão cron não tem memória de datas passadas</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Sua aplicação roda com 4 réplicas no Kubernetes. Um job com <code>@Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)</code> envia emails de relatório. O que acontece sem medidas adicionais, e como resolver?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">O Kubernetes automaticamente elege uma réplica como "primary" para cron jobs — apenas ela executa</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>O job executa em <strong>todas as 4 réplicas</strong> — 4 emails enviados por noite. O NestJS não tem nenhum mecanismo nativo de coordenação entre processos. A solução é usar <code>@nestjs/locks</code> com <code>@OnOneInstance({ key: 'nightly-email' })</code> ao lado do <code>@Cron()</code>. O <code>@OnOneInstance()</code> usa um lock distribuído em um store compartilhado (Redis ou PostgreSQL), e apenas a réplica que adquirir o lock primeiro executará o job naquele tick — as outras tentam e falham silenciosamente. Se a réplica "dona" do lock parar, outra assume automaticamente no próximo tick</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">O NestJS detecta o ambiente de múltiplas instâncias via variáveis de ambiente e ajusta automaticamente</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">O primeiro job que disparar envia um sinal para as demais réplicas cancelarem suas execuções</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+const feedbacks = {
+  q1: [
+    'Quase! A expressão está certa, mas como código sem o decorator completo é difícil avaliar. Veja a próxima opção.',
+    'Correto! A expressão cron do NestJS tem 6 campos (incluindo segundos), então "8h30 de segunda a sexta" vira 0 30 8 * * 1-5. O timeZone: "America/Sao_Paulo" é crucial: sem ele, o horário seria interpretado como UTC e o job executaria às 11h30 (UTC-3) ou às 8h30 de Brasília dependendo do offset atual — a discrepância muda com horário de verão e dependendo de onde o servidor está hospedado. Sempre especifique o timezone para jobs de horário fixo em produção.',
+    'A expressão tem apenas 5 campos (sem os segundos), que é o formato tradicional do cron Linux. O NestJS usa 6 campos. Além disso, utcOffset: -180 é equivalente a UTC-3, mas é menos robusto que um nome de timezone pois não ajusta automaticamente para horário de verão.',
+    'CronExpression.EVERY_WEEKDAY não existe no enum — e mesmo que existisse, não permitiria especificar "às 8h30".',
+  ],
+  q2: [
+    'Não — o NestJS não detecta importações duplicadas do ScheduleModule.',
+    'Correto! É um dos bugs mais difíceis de debugar em produção: você começa recebendo emails duplicados, processando dados duas vezes, ou vê seus logs duplicados. A causa é uma segunda importação do ScheduleModule.forRoot() em algum lugar. A solução é simples: importe o ScheduleModule.forRoot() APENAS no AppModule. Se o TasksModule precisar dos decorators (@Cron, etc.), apenas importe-o no módulo que declara o TasksService — não precisa do ScheduleModule novamente.',
+    'Não — duplicar a importação duplica as execuções, não o intervalo.',
+    'Não — não há validação de importações duplicadas em runtime.',
+  ],
+  q3: [
+    'Não — waitForCompletion: true existe exatamente para evitar esse comportamento.',
+    'Correto! O waitForCompletion: true verifica antes de cada tick se onTick ainda está executando. Se sim, pula esse tick. Sem ele, se um job com @Cron("*/10 * * * * *") demorar 25s, você teria 3 instâncias concorrentes após 30s. Isso é perigoso para operações não-idempotentes: inserções duplicadas no banco, envio múltiplo de emails, inconsistências de estado. A opção é especialmente importante para jobs que fazem chamadas a APIs externas ou escritas no banco de dados.',
+    'Não — waitForCompletion não adiciona nenhum delay extra após a execução terminar.',
+    'Não — não há timeout automático; o NestJS aguarda a conclusão do método async.',
+  ],
+  q4: [
+    'Não — há diferenças importantes de comportamento.',
+    'Correto! A diferença chave é o alinhamento ao relógio. @Interval(5000) com setInterval não garante que execute exatamente nos segundos "redondos" — se a app iniciar às 10:00:03, o job executará às 10:00:08, 10:00:13... O @Cron("*/5 * * * * *") sempre alinha ao relógio do sistema: 10:00:00, 10:00:05, 10:00:10... Para jobs de monitoramento ou polling simples, @Interval é suficiente e mais legível. Para jobs que precisam sincronizar com eventos do mundo real (reuniões, fechamentos, corte de dia), @Cron é o correto.',
+    'Não — ambos rodam no mesmo event loop Node.js (single thread).',
+    'Não — @Cron() suporta expressões a cada segundo: "* * * * * *" = todo segundo.',
+  ],
+  q5: [
+    'Não — addCronJob() não inicia o job.',
+    'Correto! Essa é uma pegadinha clássica ao migrar de @Cron() para a API dinâmica. Com @Cron(), o NestJS cuida de tudo no bootstrap. Com addCronJob(), você tem controle total mas também responsabilidade total: criar o CronJob, registrar no registry E iniciar. O construtor do CronJob aceita um terceiro argumento booleano start: se true, inicia imediatamente ao criar o objeto — mas mesmo assim, se você construir o job antes de addCronJob(), o comportamento pode ser inconsistente. O padrão mais claro é: criar → addCronJob() → start() explicitamente.',
+    'Sim, parcialmente correto — o CronJob aceita start como terceiro argumento no construtor. Mas o padrão recomendado é sempre chamar start() explicitamente após addCronJob() para maior clareza.',
+    'Não — addCronJob() é síncrono e o job nunca inicia automaticamente sem start().',
+  ],
+  q6: [
+    'Não — nextDate() não retorna null; ela lança um erro.',
+    'Correto! Esse comportamento é documentado mas fácil de esquecer. nextDate() retorna um Luxon DateTime quando há uma próxima execução, mas lança uma exceção quando o job já completou sua execução (como um @Cron() com Date passado) ou foi explicitamente parado sem futuras runs agendadas. Por isso, ao listar todos os jobs com getCronJobs() e chamar nextDate() em cada um, SEMPRE use try/catch. É diferente de lastDate(), que retorna null quando o job nunca executou — essa diferença de comportamento entre as duas APIs (lança vs retorna null) é a armadilha.',
+    'Não — lastDate() é quem retorna a última data de execução (ou null); nextDate() é sobre o futuro.',
+    'Não — nextDate() olha para o futuro; ela não repete a última data.',
+  ],
+  q7: [
+    'Não — o Kubernetes não tem nenhum mecanismo nativo para cron jobs de aplicação. O Kubernetes CronJob é para pods separados, não para código dentro da app.',
+    'Correto! Esse é um problema real em qualquer deployment com mais de uma instância: workers redundantes, Kubernetes com múltiplos pods, PM2 em cluster mode. O @nestjs/locks resolve com dois decorators: @OnOneInstance({ key }) garante que apenas uma instância execute (via lock distribuído no Redis ou PostgreSQL); @WithoutOverlapping() garante que a mesma instância não execute em paralelo consigo mesma se a execução for longa. Configurar o lock store (Redis recomendado) é necessário; veja a documentação de Distributed Locks do NestJS para o setup do LocksModule.',
+    'Não — não há detecção automática de múltiplas instâncias.',
+    'Não — processos Node.js separados não se comunicam a menos que você implemente isso explicitamente.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

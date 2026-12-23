@@ -1,0 +1,1016 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Pre-Request Hooks — Microservices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS — dark-first (índigo-violeta)
+═══════════════════════════════════════ */
+:root {
+  --bg:      #07070f;
+  --bg2:     #0f0f1e;
+  --bg3:     #18182e;
+  --border:  #2e2e5a;
+  --muted:   #5b5b9a;
+  --fg:      #eef0ff;
+  --fg2:     #c7c9ff;
+  --accent:  #818cf8;
+  --accent2: #6366f1;
+  --info-bg:    #0a1522;
+  --info-bd:    #3b82f6;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1300;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #f5f5ff;
+    --bg2:     #ffffff;
+    --bg3:     #ededff;
+    --border:  #c7c7f0;
+    --muted:   #4338ca;
+    --fg:      #0f0f2e;
+    --fg2:     #2e2e6a;
+    --accent:  #4338ca;
+    --accent2: #3730a3;
+    --info-bg:    #eff6ff;
+    --info-bd:    #2563eb;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #f5f5ff;
+  --bg2:     #ffffff;
+  --bg3:     #ededff;
+  --border:  #c7c7f0;
+  --muted:   #4338ca;
+  --fg:      #0f0f2e;
+  --fg2:     #2e2e6a;
+  --accent:  #4338ca;
+  --accent2: #3730a3;
+  --info-bg:    #eff6ff;
+  --info-bd:    #2563eb;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:620px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════
+   MAIN
+═══════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════
+   PIPELINE DIAGRAM
+═══════════════════════════════════════ */
+.pipeline{display:flex;flex-direction:column;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-step{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border);transition:background .15s}
+.pl-step:last-child{border-bottom:none}
+.pl-step:hover{background:color-mix(in srgb,var(--accent) 4%,var(--bg2))}
+.pl-step.pl-hook{background:color-mix(in srgb,var(--accent) 8%,var(--bg2));border-left:3px solid var(--accent)}
+.pl-num{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+.pl-step.pl-hook .pl-num{border-color:var(--accent);color:var(--accent)}
+.pl-info{}
+.pl-title{font-size:14px;font-weight:600;color:var(--fg)}
+.pl-step.pl-hook .pl-title{color:var(--accent)}
+.pl-desc{font-size:13px;color:var(--fg2);margin-top:2px;line-height:1.5}
+.pl-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.pl-badge{margin-left:auto;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:3px 8px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.pl-badge.new{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.pl-badge.existing{background:color-mix(in srgb,var(--muted) 15%,transparent);color:var(--muted);border:1px solid color-mix(in srgb,var(--muted) 30%,transparent)}
+
+/* ═══════════════════════════════════════
+   FLOW
+═══════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:90px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════
+   CODE
+═══════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#4a4a8a;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}.tp{color:#fbbf24}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px;line-height:1.6}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+.tab-content ul{margin:8px 0 12px 20px;font-size:13.5px;color:var(--fg2);line-height:1.7}
+.tab-content ul code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   RULE CARDS
+═══════════════════════════════════════ */
+.rule-list{display:flex;flex-direction:column;gap:12px;margin:24px 0}
+.rule-item{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;transition:border-color .2s}
+.rule-item:hover{border-color:var(--accent)}
+.rule-icon{width:36px;height:36px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;margin-top:1px}
+.rule-body{}
+.rule-title{font-size:14px;font-weight:700;color:var(--fg);margin-bottom:5px}
+.rule-desc{font-size:13px;color:var(--fg2);line-height:1.6}
+.rule-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   TABLE
+═══════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+.desc{font-size:13.5px;color:var(--fg2);margin:12px 0;line-height:1.6}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-pipeline">Pipeline</span>
+    <span class="nav-link" data-target="s-registro">Registro</span>
+    <span class="nav-link" data-target="s-casos">Casos de Uso</span>
+    <span class="nav-link" data-target="s-hybrid">Apps Híbridas</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🪝 Microservices · Pre-Request Hooks</div>
+  <h1>NestJS <span>Pre-Request Hooks</span></h1>
+  <p>Hooks que executam antes de toda a pipeline — antes de Guards, Interceptors e Pipes — para propagar contexto, logging e métricas em cada mensagem recebida.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">registerPreRequestHook()</span>
+    <span class="hero-tag">PreRequestHook</span>
+    <span class="hero-tag">ExecutionContext</span>
+    <span class="hero-tag">AsyncLocalStorage</span>
+    <span class="hero-tag">Observable</span>
+    <span class="hero-tag">deferInitialization</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> O que são Pre-Request Hooks?</h2>
+  <p class="section-lead">
+    Pre-Request Hooks são o equivalente do middleware HTTP para microservices. São funções que executam <strong>antes de todos os enhancers</strong> (Guards, Interceptors e Pipes) em cada invocação de um pattern handler. Permitem configurar contexto por-requisição que o restante da pipeline precisa.
+  </p>
+
+  <!-- Analogia HTTP vs Microservice -->
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🌐</div>
+      <div class="card-title">Middleware HTTP</div>
+      <div class="card-desc">Em apps HTTP, o middleware roda antes dos Guards para configurar contexto: adicionar headers, propagar correlation IDs, logar a requisição.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🪝</div>
+      <div class="card-title">Pre-Request Hook</div>
+      <div class="card-desc">Em microservices, não há middleware HTTP. Os <strong>Pre-Request Hooks</strong> são o equivalente: rodam antes de Guards, Interceptors e Pipes para o mesmo propósito.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌍</div>
+      <div class="card-title">Escopo Global</div>
+      <div class="card-desc">Hooks são sempre globais — aplicados a todos os pattern handlers. Não é possível registrá-los por handler ou controller individualmente.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Zero overhead</div>
+      <div class="card-desc">Se nenhum hook for registrado, o Nest pula completamente a chain de hooks — sem custo de execução para o caso padrão.</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">ℹ️</div>
+    <div>
+      <strong>Interface <code>PreRequestHook</code>:</strong> Exportada de <code>@nestjs/common</code>. Um hook recebe um <code>ExecutionContext</code> e uma função <code>next</code>. Deve retornar um <code>Observable</code> — o de <code>next()</code> ou um que o envolve.
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div>
+      <strong>Pre-Request Hooks não se aplicam a WebSocket Gateways.</strong> São exclusivos do contexto de microservices (padrões TCP, Redis, Kafka, etc.).
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 2 — PIPELINE
+══════════════════════════════════════ -->
+<section id="s-pipeline">
+  <h2><span class="s-icon">🔗</span> Ordem de Execução na Pipeline</h2>
+  <p class="section-lead">
+    Pre-Request Hooks se inserem <strong>antes de todos os outros enhancers</strong>. Essa posição garante que o contexto configurado pelo hook já esteja disponível quando Guards, Interceptors e Pipes executarem.
+  </p>
+
+  <div class="pipeline">
+    <div class="pl-step">
+      <div class="pl-num">0</div>
+      <div class="pl-info">
+        <div class="pl-title">Mensagem recebida</div>
+        <div class="pl-desc">O transporte (TCP, Redis, Kafka…) entrega a mensagem ao NestJS para ser processada.</div>
+      </div>
+      <div class="pl-badge existing">Transporte</div>
+    </div>
+    <div class="pl-step pl-hook">
+      <div class="pl-num">1</div>
+      <div class="pl-info">
+        <div class="pl-title">Pre-Request Hooks</div>
+        <div class="pl-desc">Executam em ordem de registro. Cada hook recebe <code>ExecutionContext</code> e <code>next</code>. Deve chamar <code>next()</code> para continuar. Retorna <code>Observable</code>.</div>
+      </div>
+      <div class="pl-badge new">Novo</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">2</div>
+      <div class="pl-info">
+        <div class="pl-title">Guards</div>
+        <div class="pl-desc">Decisão de autorização/autenticação. Já têm acesso ao contexto configurado pelos hooks (ex: correlation ID no <code>AsyncLocalStorage</code>).</div>
+      </div>
+      <div class="pl-badge existing">Existente</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">3</div>
+      <div class="pl-info">
+        <div class="pl-title">Interceptors (antes)</div>
+        <div class="pl-desc">Lógica que envolve a execução — logging, cache, transformações. Também têm acesso ao contexto dos hooks.</div>
+      </div>
+      <div class="pl-badge existing">Existente</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">4</div>
+      <div class="pl-info">
+        <div class="pl-title">Pipes</div>
+        <div class="pl-desc">Validação e transformação do payload. Executam após Guards e Interceptors.</div>
+      </div>
+      <div class="pl-badge existing">Existente</div>
+    </div>
+    <div class="pl-step">
+      <div class="pl-num">5</div>
+      <div class="pl-info">
+        <div class="pl-title">Handler</div>
+        <div class="pl-desc">O método do controller decorado com <code>@MessagePattern()</code> ou <code>@EventPattern()</code> finalmente executa.</div>
+      </div>
+      <div class="pl-badge existing">Existente</div>
+    </div>
+  </div>
+
+  <!-- Contrato do hook -->
+  <h3>Contrato de um hook</h3>
+  <div class="rule-list">
+    <div class="rule-item">
+      <div class="rule-icon">🔄</div>
+      <div class="rule-body">
+        <div class="rule-title">Deve retornar um <code>Observable</code></div>
+        <div class="rule-desc">O hook pode retornar o <code>Observable</code> de <code>next()</code> diretamente, ou envolvê-lo com operadores RxJS (<code>tap</code>, <code>catchError</code>, <code>switchMap</code>, etc.).</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">➡️</div>
+      <div class="rule-body">
+        <div class="rule-title">Deve chamar <code>next()</code> para continuar</div>
+        <div class="rule-desc">Se o hook <strong>não</strong> chamar <code>next()</code>, o handler <strong>nunca</strong> será invocado — a requisição fica presa. É o mesmo contrato do middleware HTTP: chamar <code>next()` é obrigatório para seguir a pipeline.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">📋</div>
+      <div class="rule-body">
+        <div class="rule-title">Recebe <code>ExecutionContext</code></div>
+        <div class="rule-desc">Assim como Guards e Interceptors, o hook recebe o <code>ExecutionContext</code>. Use <code>ctx.getHandler().name</code> para obter o nome do handler, <code>ctx.getArgs()</code> para acessar os argumentos, etc.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🔥</div>
+      <div class="rule-body">
+        <div class="rule-title">Exceções são capturadas normalmente</div>
+        <div class="rule-desc">Se o hook lançar uma exceção, ela é capturada pelo mesmo wrapper da pipeline — os Exception Filters existentes a tratarão normalmente.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🔢</div>
+      <div class="rule-body">
+        <div class="rule-title">Múltiplos hooks acumulam em ordem</div>
+        <div class="rule-desc">Cada chamada a <code>registerPreRequestHook()</code> adiciona um hook à chain. Eles executam na ordem de registro — o primeiro registrado executa primeiro.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 3 — REGISTRO
+══════════════════════════════════════ -->
+<section id="s-registro">
+  <h2><span class="s-icon">📋</span> Como Registrar Hooks</h2>
+  <p class="section-lead">
+    Hooks são registrados com <code>app.registerPreRequestHook()</code> na instância do microservice, <strong>antes</strong> de <code>app.listen()</code> ou <code>app.init()</code>. Hooks registrados depois da inicialização são ignorados (Nest loga um aviso).
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="reg-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="reg-js">JavaScript</button>
+      <button class="tab-btn" data-tab="reg-multiplos">Múltiplos hooks</button>
+    </div>
+
+    <div id="reg-ts" class="tab-content active">
+      <p>Hook básico em TypeScript — passa o contexto adiante sem modificações:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">MicroserviceOptions</span>, <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="tp">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>,
+    { transport: <span class="cn">Transport</span>.TCP }
+  );
+
+  <span class="cm">// Registrar ANTES de app.listen()</span>
+  app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+    <span class="cm">// ctx: ExecutionContext, next: () => Observable</span>
+    <span class="kw">return</span> <span class="fn">next</span>(); <span class="cm">// passa para o próximo hook ou para a pipeline</span>
+  });
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout danger">
+        <div class="callout-icon">🚨</div>
+        <div>
+          <strong>Timing importa:</strong> <code>registerPreRequestHook()</code> deve ser chamado <strong>antes</strong> de <code>app.listen()</code>. Hooks registrados após a inicialização são <strong>silenciosamente ignorados</strong> — o Nest só loga um aviso, não lança erro.
+        </div>
+      </div>
+    </div>
+
+    <div id="reg-js" class="tab-content">
+      <p>Versão JavaScript — sem tipagem explícita do <code>MicroserviceOptions</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript — main.js</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { <span class="cn">NestFactory</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/core'</span>);
+<span class="kw">const</span> { <span class="cn">Transport</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/microservices'</span>);
+<span class="kw">const</span> { <span class="cn">AppModule</span> } = <span class="fn">require</span>(<span class="st">'./app.module'</span>);
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(
+    <span class="cn">AppModule</span>,
+    { transport: <span class="cn">Transport</span>.TCP }
+  );
+
+  app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+    <span class="kw">return</span> <span class="fn">next</span>();
+  });
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+    </div>
+
+    <div id="reg-multiplos" class="tab-content">
+      <p>Registrar múltiplos hooks — executam em ordem de registro:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — múltiplos hooks em sequência</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// Hook 1 — executa PRIMEIRO</span>
+app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+  console.<span class="fn">log</span>(<span class="st">'Hook 1: antes'</span>);
+  <span class="kw">const</span> result = <span class="fn">next</span>(); <span class="cm">// chama Hook 2 → pipeline</span>
+  console.<span class="fn">log</span>(<span class="st">'Hook 1: retornou Observable'</span>);
+  <span class="kw">return</span> result;
+});
+
+<span class="cm">// Hook 2 — executa SEGUNDO (após Hook 1 chamar next())</span>
+app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+  console.<span class="fn">log</span>(<span class="st">'Hook 2: antes'</span>);
+  <span class="kw">return</span> <span class="fn">next</span>(); <span class="cm">// chama Guards → Interceptors → Pipes → Handler</span>
+});
+
+<span class="cm">// Hook 1 → Hook 2 → Guards → Interceptors → Pipes → Handler</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 4 — CASOS DE USO
+══════════════════════════════════════ -->
+<section id="s-casos">
+  <h2><span class="s-icon">💡</span> Casos de Uso Reais</h2>
+  <p class="section-lead">
+    Pre-Request Hooks brilham em três cenários principais: propagação de contexto com <code>AsyncLocalStorage</code>, logging de duração e métricas, e configuração de contextos de rastreamento distribuído.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="caso-als">AsyncLocalStorage</button>
+      <button class="tab-btn" data-tab="caso-log">Logging & Métricas</button>
+      <button class="tab-btn" data-tab="caso-als-guard">Guard com ALS</button>
+    </div>
+
+    <div id="caso-als" class="tab-content active">
+      <h4>Propagando correlation ID com AsyncLocalStorage</h4>
+      <p>O caso de uso mais poderoso: gerar um <code>correlationId</code> por requisição e disponibilizá-lo em toda a pipeline — Guards, Interceptors, Services — sem passar manualmente pelo contexto.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">AsyncLocalStorage</span> } <span class="kw">from</span> <span class="st">'async_hooks'</span>;
+<span class="kw">import</span> { <span class="cn">randomUUID</span> } <span class="kw">from</span> <span class="st">'crypto'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span>, <span class="cn">Subscriber</span> } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="kw">export const</span> als = <span class="kw">new</span> <span class="cn">AsyncLocalStorage</span>&lt;{ correlationId: <span class="nm">string</span> }&gt;();
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>&lt;<span class="tp">MicroserviceOptions</span>&gt;(
+    <span class="cn">AppModule</span>, { transport: <span class="cn">Transport</span>.TCP }
+  );
+
+  app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+    <span class="kw">const</span> correlationId = <span class="fn">randomUUID</span>();
+
+    <span class="cm">// Retorna um Observable que executa next() DENTRO do contexto ALS</span>
+    <span class="kw">return new</span> <span class="cn">Observable</span>((subscriber: <span class="cn">Subscriber</span>&lt;<span class="kw">unknown</span>&gt;) => {
+      als.<span class="fn">run</span>({ correlationId }, () => {
+        <span class="fn">next</span>().<span class="fn">subscribe</span>(subscriber);
+        <span class="cm">// Toda a pipeline roda dentro deste contexto ALS</span>
+        <span class="cm">// Guards, Interceptors, Pipes e o Handler podem chamar</span>
+        <span class="cm">// als.getStore()?.correlationId e obter o valor correto</span>
+      });
+    });
+  });
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div>
+          <strong>Por que funciona:</strong> O <code>AsyncLocalStorage</code> propaga o contexto automaticamente para qualquer código que executa dentro de <code>als.run()</code> — incluindo o <code>Observable</code> retornado por <code>next()</code> e todas as operações assíncronas disparadas por ele.
+        </div>
+      </div>
+    </div>
+
+    <div id="caso-log" class="tab-content">
+      <h4>Logging de duração e métricas por handler</h4>
+      <p>Use <code>ctx.getHandler().name</code> para identificar o handler e operadores RxJS para medir duração e capturar erros:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">tap</span>, <span class="cn">catchError</span>, <span class="cn">throwError</span> } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+app.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+  <span class="kw">const</span> handler = ctx.<span class="fn">getHandler</span>().<span class="nm">name</span>; <span class="cm">// nome do método decorado</span>
+  <span class="kw">const</span> start = <span class="cn">Date</span>.<span class="fn">now</span>();
+
+  <span class="kw">return</span> <span class="fn">next</span>().<span class="fn">pipe</span>(
+    <span class="cm">// Executa APÓS o handler completar com sucesso</span>
+    <span class="fn">tap</span>(() => {
+      <span class="kw">const</span> duration = <span class="cn">Date</span>.<span class="fn">now</span>() - start;
+      console.<span class="fn">log</span>(<span class="st">`[OK] <span class="nm">${handler}</span> — <span class="nm">${duration}</span>ms`</span>);
+      <span class="cm">// metrics.histogram('handler.duration', duration, { handler })</span>
+    }),
+
+    <span class="cm">// Executa se o handler lançar uma exceção</span>
+    <span class="fn">catchError</span>((err) => {
+      <span class="kw">const</span> duration = <span class="cn">Date</span>.<span class="fn">now</span>() - start;
+      console.<span class="fn">error</span>(<span class="st">`[ERR] <span class="nm">${handler}</span> — <span class="nm">${duration}</span>ms`, err.<span class="nm">message</span>);
+      <span class="cm">// metrics.increment('handler.error', { handler })</span>
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => err); <span class="cm">// relança para o Exception Filter</span>
+    }),
+  );
+});</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          <code>ctx.getHandler()</code> retorna a referência ao método do controller. Além do <code>.name</code>, você pode inspecionar os metadados via <code>Reflect.getMetadata()</code> — útil para decidir se o hook deve agir diferente por handler (ex: pular logging para handlers marcados com um decorador customizado).
+        </div>
+      </div>
+    </div>
+
+    <div id="caso-als-guard" class="tab-content">
+      <h4>Guard lendo o contexto injetado pelo hook</h4>
+      <p>Um Guard que lê o <code>correlationId</code> configurado pelo hook via <code>AsyncLocalStorage</code> — sem receber nada como parâmetro:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — correlation.guard.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">CanActivate</span>, <span class="cn">ExecutionContext</span>, <span class="cn">Injectable</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { als } <span class="kw">from</span> <span class="st">'./main'</span>; <span class="cm">// AsyncLocalStorage exportado do main.ts</span>
+
+<span class="dc">@Injectable</span>()
+<span class="kw">export class</span> <span class="cn">CorrelationGuard</span> <span class="kw">implements</span> <span class="cn">CanActivate</span> {
+  <span class="fn">canActivate</span>(context: <span class="cn">ExecutionContext</span>): <span class="nm">boolean</span> {
+    <span class="cm">// Hook já configurou o store — disponível aqui</span>
+    <span class="kw">const</span> store = als.<span class="fn">getStore</span>()!;
+
+    console.<span class="fn">log</span>(<span class="st">`[Guard] correlationId: <span class="nm">${store.correlationId}</span>`</span>);
+
+    <span class="cm">// Pode usar o correlationId para enriquecer logs de auditoria,</span>
+    <span class="cm">// verificar rate limits por requisição, etc.</span>
+    <span class="kw">return</span> <span class="kw">true</span>;
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>Por que o Guards recebe o contexto:</strong> O hook envolveu <code>next()</code> dentro de <code>als.run()</code>. O <code>AsyncLocalStorage</code> propaga o store para qualquer código assíncrono executado naquela chamada — incluindo o Guard, que executa dentro do Observable de <code>next()</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela de comparação de operadores RxJS úteis -->
+  <h3>Operadores RxJS úteis em hooks</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Operador</th>
+          <th>Quando usar</th>
+          <th>Exemplo de uso no hook</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>tap()</code></td>
+          <td>Side-effects após sucesso (log, métricas)</td>
+          <td>Logar duração após o handler completar</td>
+        </tr>
+        <tr>
+          <td><code>catchError()</code></td>
+          <td>Interceptar erros, logar e relançar</td>
+          <td>Métricas de erro + <code>throwError(() => err)</code></td>
+        </tr>
+        <tr>
+          <td><code>switchMap()</code></td>
+          <td>Transformar ou substituir o Observable</td>
+          <td>Executar <code>next()</code> dentro de outro contexto</td>
+        </tr>
+        <tr>
+          <td><code>finalize()</code></td>
+          <td>Cleanup garantido (sucesso ou erro)</td>
+          <td>Liberar recursos independente do resultado</td>
+        </tr>
+        <tr>
+          <td><code>timeout()</code></td>
+          <td>Cancelar handlers lentos</td>
+          <td>Lançar erro se o handler demorar mais que N ms</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 5 — APPS HÍBRIDAS
+══════════════════════════════════════ -->
+<section id="s-hybrid">
+  <h2><span class="s-icon">🔀</span> Apps Híbridas e <code>deferInitialization</code></h2>
+  <p class="section-lead">
+    Em aplicações híbridas (HTTP + Microservice), o <code>connectMicroservice()</code> inicializa o microservice <strong>imediatamente</strong> por padrão. Hooks registrados na instância retornada depois dessa inicialização são ignorados.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="hyb-problema">O problema</button>
+      <button class="tab-btn" data-tab="hyb-solucao">A solução</button>
+      <button class="tab-btn" data-tab="hyb-comparativo">Comparativo</button>
+    </div>
+
+    <div id="hyb-problema" class="tab-content active">
+      <p>Sem <code>deferInitialization</code>, o microservice já está inicializado quando tentamos registrar hooks — eles são ignorados silenciosamente:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — ❌ NÃO funciona</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+<span class="cm">// connectMicroservice() inicializa IMEDIATAMENTE por padrão</span>
+<span class="kw">const</span> microservice = app.<span class="fn">connectMicroservice</span>({
+  transport: <span class="cn">Transport</span>.TCP,
+});
+
+<span class="cm">// ❌ Microservice já inicializado — hook é IGNORADO (Nest loga aviso)</span>
+microservice.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+  <span class="kw">return</span> <span class="fn">next</span>();
+});
+
+<span class="kw">await</span> app.<span class="fn">startAllMicroservices</span>();
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+    </div>
+
+    <div id="hyb-solucao" class="tab-content">
+      <p>Use <code>deferInitialization: true</code> como segundo argumento do <code>connectMicroservice()</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — ✅ funciona corretamente</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+<span class="cm">// Passar { deferInitialization: true } adia a inicialização do microservice</span>
+<span class="kw">const</span> microservice = app.<span class="fn">connectMicroservice</span>(
+  { transport: <span class="cn">Transport</span>.TCP },
+  { deferInitialization: <span class="kw">true</span> }  <span class="cm">// ← chave!</span>
+);
+
+<span class="cm">// ✅ Microservice ainda NÃO inicializado — hook é registrado corretamente</span>
+microservice.<span class="fn">registerPreRequestHook</span>((ctx, next) => {
+  <span class="kw">return</span> <span class="fn">next</span>();
+});
+
+<span class="cm">// startAllMicroservices() inicializa agora (com os hooks já registrados)</span>
+<span class="kw">await</span> app.<span class="fn">startAllMicroservices</span>();
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✅</div>
+        <div>
+          <strong>Ordem correta:</strong> <code>connectMicroservice()</code> com <code>deferInitialization: true</code> → <code>registerPreRequestHook()</code> → <code>startAllMicroservices()</code> → <code>app.listen()</code>.
+        </div>
+      </div>
+    </div>
+
+    <div id="hyb-comparativo" class="tab-content">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Situação</th>
+              <th>Padrão (sem defer)</th>
+              <th>Com <code>deferInitialization: true</code></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Quando o microservice inicializa</td>
+              <td>Em <code>connectMicroservice()</code></td>
+              <td>Em <code>startAllMicroservices()</code></td>
+            </tr>
+            <tr>
+              <td>Hooks podem ser registrados?</td>
+              <td>❌ Não (já inicializado)</td>
+              <td>✅ Sim (ainda não inicializado)</td>
+            </tr>
+            <tr>
+              <td>Nest loga aviso?</td>
+              <td>✅ Sim, se hook for registrado depois</td>
+              <td>✅ Sim, se hook for registrado após <code>startAllMicroservices()</code></td>
+            </tr>
+            <tr>
+              <td>Recomendado para hooks</td>
+              <td>❌</td>
+              <td>✅</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumo das limitações -->
+  <h3>Limitações e avisos importantes</h3>
+  <div class="rule-list">
+    <div class="rule-item">
+      <div class="rule-icon">⏱️</div>
+      <div class="rule-body">
+        <div class="rule-title">Registrar antes da inicialização</div>
+        <div class="rule-desc">Hooks devem ser registrados antes de <code>app.listen()</code> (microservice standalone) ou <code>startAllMicroservices()</code> (híbrido com <code>deferInitialization</code>). Depois disso, são ignorados silenciosamente.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🌍</div>
+      <div class="rule-body">
+        <div class="rule-title">Sempre globais</div>
+        <div class="rule-desc">Não há como registrar hooks por handler ou controller. Se precisar de comportamento condicional, verifique dentro do hook usando <code>ctx.getHandler()</code> ou <code>ctx.getClass()</code>.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🚫</div>
+      <div class="rule-body">
+        <div class="rule-title">Não funcionam em WebSocket Gateways</div>
+        <div class="rule-desc">Pre-Request Hooks são específicos do contexto de microservices (TCP, Redis, Kafka, RabbitMQ, etc.). WebSocket Gateways têm seu próprio ciclo de vida.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 6 — QUIZ
+══════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Pre-Request Hooks</h2>
+  <p class="section-lead">Teste seu entendimento sobre Pre-Request Hooks em Microservices do NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Qual é o equivalente dos Pre-Request Hooks no contexto HTTP do NestJS?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Guards</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Interceptors</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Middleware</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Exception Filters</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">Em que posição na pipeline de microservices os Pre-Request Hooks executam?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Após Guards, antes de Interceptors</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Após Interceptors, antes de Pipes</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Antes de Guards, Interceptors e Pipes — são os primeiros a executar</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Após Pipes, imediatamente antes do Handler</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">O que acontece se um Pre-Request Hook não chamar <code>next()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>O Nest detecta e chama <code>next()</code> automaticamente após o hook retornar</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>O handler <strong>nunca</strong> é invocado — a requisição fica presa</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Nest lança uma exceção em tempo de compilação</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>O hook é ignorado e a pipeline continua normalmente</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">O que um Pre-Request Hook deve retornar?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Uma <code>Promise&lt;void&gt;</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Um <code>boolean</code> indicando se a pipeline deve continuar</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Um <code>Observable</code> — o de <code>next()</code> ou um que o envolve</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>void</code> ou <code>undefined</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Por que o <code>AsyncLocalStorage</code> funciona bem com Pre-Request Hooks para propagar contexto pela pipeline?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Porque o hook injeta o valor diretamente no <code>ExecutionContext</code> de Guards e Interceptors</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Porque o <code>AsyncLocalStorage</code> propaga o store para qualquer código assíncrono executado dentro de <code>als.run()</code> — incluindo o <code>Observable</code> de <code>next()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Porque o NestJS automaticamente conecta o <code>AsyncLocalStorage</code> ao contexto de microservices</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Porque <code>AsyncLocalStorage</code> usa variáveis globais que todos os Guards e Interceptors leem</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Em uma app híbrida, o que é necessário para registrar hooks com sucesso em um microservice conectado via <code>connectMicroservice()</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Registrar os hooks antes de <code>NestFactory.create()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Passar <code>{ deferInitialization: true }</code> como segundo argumento de <code>connectMicroservice()</code> e registrar os hooks antes de <code>startAllMicroservices()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Usar <code>app.useGlobalHooks()</code> ao invés de <code>registerPreRequestHook()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não é possível usar hooks em apps híbridas</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Qual afirmação sobre o escopo dos Pre-Request Hooks é verdadeira?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Hooks podem ser registrados por handler com <code>@UseHooks()</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Hooks são sempre globais — aplicados a todos os handlers — mas podem agir condicionalmente usando <code>ctx.getHandler()</code> internamente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Hooks só se aplicam a handlers decorados com <code>@MessagePattern()</code>, não a <code>@EventPattern()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Hooks têm escopo de módulo — cada módulo pode ter seus próprios hooks independentes</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('ms-hooks-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('ms-hooks-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[2,2,1,2,1,1,1];
+const feedbacks=[
+  ["Errado. Guards existem tanto em HTTP quanto em microservices — não são o equivalente do middleware.","Errado. Interceptors também existem em HTTP e microservices como ferramentas distintas.","Correto! 🎉 Pre-Request Hooks são o equivalente do middleware HTTP para microservices. No HTTP, middleware roda antes dos Guards para configurar contexto. Em microservices, como não há middleware HTTP, os Pre-Request Hooks preenchem esse papel — executando antes de Guards, Interceptors e Pipes para configurar contexto por-requisição.","Errado. Exception Filters são para tratamento de erros — não equivalem ao middleware."],
+  ["Errado. Guards executam após os Pre-Request Hooks — não antes deles.","Errado. Interceptors vêm após Guards, que já vêm depois dos hooks.","Correto! 🎉 A ordem completa é: Mensagem recebida → Pre-Request Hooks → Guards → Interceptors → Pipes → Handler. Os hooks são os primeiros a executar na pipeline, antes de qualquer outro enhancer. É justamente por isso que são úteis para configurar contexto que Guards e Interceptors precisarão.","Errado. Pipes executam após Guards e Interceptors — os hooks ficam antes de tudo isso."],
+  ["Errado. O Nest não invoca next() automaticamente — o contrato é do desenvolvedor.","Correto! 🎉 Um Pre-Request Hook que não chama next() mantém a requisição presa — o handler nunca é invocado. É o mesmo contrato do middleware HTTP: chamar next() é obrigatório para seguir a pipeline. Essa é uma das razões pelas quais hooks devem ser implementados com cuidado.","Errado. O Nest não verifica isso em tempo de compilação — o erro só seria perceptível em runtime (handlers nunca executando).","Errado. O hook não é ignorado — ele roda e retorna o Observable, mas como next() não foi chamado, o Observable não avança para a pipeline."],
+  ["Errado. Hooks retornam Observable, não Promise.","Errado. Um boolean não é o contrato — isso seria a assinatura de canActivate() em Guards.","Correto! 🎉 Um Pre-Request Hook deve retornar um Observable. Pode ser o Observable retornado por next() diretamente, ou um Observable que o envolve com operadores RxJS (tap, catchError, finalize, etc.). Nunca void ou undefined — sem retornar um Observable, o hook quebra a chain.","Errado. void não é aceito — o hook precisa retornar um Observable."],
+  ["Errado. O hook não injeta diretamente no ExecutionContext de Guards — isso não é o mecanismo do AsyncLocalStorage.","Correto! 🎉 O AsyncLocalStorage propaga o store de forma transparente para qualquer código assíncrono que execute dentro de als.run(). Quando o hook executa next() dentro de als.run(), o Observable retornado por next() — e toda a cadeia de Guards, Interceptors, Pipes e Handler que ele representa — roda naquele mesmo contexto. Assim, als.getStore() retorna os dados corretos em qualquer ponto da pipeline.","Errado. O NestJS não tem integração automática com AsyncLocalStorage — você precisa configurar explicitamente.","Errado. AsyncLocalStorage não usa variáveis globais — é uma estrutura de dados async-local que isola contextos entre requisições concorrentes."],
+  ["Errado. Os hooks precisam ser registrados na instância do microservice, não antes do NestFactory.create().","Correto! 🎉 Por padrão, connectMicroservice() inicializa o microservice imediatamente — hooks registrados depois são ignorados (Nest loga um aviso). Passando { deferInitialization: true } como segundo argumento, a inicialização é adiada para startAllMicroservices(). Assim, é possível registrar hooks entre connectMicroservice() e startAllMicroservices().","Errado. Não existe app.useGlobalHooks() — o método correto é registerPreRequestHook() na instância do microservice.","Errado. É possível usar hooks em apps híbridas — só é necessário usar deferInitialization: true."],
+  ["Errado. Não existe @UseHooks() no NestJS — hooks são registrados programaticamente via registerPreRequestHook().","Correto! 🎉 Pre-Request Hooks são sempre globais. Mas se você precisar de comportamento diferente por handler, pode verificar dentro do hook: ctx.getHandler().name dá o nome do método, ctx.getClass() dá o controller, e Reflect.getMetadata() permite ler decoradores customizados. Assim, você pode condicionar a lógica sem perder a visão global do hook.","Errado. Hooks se aplicam a qualquer pattern handler — tanto @MessagePattern quanto @EventPattern.","Errado. Hooks não têm escopo de módulo — são sempre aplicados globalmente à instância do microservice."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou Pre-Request Hooks!':p>=0.7?'🎉 Muito bem! Você entende bem o papel dos hooks na pipeline de microservices.':p>=0.5?'📚 Bom progresso! Revise especialmente AsyncLocalStorage e deferInitialization.':'💪 Continue estudando! O ponto central: hooks executam antes de tudo e devem sempre chamar next() e retornar um Observable.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

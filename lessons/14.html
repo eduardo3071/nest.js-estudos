@@ -1,0 +1,1012 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Circular Dependency</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens (rose / pink — dependência / ciclo) ── */
+:root {
+  --bg:     #120d10;
+  --bg2:    #1a1118;
+  --bg3:    #221621;
+  --border: #32202e;
+  --muted:  #6b4a60;
+  --fg:     #f0dce8;
+  --fg2:    #b08098;
+  --accent: #f472b6;
+  --accent2:#db2777;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --blue:   #60a5fa;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fff5fa;
+    --bg2:    #ffffff;
+    --bg3:    #ffe4f2;
+    --border: #f0c0d8;
+    --muted:  #b05880;
+    --fg:     #1a0812;
+    --fg2:    #6b2a4a;
+    --accent: #db2777;
+    --accent2:#9d174d;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --blue:   #2563eb;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fff5fa;
+  --bg2:    #ffffff;
+  --bg3:    #ffe4f2;
+  --border: #f0c0d8;
+  --muted:  #b05880;
+  --fg:     #1a0812;
+  --fg2:    #6b2a4a;
+  --accent: #db2777;
+  --accent2:#9d174d;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --blue:   #2563eb;
+  color-scheme: light;
+}
+
+/* ── reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.45rem); font-weight: 700; line-height: 1.25; text-wrap: balance; margin-bottom: .5rem; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
+p  { color: var(--fg2); margin-bottom: .9rem; }
+p:last-child { margin-bottom: 0; }
+a  { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: var(--fg); font-weight: 600; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .1em .36em;
+  color: var(--accent);
+}
+ul { padding-left: 1.4rem; color: var(--fg2); }
+ul li { margin-bottom: .4rem; }
+
+/* ── theme toggle ── */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 99px; padding: 6px 14px;
+  font-size: .75rem; font-weight: 500; color: var(--fg2);
+  cursor: pointer; z-index: 100;
+  transition: color .15s, border-color .15s;
+}
+.theme-toggle:hover { color: var(--fg); border-color: var(--muted); }
+
+/* ── header ── */
+.header {
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+.series-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .7rem; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 99px; padding: 4px 14px; margin-bottom: 20px;
+}
+.header-sub { color: var(--fg2); font-size: 1.05rem; margin-top: 12px; max-width: 58ch; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 28px; align-items: center; }
+.breadcrumb a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border);
+  transition: color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color: var(--fg2); border-color: var(--muted); }
+.breadcrumb a.active { color: var(--accent); border-color: var(--accent); }
+.breadcrumb span { color: var(--border); font-size: .8rem; }
+
+/* ── nav ── */
+nav {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0; margin-inline: -16px; padding-inline: 16px;
+  margin-bottom: 40px; overflow-x: auto; scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+.nav-inner { display: flex; gap: 4px; white-space: nowrap; }
+nav a {
+  font-size: .7rem; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); text-decoration: none;
+  padding: 5px 12px; border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+nav a:hover { background: var(--bg3); color: var(--fg2); }
+nav a.active { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+
+/* ── sections ── */
+section { margin-bottom: 56px; scroll-margin-top: 64px; }
+.section-num { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+/* ── code blocks ── */
+.code-block {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden; margin: 1.2rem 0;
+}
+.code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.code-lang { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.code-label { font-size: .68rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; padding: 2px 8px; }
+pre {
+  padding: 16px 18px; overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem; line-height: 1.65; color: var(--fg); tab-size: 2;
+}
+pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
+
+/* syntax */
+.kw   { color: #c084fc; }
+.fn   { color: #60a5fa; }
+.str  { color: #86efac; }
+.cm   { color: #4b5563; font-style: italic; }
+.dec  { color: var(--amber); }
+.tp   { color: var(--accent); }
+.prop { color: #f9a8d4; }
+.en   { color: #fca5a5; }
+.num  { color: #fdba74; }
+
+/* ── callouts ── */
+.callout {
+  border-radius: 10px; padding: 14px 18px; margin: 1.2rem 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-icon { font-size: 1.05rem; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; min-width: 0; }
+.callout-body p { margin-bottom: 0; font-size: .9rem; }
+.callout.info   { background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.callout.tip    { background: color-mix(in srgb, var(--blue)   10%, transparent); border: 1px solid color-mix(in srgb, var(--blue)   22%, transparent); }
+.callout.warn   { background: color-mix(in srgb, var(--amber)  10%, transparent); border: 1px solid color-mix(in srgb, var(--amber)  22%, transparent); }
+.callout.danger { background: color-mix(in srgb, var(--red)    10%, transparent); border: 1px solid color-mix(in srgb, var(--red)    22%, transparent); }
+.callout.info  .callout-icon { color: var(--accent); }
+.callout.tip   .callout-icon { color: var(--blue); }
+.callout.warn  .callout-icon { color: var(--amber); }
+.callout.danger .callout-icon { color: var(--red); }
+
+/* ── cycle diagram ── */
+.cycle-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 32px 24px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0; margin: 1.6rem 0; position: relative;
+}
+.cycle-row {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; justify-content: center;
+}
+.cycle-node {
+  border-radius: 10px; padding: 12px 22px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .88rem; font-weight: 700; text-align: center;
+  flex-shrink: 0;
+}
+.node-a {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 2px solid var(--accent); color: var(--accent);
+}
+.node-b {
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+  border: 2px solid var(--blue); color: var(--blue);
+}
+.node-broken {
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+  border: 2px dashed var(--red); color: var(--red);
+  opacity: .65;
+}
+.node-fixed {
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+  border: 2px solid var(--green); color: var(--green);
+}
+.cycle-arrow {
+  font-size: 1.3rem; color: var(--muted); flex-shrink: 0;
+}
+.cycle-arrow.down {
+  margin: 6px 0; align-self: center; font-size: 1.1rem;
+}
+.cycle-label {
+  font-size: .72rem; font-weight: 500; color: var(--muted);
+  letter-spacing: .06em; margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.cycle-badge {
+  position: absolute; top: 12px; right: 14px;
+  font-size: .62rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; border-radius: 6px; padding: 3px 10px;
+}
+.badge-problem { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); }
+.badge-solution { background: color-mix(in srgb, var(--green) 15%, transparent); color: var(--green); }
+.cycle-columns { display: flex; gap: 16px; width: 100%; }
+@media (max-width: 540px) { .cycle-columns { flex-direction: column; } }
+.cycle-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.col-divider { width: 1px; background: var(--border); }
+
+/* ── comparison grid ── */
+.cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 1.4rem 0; }
+@media (max-width: 540px) { .cmp-grid { grid-template-columns: 1fr; } }
+.cmp-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; position: relative;
+}
+.cmp-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 12px 12px 0 0;
+}
+.cmp-card.forwardref::before { background: var(--accent); }
+.cmp-card.moduleref::before  { background: var(--blue); }
+.cmp-title {
+  font-size: .78rem; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.cmp-card.forwardref .cmp-title { color: var(--accent); }
+.cmp-card.moduleref  .cmp-title { color: var(--blue); }
+.cmp-list { list-style: none; padding: 0; }
+.cmp-list li {
+  font-size: .82rem; color: var(--fg2); padding: 6px 0;
+  border-bottom: 1px solid var(--border); line-height: 1.4;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.cmp-list li:last-child { border-bottom: none; }
+.cmp-list li::before { flex-shrink: 0; margin-top: 2px; }
+.cmp-card.forwardref .cmp-list li::before { content: '◆'; color: var(--accent); font-size: .6rem; }
+.cmp-card.moduleref  .cmp-list li::before { content: '◆'; color: var(--blue);   font-size: .6rem; }
+
+/* ── barrel diagram ── */
+.barrel-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; margin: 1.4rem 0;
+}
+.barrel-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.barrel-tab {
+  padding: 8px 18px; font-size: .75rem; font-weight: 600;
+  cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s; white-space: nowrap;
+}
+.barrel-tab.active { color: var(--accent); border-color: var(--accent); }
+.barrel-pane { display: none; padding: 20px; }
+.barrel-pane.active { display: block; }
+.file-tree {
+  display: flex; flex-direction: column; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: .8rem;
+}
+.ft-row { display: flex; align-items: center; gap: 8px; }
+.ft-indent { width: 20px; flex-shrink: 0; }
+.ft-file { color: var(--fg2); }
+.ft-file.bad  { color: var(--red); }
+.ft-file.good { color: var(--green); }
+.ft-arrow { color: var(--muted); font-size: .7rem; }
+.ft-note { font-size: .7rem; color: var(--muted); margin-left: 4px; }
+.ft-note.bad  { color: var(--red); }
+.ft-note.good { color: var(--green); }
+
+/* ── steps ── */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 1.4rem 0; }
+.step { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.step:last-child { border-bottom: none; }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid var(--accent); color: var(--accent);
+  font-size: .72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin-top: 2px;
+}
+.step-body { min-width: 0; }
+.step-title { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
+.step-desc  { font-size: .82rem; color: var(--fg2); }
+
+/* ── quiz ── */
+.quiz-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 24px; margin-top: 24px;
+}
+.quiz-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+.quiz-sub   { font-size: .85rem; color: var(--fg2); margin-bottom: 24px; }
+.quiz-q     { margin-bottom: 24px; }
+.quiz-q-text { font-size: .92rem; font-weight: 600; color: var(--fg); margin-bottom: 10px; line-height: 1.45; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; font-size: .85rem; color: var(--fg2);
+  cursor: pointer; text-align: left; width: 100%; line-height: 1.4;
+  transition: border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); color: var(--fg); }
+.quiz-opt.correct { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--fg); }
+.quiz-opt.wrong   { border-color: var(--red);   background: color-mix(in srgb, var(--red)   10%, transparent); }
+.quiz-feedback { font-size: .8rem; margin-top: 8px; padding: 8px 12px; border-radius: 6px; display: none; }
+.quiz-feedback.show { display: block; }
+.quiz-feedback.ok   { background: color-mix(in srgb, var(--green) 10%, transparent); color: var(--green); }
+.quiz-feedback.fail { background: color-mix(in srgb, var(--red)   10%, transparent); color: var(--red); }
+.quiz-score { display: none; text-align: center; padding: 20px; border-top: 1px solid var(--border); margin-top: 16px; }
+.quiz-score.show { display: block; }
+.quiz-score-num { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+.quiz-score-label { color: var(--fg2); font-size: .9rem; margin-top: 4px; }
+.quiz-restart {
+  margin-top: 16px; background: var(--accent); color: #120d10;
+  border: none; border-radius: 8px; padding: 10px 24px;
+  font-size: .85rem; font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.quiz-restart:hover { opacity: .85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>●</span> NestJS Fundamentals · Aula 13</div>
+  <h1>Circular Dependency</h1>
+  <p class="header-sub">
+    O que acontece quando dois providers ou módulos dependem um do outro, como o NestJS detecta esse problema
+    e as duas estratégias para resolvê-lo — <code>forwardRef()</code> e <code>ModuleRef</code>.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Modules</a><span>›</span>
+    <a href="#">Middleware</a><span>›</span>
+    <a href="#">Pipes</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Interceptors</a><span>›</span>
+    <a href="#">Decorators</a><span>›</span>
+    <a href="#">Custom Providers</a><span>›</span>
+    <a href="#">Async Providers</a><span>›</span>
+    <a href="#">Dynamic Modules</a><span>›</span>
+    <a href="#">Injection Scopes</a><span>›</span>
+    <a href="#" class="active">Circular Dependency</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#problema">O Problema</a>
+    <a href="#forwardref">forwardRef()</a>
+    <a href="#modulos">Módulos</a>
+    <a href="#moduleref">ModuleRef</a>
+    <a href="#barrel">Barrel Files</a>
+    <a href="#comparacao">Comparação</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. O PROBLEMA -->
+<section id="problema">
+  <div class="section-num">01 — O Problema</div>
+  <h2>Quando A precisa de B e B precisa de A</h2>
+  <p>
+    Uma dependência circular acontece quando dois elementos — providers ou módulos — dependem
+    mutuamente um do outro. O NestJS constrói o grafo de dependências durante a inicialização
+    e resolve cada provider antes de injetar nos consumidores. Com um ciclo, nenhum dos dois
+    pode ser criado primeiro, pois ambos exigem que o outro já exista.
+  </p>
+
+  <!-- diagrama do ciclo -->
+  <div class="cycle-diagram">
+    <span class="cycle-badge badge-problem">❌ Problema</span>
+    <div class="cycle-row">
+      <div class="cycle-node node-a">CatsService</div>
+      <div class="cycle-arrow">⇄</div>
+      <div class="cycle-node node-b">DogsService</div>
+    </div>
+    <div style="margin-top: 14px; font-size: .78rem; color: var(--muted); text-align: center;">
+      CatsService injeta DogsService &nbsp;·&nbsp; DogsService injeta CatsService<br>
+      <span style="color: var(--red);">→ Nenhum dos dois pode ser instanciado primeiro</span>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p>A documentação oficial recomenda <strong>evitar dependências circulares sempre que possível</strong>. Na maioria dos casos, um ciclo é sinal de que a responsabilidade deve ser extraída para um terceiro serviço. Mas há cenários onde o ciclo é genuinamente inevitável — é para esses casos que as soluções abaixo existem.</p>
+    </div>
+  </div>
+
+  <p>
+    O NestJS lança um erro claro quando detecta o ciclo sem a solução adequada:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Console</span>
+      <span class="code-label">Erro sem forwardRef()</span>
+    </div>
+    <pre><code>Nest cannot create the CatsModule instance.
+The module at index [0] of the DogsModule "imports" array
+is undefined.
+
+Potential causes:
+- A circular dependency between modules. Use forwardRef() to avoid it.
+- An export / import of a module that does not exist yet.
+  Consider whether the module at that index is correct.</code></pre>
+  </div>
+</section>
+
+<!-- 2. FORWARDREF - PROVIDERS -->
+<section id="forwardref">
+  <div class="section-num">02 — forwardRef() em Providers</div>
+  <h2>Referência antecipada para resolver o ciclo</h2>
+  <p>
+    <code>forwardRef()</code> é uma função utilitária do <code>@nestjs/common</code> que permite
+    ao NestJS referenciar uma classe que ainda não foi definida no momento da importação.
+    Ele recebe uma <strong>função de callback</strong> (<em>lazy evaluation</em>) em vez do tipo direto —
+    assim a referência é resolvida <em>depois</em> que ambas as classes foram declaradas.
+  </p>
+  <p>
+    A solução exige aplicar <code>forwardRef()</code> em <strong>ambos os lados</strong> do ciclo,
+    via <code>@Inject()</code> no construtor de cada provider.
+  </p>
+
+  <div class="cycle-diagram" style="margin-bottom: 1.4rem;">
+    <span class="cycle-badge badge-solution">✓ Solução</span>
+    <div class="cycle-columns">
+      <div class="cycle-col">
+        <div class="cycle-node node-a" style="width: 100%; text-align: center;">CatsService</div>
+        <div style="margin-top: 10px; font-size: .72rem; font-family: 'JetBrains Mono', monospace; color: var(--accent); text-align: center;">
+          @Inject(forwardRef(() =&gt; DogsService))
+        </div>
+      </div>
+      <div class="col-divider"></div>
+      <div class="cycle-col">
+        <div class="cycle-node node-b" style="width: 100%; text-align: center;">DogsService</div>
+        <div style="margin-top: 10px; font-size: .72rem; font-family: 'JetBrains Mono', monospace; color: var(--blue); text-align: center;">
+          @Inject(forwardRef(() =&gt; CatsService))
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.service.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span>, <span class="fn">forwardRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">DogsService</span> } <span class="kw">from</span> <span class="str">'./dogs.service'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="cm">// forwardRef() envolve a referência com um callback lazy</span>
+    <span class="dec">@Inject</span>(<span class="fn">forwardRef</span>(() =&gt; <span class="tp">DogsService</span>))
+    <span class="kw">private</span> <span class="prop">dogsService</span>: <span class="tp">DogsService</span>,
+  ) {}
+
+  <span class="fn">findAll</span>() {
+    <span class="cm">// DogsService está disponível aqui normalmente</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">dogsService</span>.<span class="fn">getPartners</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">dogs.service.ts — o outro lado do ciclo</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">Inject</span>, <span class="fn">forwardRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats.service'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">DogsService</span> {
+  <span class="kw">constructor</span>(
+    <span class="cm">// Obrigatório também neste lado — ambos precisam de forwardRef()</span>
+    <span class="dec">@Inject</span>(<span class="fn">forwardRef</span>(() =&gt; <span class="tp">CatsService</span>))
+    <span class="kw">private</span> <span class="prop">catsService</span>: <span class="tp">CatsService</span>,
+  ) {}
+
+  <span class="fn">getPartners</span>() {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">catsService</span>.<span class="fn">findAll</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Ordem de instanciação não é garantida.</strong> Com dependências circulares, o NestJS pode instanciar qualquer um dos dois primeiro. Nunca chame métodos do parceiro circular <em>dentro do construtor</em> — use-os apenas em métodos chamados depois da inicialização.</p>
+    </div>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p>Dependências circulares envolvendo providers de <strong>escopo REQUEST</strong> (<code>Scope.REQUEST</code>) podem resultar em dependências <code>undefined</code> em runtime. Use com extrema cautela nesse cenário.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.6rem; margin-bottom: .6rem;">Alternativa JavaScript: @Dependencies()</h3>
+  <p>
+    Para JavaScript puro (sem TypeScript), onde os tipos de parâmetro não são emitidos como metadados,
+    use o decorador <code>@Dependencies()</code> em combinação com <code>forwardRef()</code>:
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">JavaScript</span>
+      <span class="code-label">Alternativa sem TypeScript</span>
+    </div>
+    <pre><code><span class="kw">const</span> { <span class="tp">Injectable</span>, <span class="tp">Dependencies</span>, <span class="fn">forwardRef</span> } = <span class="fn">require</span>(<span class="str">'@nestjs/common'</span>);
+<span class="kw">const</span> { <span class="tp">DogsService</span> } = <span class="fn">require</span>(<span class="str">'./dogs.service'</span>);
+
+<span class="dec">@Injectable</span>()
+<span class="dec">@Dependencies</span>(<span class="fn">forwardRef</span>(() =&gt; <span class="tp">DogsService</span>))
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">constructor</span>(<span class="prop">dogsService</span>) {
+    <span class="kw">this</span>.<span class="prop">dogsService</span> = <span class="prop">dogsService</span>;
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 3. MODULOS -->
+<section id="modulos">
+  <div class="section-num">03 — forwardRef() em Módulos</div>
+  <h2>Ciclos entre módulos</h2>
+  <p>
+    O mesmo problema pode ocorrer entre módulos: <code>CatsModule</code> importa <code>DogsModule</code>
+    e vice-versa. A solução é a mesma — <code>forwardRef()</code> no array <code>imports</code>
+    de <strong>ambos os módulos</strong>.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">cats.module.ts</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span>, <span class="fn">forwardRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">DogsModule</span> } <span class="kw">from</span> <span class="str">'../dogs/dogs.module'</span>;
+<span class="kw">import</span> { <span class="tp">CatsService</span> } <span class="kw">from</span> <span class="str">'./cats.service'</span>;
+
+<span class="dec">@Module</span>({
+  imports: [
+    <span class="cm">// forwardRef() envolve o módulo que cria o ciclo</span>
+    <span class="fn">forwardRef</span>(() =&gt; <span class="tp">DogsModule</span>),
+  ],
+  providers: [<span class="tp">CatsService</span>],
+  exports: [<span class="tp">CatsService</span>],
+})
+<span class="kw">export class</span> <span class="tp">CatsModule</span> {}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">dogs.module.ts — espelho obrigatório</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span>, <span class="fn">forwardRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">CatsModule</span> } <span class="kw">from</span> <span class="str">'../cats/cats.module'</span>;
+<span class="kw">import</span> { <span class="tp">DogsService</span> } <span class="kw">from</span> <span class="str">'./dogs.service'</span>;
+
+<span class="dec">@Module</span>({
+  imports: [
+    <span class="fn">forwardRef</span>(() =&gt; <span class="tp">CatsModule</span>),
+  ],
+  providers: [<span class="tp">DogsService</span>],
+  exports: [<span class="tp">DogsService</span>],
+})
+<span class="kw">export class</span> <span class="tp">DogsModule</span> {}</code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p>O padrão é o mesmo em providers e módulos: <code>forwardRef()</code> deve ser aplicado <strong>nos dois lados</strong> do ciclo. Aplicar em apenas um lado não resolve o problema.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. MODULEREF -->
+<section id="moduleref">
+  <div class="section-num">04 — ModuleRef como Alternativa</div>
+  <h2>Recuperar o provider em runtime</h2>
+  <p>
+    Em vez de usar <code>forwardRef()</code>, você pode refatorar um dos lados do ciclo para
+    <strong>não injetar o provider no construtor</strong>. Em vez disso, usa-se <code>ModuleRef</code>
+    para obter o provider sob demanda, dentro de um método — quando o container de DI já está
+    totalmente inicializado.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">TypeScript</span>
+      <span class="code-label">ModuleRef — busca sob demanda</span>
+    </div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ModuleRef</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">DogsService</span> } <span class="kw">from</span> <span class="str">'./dogs.service'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CatsService</span> {
+  <span class="kw">private</span> <span class="prop">dogsService</span>: <span class="tp">DogsService</span>;
+
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">moduleRef</span>: <span class="tp">ModuleRef</span>) {}
+
+  <span class="cm">// Inicialização após o container estar pronto</span>
+  <span class="fn">onModuleInit</span>() {
+    <span class="kw">this</span>.<span class="prop">dogsService</span> = <span class="kw">this</span>.<span class="prop">moduleRef</span>.<span class="fn">get</span>(<span class="tp">DogsService</span>);
+  }
+
+  <span class="fn">findAll</span>() {
+    <span class="cm">// Seguro: DogsService já está disponível após onModuleInit</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">dogsService</span>.<span class="fn">getPartners</span>();
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">🔑</span>
+    <div class="callout-body">
+      <p>O hook <code>onModuleInit()</code> é chamado pelo NestJS <em>após</em> o grafo de DI ter sido completamente resolvido — portanto é seguro obter qualquer provider via <code>ModuleRef.get()</code> nesse ponto. Isso evita completamente o problema da ordem de instanciação.</p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">📖</span>
+    <div class="callout-body">
+      <p><code>ModuleRef</code> tem muito mais recursos — acesso a providers scoped, criação de instâncias transient, etc. O capítulo <strong>Module Reference</strong> da documentação cobre tudo em detalhes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. BARREL FILES -->
+<section id="barrel">
+  <div class="section-num">05 — Barrel Files e Ciclos Acidentais</div>
+  <h2>index.ts pode criar ciclos sem querer</h2>
+  <p>
+    Arquivos barrel (<code>index.ts</code>) são convenientes para agrupar exports de um diretório,
+    mas podem introduzir dependências circulares <em>acidentais</em> que são difíceis de rastrear.
+    O problema ocorre quando um arquivo importa do barrel do próprio diretório.
+  </p>
+
+  <div class="barrel-diagram">
+    <div class="barrel-tabs">
+      <div class="barrel-tab active" onclick="showBarrel('bad')">❌ Problemático</div>
+      <div class="barrel-tab" onclick="showBarrel('good')">✓ Correto</div>
+    </div>
+
+    <div class="barrel-pane active" id="barrel-bad">
+      <div class="file-tree">
+        <div class="ft-row"><span class="ft-file" style="color: var(--muted);">cats/</span></div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file">index.ts</span>
+          <span class="ft-note">re-exporta CatsService, CatsController</span>
+        </div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file bad">cats.controller.ts</span>
+          <span class="ft-note bad">❌ importa de './index' (o barrel do próprio diretório)</span>
+        </div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file">cats.service.ts</span>
+        </div>
+      </div>
+      <div class="callout danger" style="margin-top: 14px; margin-bottom: 0;">
+        <span class="callout-icon">🚨</span>
+        <div class="callout-body">
+          <p><code>cats.controller.ts</code> importa de <code>./index</code> → <code>./index</code> re-exporta <code>cats.controller.ts</code> → ciclo. O Node.js pode retornar <code>undefined</code> para alguma das classes exportadas.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="barrel-pane" id="barrel-good">
+      <div class="file-tree">
+        <div class="ft-row"><span class="ft-file" style="color: var(--muted);">cats/</span></div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file">index.ts</span>
+          <span class="ft-note">re-exporta tudo (uso externo apenas)</span>
+        </div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file good">cats.controller.ts</span>
+          <span class="ft-note good">✓ importa de './cats.service' diretamente</span>
+        </div>
+        <div class="ft-row">
+          <div class="ft-indent"></div>
+          <span class="ft-file">cats.service.ts</span>
+        </div>
+      </div>
+      <div class="callout info" style="margin-top: 14px; margin-bottom: 0;">
+        <span class="callout-icon">✓</span>
+        <div class="callout-body">
+          <p>Arquivos dentro do diretório importam uns dos outros <strong>diretamente</strong>. O <code>index.ts</code> é usado apenas por código <em>externo</em> ao diretório.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin-top: 1.4rem; margin-bottom: .6rem;">Regra prática</h3>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Dentro do diretório: imports diretos</div>
+        <div class="step-desc"><code>cats.controller.ts</code> importa de <code>./cats.service</code>, nunca de <code>./index</code>.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Fora do diretório: use o barrel</div>
+        <div class="step-desc">Outros módulos importam de <code>cats/index</code> ou <code>cats</code>. Barrel é conveniente para código externo.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Nunca: um arquivo importa do barrel do próprio diretório</div>
+        <div class="step-desc">Esse padrão cria quase sempre um ciclo acidental e deve ser evitado sem exceção.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. COMPARAÇÃO -->
+<section id="comparacao">
+  <div class="section-num">06 — Comparação das Abordagens</div>
+  <h2>forwardRef() vs ModuleRef</h2>
+  <p>
+    Ambas as soluções resolvem o ciclo, mas têm trade-offs diferentes.
+    A escolha depende do contexto e de quanto você quer refatorar o código.
+  </p>
+
+  <div class="cmp-grid">
+    <div class="cmp-card forwardref">
+      <div class="cmp-title">forwardRef()</div>
+      <ul class="cmp-list">
+        <li>Mínima mudança no código existente</li>
+        <li>Funciona em providers e módulos</li>
+        <li>Requer aplicação nos dois lados do ciclo</li>
+        <li>Ordem de instanciação não é garantida</li>
+        <li>Problemático com <code>Scope.REQUEST</code></li>
+        <li>Declarativo — ciclo visível no código</li>
+      </ul>
+    </div>
+    <div class="cmp-card moduleref">
+      <div class="cmp-title">ModuleRef</div>
+      <ul class="cmp-list">
+        <li>Elimina o ciclo de DI de forma limpa</li>
+        <li>Requer refatoração de um lado do ciclo</li>
+        <li>Funciona com qualquer escopo</li>
+        <li>Ordem garantida via <code>onModuleInit()</code></li>
+        <li>Mais explícito sobre quando o provider é acessado</li>
+        <li>Preferível quando há tempo para refatorar</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Regra geral</strong>: se a dependência circular é genuinamente inevitável, prefira <code>ModuleRef</code> quando você pode modificar o código com calma. Use <code>forwardRef()</code> quando precisar de uma solução rápida ou quando os dois lados são igualmente difíceis de refatorar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">07 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>6 questões sobre Circular Dependency no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Circular Dependency Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Por que o NestJS não consegue inicializar dois providers com dependência circular sem uma solução especial?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">O TypeScript não suporta imports circulares em arquivos <code>.ts</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>O Nest precisa instanciar cada provider antes de injetá-lo, mas no ciclo nenhum pode ser criado primeiro pois ambos dependem um do outro</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Dependências circulares causam stack overflow no motor JavaScript</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">O container de DI do NestJS não suporta mais de uma instância da mesma classe</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Ao usar <code>forwardRef()</code> para resolver um ciclo entre <code>CatsService</code> e <code>DogsService</code>, em quantos lugares você precisa aplicá-lo?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Apenas no provider que é instanciado por último</button>
+        <button class="quiz-opt" data-q="q2" data-i="1">Apenas em um dos dois — Nest resolve o outro automaticamente</button>
+        <button class="quiz-opt" data-q="q2" data-i="2" data-correct>Em ambos os providers — os dois lados do ciclo precisam de <code>forwardRef()</code></button>
+        <button class="quiz-opt" data-q="q2" data-i="3">No módulo que importa os dois providers</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Por que <code>forwardRef()</code> recebe uma <strong>função de callback</strong> em vez do tipo diretamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Por convenção de código — o resultado final é o mesmo</button>
+        <button class="quiz-opt" data-q="q3" data-i="1">Para garantir que o decorador seja aplicado antes do construtor</button>
+        <button class="quiz-opt" data-q="q3" data-i="2" data-correct>Para avaliação lazy — a referência é resolvida <em>depois</em> que ambas as classes foram declaradas, evitando <code>undefined</code> no momento do import</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Porque TypeScript não permite passar tipos como valores diretamente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Em qual hook do ciclo de vida é seguro usar <code>ModuleRef.get()</code> para obter um provider que participa de um ciclo circular?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">No <code>constructor()</code>, que é o ponto mais cedo possível</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Em <code>onModuleInit()</code>, pois o container de DI já está completamente resolvido nesse ponto</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Em <code>onApplicationBootstrap()</code> apenas</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Em qualquer método assíncrono marcado com <code>async</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Um arquivo <code>cats.controller.ts</code> importa de <code>./index</code> (barrel do mesmo diretório), que por sua vez re-exporta <code>CatsController</code>. Qual é o problema?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">O ESLint vai reclamar de imports de barrel no mesmo diretório</button>
+        <button class="quiz-opt" data-q="q5" data-i="1">O TypeScript vai lançar erro de compilação por referência circular de tipos</button>
+        <button class="quiz-opt" data-q="q5" data-i="2" data-correct>Cria uma dependência circular acidental: <code>controller</code> → <code>index</code> → <code>controller</code>. O Node.js pode retornar <code>undefined</code> para a classe exportada</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Não há problema — barrel files são projetados exatamente para esse caso</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Qual é o risco específico ao usar <code>forwardRef()</code> com providers de escopo <code>Scope.REQUEST</code>?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">O provider REQUEST-scoped vira singleton automaticamente</button>
+        <button class="quiz-opt" data-q="q6" data-i="1">O <code>forwardRef()</code> não funciona com <code>@Inject()</code> em providers REQUEST-scoped</button>
+        <button class="quiz-opt" data-q="q6" data-i="2" data-correct>Dependências podem ser <code>undefined</code> em runtime — a ordem de instanciação com REQUEST scope circular é especialmente problemática</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">O request object (<code>REQUEST</code> token) fica inacessível para ambos os providers</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/6</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top: 12px; color: var(--fg2); font-size: .9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// Theme
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+// Nav scroll spy
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+// Barrel tabs
+function showBarrel(id) {
+  document.querySelectorAll('.barrel-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.barrel-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('barrel-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// Quiz
+const feedbacks = {
+  q1: [
+    'Não — o TypeScript suporta imports circulares. O problema está no sistema de DI do NestJS, não nos imports de módulos do Node.',
+    'Correto! O sistema de DI do NestJS resolve o grafo de dependências na inicialização. Para criar CatsService, precisa de DogsService já instanciado — mas para criar DogsService, precisa de CatsService. Deadlock. O forwardRef() quebra esse ciclo usando uma referência lazy.',
+    'Não — uma dependência circular no sistema de módulos do Node não causa stack overflow por si só. O problema é a resolução da ordem no container de DI.',
+    'Não — o NestJS gerencia múltiplas instâncias normalmente. O problema é a resolução da ordem de criação no grafo circular.',
+  ],
+  q2: [
+    'Não — o Nest não tem como saber qual será instanciado por último. Ambos os lados precisam da referência lazy.',
+    'Não — o Nest não resolve automaticamente o outro lado. Se apenas um provider tem forwardRef(), o outro ainda tentará receber um valor undefined.',
+    'Correto! O forwardRef() deve ser aplicado nos dois construtores — CatsService injeta DogsService com forwardRef(), e DogsService injeta CatsService com forwardRef(). Ambos os lados precisam da referência lazy para que o container possa resolver o ciclo.',
+    'Não — forwardRef() em providers vai nos construtores dos próprios providers, não no módulo. Para módulos, o forwardRef() vai no array imports de cada módulo.',
+  ],
+  q3: [
+    'Não — há uma diferença técnica fundamental. Passar o tipo diretamente pode resultar em undefined se a classe ainda não foi declarada no momento da avaliação do decorator.',
+    'Não — a ordem de aplicação de decorators é separada da resolução de dependências. O problema é de timing na declaração das classes.',
+    'Correto! Quando o módulo A é carregado, pode ser que o módulo B ainda não tenha sido avaliado pelo Node.js. O callback () => TypeB permite que a referência seja resolvida apenas quando o Nest montar o grafo de DI — momento em que ambas as classes já foram declaradas. Sem o callback, TypeB poderia ser undefined.',
+    'Não — TypeScript permite passar classes (que são funções/valores) normalmente. O callback é para controle de timing de avaliação.',
+  ],
+  q4: [
+    'Não — no constructor, o container de DI ainda não resolveu todos os providers. Um provider circular pode estar undefined nesse momento.',
+    'Correto! O NestJS chama onModuleInit() depois que todo o grafo de DI foi resolvido e todos os providers foram instanciados. Nesse ponto, ModuleRef.get() sempre retorna a instância pronta, independente de ciclos circulares.',
+    'Não — onApplicationBootstrap() também funciona, mas onModuleInit() é o ponto mais cedo seguro e mais semântico para inicializações de providers.',
+    'Não — marcar um método como async não garante que o container de DI esteja inicializado. A garantia vem do hook de ciclo de vida, não da sintaxe async.',
+  ],
+  q5: [
+    'Não — ESLint pode ou não ter regras para isso dependendo da configuração, mas o problema real é em runtime, não estilo.',
+    'Não — TypeScript geralmente compila sem erro imports circulares. O problema aparece em runtime no Node.js.',
+    'Correto! O barrel re-exporta o controller, e o controller importa do barrel. O Node.js detecta o ciclo e, para quebrá-lo, pode retornar uma versão parcialmente carregada do módulo — onde a classe ainda é undefined. O Nest então tenta decorar ou instanciar undefined, causando erros difíceis de rastrear.',
+    'Não — barrel files são pensados para facilitar imports externos. Dentro do próprio diretório, imports diretos entre arquivos são a prática correta.',
+  ],
+  q6: [
+    'Não — um provider REQUEST-scoped circular não muda de escopo automaticamente para singleton.',
+    'Não — forwardRef() e @Inject() funcionam juntos com REQUEST scope. O problema é de ordem de resolução em runtime, não de sintaxe.',
+    'Correto! Com Scope.REQUEST, uma nova sub-árvore de DI é criada a cada request. Quando há um ciclo circular nessa sub-árvore, a ordem de instanciação pode resultar em um dos providers recebendo undefined para o parceiro circular — um bug que pode aparecer apenas em produção sob carga específica.',
+    'Não — o token REQUEST ainda fica acessível. O problema é com a referência ao parceiro circular no ciclo, não com o objeto de request.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length - 1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled = false; b.classList.remove('correct', 'wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

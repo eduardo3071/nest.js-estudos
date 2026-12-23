@@ -1,0 +1,1190 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Rate Limiting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens — verde-lima: frescor, controle de fluxo, proteção sustentável ── */
+:root {
+  --bg:     #021005;
+  --bg2:    #051a09;
+  --bg3:    #0b2e12;
+  --border: #164a1f;
+  --muted:  #2d7a3e;
+  --fg:     #f0fdf4;
+  --fg2:    #bbf7d0;
+  --accent: #86efac;
+  --accent2:#4ade80;
+  --green:  #86efac;
+  --amber:  #fcd34d;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --teal:   #2dd4bf;
+  --rose:   #f472b6;
+  --sky:    #38bdf8;
+  --orange: #fb923c;
+  --coral:  #f87171;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #f0fdf4;
+    --bg2:    #ffffff;
+    --bg3:    #dcfce7;
+    --border: #bbf7d0;
+    --muted:  #166534;
+    --fg:     #052e16;
+    --fg2:    #14532d;
+    --accent: #15803d;
+    --accent2:#166534;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --teal:   #0d9488;
+    --rose:   #db2777;
+    --sky:    #0284c7;
+    --orange: #ea580c;
+    --coral:  #dc2626;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #f0fdf4;
+  --bg2:    #ffffff;
+  --bg3:    #dcfce7;
+  --border: #bbf7d0;
+  --muted:  #166534;
+  --fg:     #052e16;
+  --fg2:    #14532d;
+  --accent: #15803d;
+  --accent2:#166534;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --teal:   #0d9488;
+  --rose:   #db2777;
+  --sky:    #0284c7;
+  --orange: #ea580c;
+  --coral:  #dc2626;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem,4vw,2.2rem); font-weight:700; line-height:1.2; text-wrap:balance; }
+h2 { font-size: clamp(1.1rem,2.5vw,1.45rem); font-weight:700; line-height:1.25; text-wrap:balance; margin-bottom:.5rem; }
+h3 { font-size:1rem; font-weight:600; margin-bottom:.35rem; }
+p  { color:var(--fg2); margin-bottom:.9rem; }
+p:last-child { margin-bottom:0; }
+a  { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+strong { color:var(--fg); font-weight:600; }
+code {
+  font-family:'JetBrains Mono',monospace; font-size:.82em;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:4px; padding:.1em .36em; color:var(--accent);
+}
+
+.theme-toggle {
+  position:fixed; top:20px; right:20px;
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:99px; padding:6px 14px;
+  font-size:.75rem; font-weight:500; color:var(--fg2);
+  cursor:pointer; z-index:100; transition:color .15s, border-color .15s;
+}
+.theme-toggle:hover { color:var(--fg); border-color:var(--muted); }
+
+.header { padding:48px 0 40px; border-bottom:1px solid var(--border); margin-bottom:40px; }
+.series-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:99px; padding:4px 14px; margin-bottom:20px;
+}
+.header-sub { color:var(--fg2); font-size:1.05rem; margin-top:12px; max-width:58ch; }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:6px; margin-top:28px; align-items:center; }
+.breadcrumb a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:4px 10px; border-radius:99px; border:1px solid var(--border);
+  transition:color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color:var(--fg2); border-color:var(--muted); }
+.breadcrumb a.active { color:var(--accent); border-color:var(--accent); }
+.breadcrumb span { color:var(--border); font-size:.8rem; }
+
+nav {
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:50;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px 0; margin-inline:-16px; padding-inline:16px;
+  margin-bottom:40px; overflow-x:auto; scrollbar-width:none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-inner { display:flex; gap:4px; white-space:nowrap; }
+nav a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:5px 12px; border-radius:6px; transition:background .15s, color .15s;
+}
+nav a:hover { background:var(--bg3); color:var(--fg2); }
+nav a.active { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+
+section { margin-bottom:56px; scroll-margin-top:64px; }
+.section-num { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+
+.code-block { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.2rem 0; }
+.code-header { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg3); }
+.code-lang  { font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.code-label { font-size:.68rem; font-weight:600; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:4px; padding:2px 8px; }
+pre { padding:16px 18px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:.82rem; line-height:1.65; color:var(--fg); tab-size:2; }
+pre code { background:none; border:none; padding:0; color:inherit; font-size:inherit; }
+.kw   { color:#86efac; }
+.fn   { color:#60a5fa; }
+.str  { color:#fde68a; }
+.cm   { color:#3d6b4a; font-style:italic; }
+.dec  { color:#fb923c; }
+.tp   { color:var(--teal); }
+.prop { color:#bae6fd; }
+.bool { color:#c084fc; }
+.num  { color:#fcd34d; }
+.env  { color:#fca5a5; }
+
+.callout { border-radius:10px; padding:14px 18px; margin:1.2rem 0; display:flex; gap:12px; align-items:flex-start; }
+.callout-icon { font-size:1.05rem; flex-shrink:0; margin-top:1px; }
+.callout-body { flex:1; min-width:0; }
+.callout-body p { margin-bottom:0; font-size:.9rem; }
+.callout.info   { background:color-mix(in srgb,var(--accent) 10%,transparent); border:1px solid color-mix(in srgb,var(--accent) 22%,transparent); }
+.callout.tip    { background:color-mix(in srgb,var(--teal)   10%,transparent); border:1px solid color-mix(in srgb,var(--teal)   22%,transparent); }
+.callout.warn   { background:color-mix(in srgb,var(--amber)  10%,transparent); border:1px solid color-mix(in srgb,var(--amber)  22%,transparent); }
+.callout.danger { background:color-mix(in srgb,var(--coral)  10%,transparent); border:1px solid color-mix(in srgb,var(--coral)  22%,transparent); }
+.callout.info   .callout-icon { color:var(--accent); }
+.callout.tip    .callout-icon { color:var(--teal); }
+.callout.warn   .callout-icon { color:var(--amber); }
+.callout.danger .callout-icon { color:var(--coral); }
+
+/* flow */
+.flow { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:24px 20px; margin:1.4rem 0; }
+.flow-title { font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
+.flow-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+.flow-row:last-child { margin-bottom:0; }
+.flow-box { border-radius:7px; padding:7px 14px; font-family:'JetBrains Mono',monospace; font-size:.78rem; font-weight:600; white-space:nowrap; }
+.fb-a { background:color-mix(in srgb,var(--accent) 14%,transparent); border:1px solid var(--accent); color:var(--accent); }
+.fb-b { background:color-mix(in srgb,var(--violet) 14%,transparent); border:1px solid var(--violet); color:var(--violet); }
+.fb-c { background:color-mix(in srgb,var(--teal)   14%,transparent); border:1px solid var(--teal);   color:var(--teal); }
+.fb-d { background:color-mix(in srgb,var(--amber)  14%,transparent); border:1px solid var(--amber);  color:var(--amber); }
+.fb-e { background:color-mix(in srgb,var(--coral)  14%,transparent); border:1px solid var(--coral);  color:var(--coral); }
+.fb-f { background:color-mix(in srgb,var(--orange) 14%,transparent); border:1px solid var(--orange); color:var(--orange); }
+.flow-arrow { color:var(--muted); font-size:1rem; flex-shrink:0; }
+.flow-desc  { font-size:.78rem; color:var(--fg2); flex:1; min-width:160px; }
+
+/* options table */
+.opt-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.ot-head { display:grid; grid-template-columns:200px 120px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.ot-head span { padding:8px 14px; font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.ot-row { display:grid; grid-template-columns:200px 120px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.ot-row:last-child { border-bottom:none; }
+.ot-row > * { padding:9px 14px; font-size:.8rem; }
+.ot-name { font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:.74rem; font-weight:600; }
+.ot-type { color:var(--violet); font-size:.74rem; }
+.ot-desc { color:var(--fg2); }
+@media (max-width:640px) { .ot-head { display:none; } .ot-row { grid-template-columns:1fr; } }
+
+/* tabs */
+.tabs { margin:1.4rem 0; }
+.tab-buttons { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:0; flex-wrap:wrap; }
+.tab-btn {
+  font-size:.75rem; font-weight:600; letter-spacing:.05em;
+  color:var(--muted); background:none; border:none; border-bottom:2px solid transparent;
+  padding:8px 14px; cursor:pointer; margin-bottom:-1px; transition:color .15s, border-color .15s;
+}
+.tab-btn:hover { color:var(--fg2); }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* card grid */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:1.4rem 0; }
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.card-title { font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; color:var(--accent); margin-bottom:4px; }
+.card-sub   { font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.card-desc  { font-size:.82rem; color:var(--fg2); }
+
+/* response headers table */
+.hdr-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.hdr-head { display:grid; grid-template-columns:260px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.hdr-head span { padding:8px 14px; font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.hdr-row { display:grid; grid-template-columns:260px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.hdr-row:last-child { border-bottom:none; }
+.hdr-row > * { padding:9px 14px; font-size:.8rem; }
+.hdr-name { font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:.74rem; font-weight:600; }
+.hdr-desc { color:var(--fg2); }
+@media (max-width:600px) { .hdr-head { display:none; } .hdr-row { grid-template-columns:1fr; } }
+
+/* mig table */
+.mig-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.mig-head { display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.mig-head span { padding:8px 14px; font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.mig-head .col-old { color:var(--coral); }
+.mig-head .col-new { color:var(--accent); }
+.mig-row { display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.mig-row:last-child { border-bottom:none; }
+.mig-row > * { padding:9px 14px; font-size:.8rem; font-family:'JetBrains Mono',monospace; }
+.mig-old { color:var(--coral); font-size:.74rem; }
+.mig-new { color:var(--accent); font-size:.74rem; }
+@media (max-width:560px) { .mig-head { display:none; } .mig-row { grid-template-columns:1fr; } }
+
+/* helpers pill */
+.helper-grid { display:flex; flex-wrap:wrap; gap:8px; margin:1.2rem 0; }
+.helper-pill { background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:6px 14px; font-family:'JetBrains Mono',monospace; font-size:.8rem; display:flex; align-items:center; gap:10px; }
+.helper-name { color:var(--accent); font-weight:600; }
+.helper-eq   { color:var(--muted); }
+.helper-val  { color:var(--amber); }
+
+/* quiz */
+.quiz-section { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 24px; margin-top:24px; }
+.quiz-title { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+.quiz-sub   { font-size:.85rem; color:var(--fg2); margin-bottom:24px; }
+.quiz-q     { margin-bottom:24px; }
+.quiz-q-text { font-size:.92rem; font-weight:600; color:var(--fg); margin-bottom:10px; line-height:1.45; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; font-size:.85rem; color:var(--fg2);
+  cursor:pointer; text-align:left; width:100%; line-height:1.4;
+  transition:border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color:var(--accent); color:var(--fg); }
+.quiz-opt.correct { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--fg); }
+.quiz-opt.wrong   { border-color:var(--coral); background:color-mix(in srgb,var(--coral) 10%,transparent); }
+.quiz-feedback { font-size:.8rem; margin-top:8px; padding:8px 12px; border-radius:6px; display:none; }
+.quiz-feedback.show { display:block; }
+.quiz-feedback.ok   { background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent); }
+.quiz-feedback.fail { background:color-mix(in srgb,var(--coral) 10%,transparent); color:var(--coral); }
+.quiz-score { display:none; text-align:center; padding:20px; border-top:1px solid var(--border); margin-top:16px; }
+.quiz-score.show { display:block; }
+.quiz-score-num { font-size:2.5rem; font-weight:700; color:var(--accent); }
+.quiz-score-label { color:var(--fg2); font-size:.9rem; margin-top:4px; }
+.quiz-restart { margin-top:16px; background:var(--accent); color:#021005; border:none; border-radius:8px; padding:10px 24px; font-size:.85rem; font-weight:700; cursor:pointer; transition:opacity .15s; }
+.quiz-restart:hover { opacity:.85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>🚦</span> NestJS Security · Aula 37</div>
+  <h1>Rate Limiting</h1>
+  <p class="header-sub">
+    Como proteger sua API NestJS contra abuso, brute force e DDoS com
+    <code>@nestjs/throttler</code> — múltiplas janelas de tempo, storage distribuído,
+    skip condicional, decorators por rota e integração com WebSocket e GraphQL.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">CORS</a><span>›</span>
+    <a href="#">CSRF</a><span>›</span>
+    <a href="#" class="active">Rate Limiting</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#conceitos">Conceitos</a>
+    <a href="#setup">Setup</a>
+    <a href="#multiplos">Múltiplas Janelas</a>
+    <a href="#headers">Headers HTTP</a>
+    <a href="#decorators">Decorators</a>
+    <a href="#opcoes">Opções</a>
+    <a href="#storage">Storage</a>
+    <a href="#proxy">Proxy</a>
+    <a href="#ws-gql">WS &amp; GraphQL</a>
+    <a href="#migracao">Migração v5</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. CONCEITOS -->
+<section id="conceitos">
+  <div class="section-num">01 — Conceitos</div>
+  <h2>O que é Rate Limiting e por que usar</h2>
+  <p>
+    Rate limiting (limitação de taxa) controla quantas requisições um cliente pode fazer em um dado
+    intervalo de tempo. Sem ele, um único IP pode derrubar sua API com tráfego legítimo ou malicioso
+    — brute force em senhas, scraping agressivo, DDoS na camada de aplicação.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Sliding Window</div>
+      <div class="card-sub">janela deslizante</div>
+      <div class="card-desc">Cada requisição registra seu timestamp. O limite é avaliado sobre as últimas <code>ttl</code> ms a partir daquele momento — mais justo que janela fixa.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">TTL + Limit</div>
+      <div class="card-sub">os dois parâmetros base</div>
+      <div class="card-desc"><code>ttl</code> define a duração da janela em milissegundos. <code>limit</code> define quantas requisições são permitidas nessa janela por cliente.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">blockDuration</div>
+      <div class="card-sub">bloqueio pós-limite</div>
+      <div class="card-desc">Quando o cliente ultrapassa o limite, fica bloqueado por <code>blockDuration</code> ms. Por padrão igual ao <code>ttl</code> — pode ser maior para punir abuso mais agressivo.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">ThrottlerGuard</div>
+      <div class="card-sub">guard global ou por rota</div>
+      <div class="card-desc">Registrado como <code>APP_GUARD</code> para proteção automática de toda a API. Pode ser sobrescrito por decorator ou estendido para WebSocket/GraphQL.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tracker</div>
+      <div class="card-sub">identificador do cliente</div>
+      <div class="card-desc">Por padrão usa o IP do cliente. Pode ser customizado via <code>getTracker()</code> — útil para limitar por usuário autenticado ou por API key.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Multiple Sets</div>
+      <div class="card-sub">proteção em camadas</div>
+      <div class="card-desc">Defina várias janelas simultâneas: curta (burst), média e longa. O cliente é bloqueado se atingir o limite em qualquer uma delas.</div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-title">Fluxo de uma requisição com ThrottlerGuard ativo</div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">Cliente</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Envia requisição para qualquer endpoint da API.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-b">ThrottlerGuard</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Identifica o cliente via <code>getTracker()</code> (IP por padrão). Consulta o storage para cada throttler configurado.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">Storage</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Lê o contador atual do cliente. Incrementa e retorna <code>totalHits</code> e <code>timeToExpire</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">Avaliação</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Se <code>totalHits > limit</code> em qualquer throttler → bloqueia. Escreve headers de rate limit na resposta.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">429 Too Many Requests</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Lança <code>ThrottlerException</code> (extends <code>HttpException</code>). Guards, interceptors e filtros de exceção do controller NÃO executam.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-a">200 OK</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Se dentro do limite, a requisição prossegue normalmente para o handler.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e configuração inicial</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Bash</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/throttler</code></pre>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-setup-basic')">Configuração básica</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-setup-global')">Guard global</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-setup-async')">Async (ConfigService)</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-setup-basic">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ThrottlerModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+@<span class="dec">Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>([{
+      <span class="prop">ttl</span>: <span class="num">60000</span>,   <span class="cm">// janela de 60 segundos</span>
+      <span class="prop">limit</span>: <span class="num">10</span>,     <span class="cm">// máximo 10 requisições por janela</span>
+    }]),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// Usando os helpers de tempo (mais legível):
+// import { seconds, minutes } from '@nestjs/throttler';
+// ttl: minutes(1), limit: 10</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-setup-global">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — guard global via APP_GUARD</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">APP_GUARD</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ThrottlerModule</span>, <span class="tp">ThrottlerGuard</span>, <span class="fn">minutes</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+@<span class="dec">Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>([{
+      <span class="prop">name</span>: <span class="str">'default'</span>,
+      <span class="prop">ttl</span>: <span class="fn">minutes</span>(<span class="num">1</span>),
+      <span class="prop">limit</span>: <span class="num">60</span>,
+    }]),
+  ],
+  <span class="prop">providers</span>: [
+    <span class="cm">// Protege TODOS os endpoints automaticamente</span>
+    { <span class="prop">provide</span>: <span class="tp">APP_GUARD</span>, <span class="prop">useClass</span>: <span class="tp">ThrottlerGuard</span> },
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// Alternativa: registrar no controller específico
+// @UseGuards(ThrottlerGuard)</span></code></pre>
+      </div>
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          <p><strong>APP_GUARD vs @UseGuards.</strong> <code>APP_GUARD</code> registra o guard globalmente — protege todos os controllers e rotas sem nenhuma anotação extra. <code>@UseGuards(ThrottlerGuard)</code> aplica apenas ao controller ou método decorado. Prefira <code>APP_GUARD</code> + <code>@SkipThrottle()</code> nas exceções.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-setup-async">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — forRootAsync com ConfigService</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigModule</span>, <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+<span class="kw">import</span> { <span class="tp">APP_GUARD</span> } <span class="kw">from</span> <span class="str">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="tp">ThrottlerModule</span>, <span class="tp">ThrottlerGuard</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+@<span class="dec">Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>(),
+    <span class="tp">ThrottlerModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">imports</span>: [<span class="tp">ConfigModule</span>],
+      <span class="prop">inject</span>:   [<span class="tp">ConfigService</span>],
+      <span class="prop">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => [{
+        <span class="prop">ttl</span>:   <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'THROTTLE_TTL'</span>,   <span class="num">60000</span>),
+        <span class="prop">limit</span>: <span class="prop">config</span>.<span class="fn">get</span>(<span class="str">'THROTTLE_LIMIT'</span>, <span class="num">60</span>),
+      }],
+    }),
+  ],
+  <span class="prop">providers</span>: [
+    { <span class="prop">provide</span>: <span class="tp">APP_GUARD</span>, <span class="prop">useClass</span>: <span class="tp">ThrottlerGuard</span> },
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// forRootAsync também aceita useClass com ThrottlerOptionsFactory:
+// useClass: ThrottlerConfigService</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. MÚLTIPLAS JANELAS -->
+<section id="multiplos">
+  <div class="section-num">03 — Múltiplas Janelas</div>
+  <h2>Throttlers em camadas: burst, médio e longo prazo</h2>
+  <p>
+    Passe um array com vários objetos para criar throttlers independentes e nomeados. Um cliente é
+    bloqueado assim que ultrapassar o limite em <em>qualquer</em> deles — proteção em camadas.
+  </p>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Três janelas simultâneas</span></div>
+    <pre><code><span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>([
+  {
+    <span class="prop">name</span>:  <span class="str">'short'</span>,   <span class="cm">// anti-burst: máx 3 req/s</span>
+    <span class="prop">ttl</span>:   <span class="num">1000</span>,
+    <span class="prop">limit</span>: <span class="num">3</span>,
+  },
+  {
+    <span class="prop">name</span>:  <span class="str">'medium'</span>,  <span class="cm">// anti-scraping: máx 20 req/10s</span>
+    <span class="prop">ttl</span>:   <span class="num">10000</span>,
+    <span class="prop">limit</span>: <span class="num">20</span>,
+  },
+  {
+    <span class="prop">name</span>:  <span class="str">'long'</span>,    <span class="cm">// limite diário: máx 500 req/min</span>
+    <span class="prop">ttl</span>:   <span class="fn">minutes</span>(<span class="num">1</span>),
+    <span class="prop">limit</span>: <span class="num">500</span>,
+    <span class="prop">blockDuration</span>: <span class="fn">minutes</span>(<span class="num">5</span>), <span class="cm">// bloqueia por 5 min após atingir</span>
+  },
+]);
+
+<span class="cm">// Headers de resposta gerados automaticamente (quando name está definido):
+// X-RateLimit-Limit-short: 3
+// X-RateLimit-Remaining-short: 2
+// X-RateLimit-Reset-short: 1718100060
+// (mesmo padrão para medium e long)</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Nomeie sempre seus throttlers em produção.</strong> O nome aparece nos headers de resposta, o que permite ao cliente entender qual janela foi violada. Sem nome, o throttler se chama <code>default</code> e os headers não incluem sufixo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. HEADERS HTTP -->
+<section id="headers">
+  <div class="section-num">04 — Headers HTTP</div>
+  <h2>Headers de rate limit na resposta</h2>
+  <p>
+    O <code>ThrottlerGuard</code> escreve headers de rate limit automaticamente para cada throttler
+    com nome. Padrão: prefixo <code>X-RateLimit-</code> + sufixo com o nome do throttler.
+  </p>
+
+  <div class="hdr-table">
+    <div class="hdr-head"><span>Header</span><span>Descrição</span></div>
+    <div class="hdr-row"><div class="hdr-name">X-RateLimit-Limit-{name}</div><div class="hdr-desc">Limite total de requisições configurado para a janela.</div></div>
+    <div class="hdr-row"><div class="hdr-name">X-RateLimit-Remaining-{name}</div><div class="hdr-desc">Quantas requisições ainda restam nesta janela para este cliente.</div></div>
+    <div class="hdr-row"><div class="hdr-name">X-RateLimit-Reset-{name}</div><div class="hdr-desc">Unix timestamp (segundos) em que a janela atual expira e o contador volta a zero.</div></div>
+    <div class="hdr-row"><div class="hdr-name">Retry-After</div><div class="hdr-desc">Enviado apenas com 429. Segundos até que o bloqueio seja levantado — útil para o cliente implementar backoff.</div></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Desabilitando headers por throttler ou globalmente</span></div>
+    <pre><code><span class="cm">// Por throttler (setHeaders: false → não envia os headers deste set):</span>
+<span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>([{
+  <span class="prop">name</span>: <span class="str">'api'</span>,
+  <span class="prop">ttl</span>: <span class="num">60000</span>,
+  <span class="prop">limit</span>: <span class="num">100</span>,
+  <span class="prop">setHeaders</span>: <span class="bool">false</span>,  <span class="cm">// não expõe informações de quota neste throttler</span>
+}]);
+
+<span class="cm">// Globalmente (all throttlers):
+// ThrottlerModule.forRoot({ setHeaders: false, throttlers: [...] })</span></code></pre>
+  </div>
+</section>
+
+<!-- 5. DECORATORS -->
+<section id="decorators">
+  <div class="section-num">05 — Decorators</div>
+  <h2>@SkipThrottle e @Throttle por rota ou controller</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Uso de @SkipThrottle e @Throttle</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Controller</span>, <span class="tp">Get</span>, <span class="tp">Post</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">SkipThrottle</span>, <span class="tp">Throttle</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+<span class="cm">// Pula throttling em TODOS os throttlers deste controller</span>
+@<span class="dec">SkipThrottle</span>()
+@<span class="dec">Controller</span>(<span class="str">'health'</span>)
+<span class="kw">export class</span> <span class="tp">HealthController</span> {
+  @<span class="dec">Get</span>()
+  <span class="fn">check</span>() { <span class="kw">return</span> { <span class="prop">status</span>: <span class="str">'ok'</span> }; }
+
+  <span class="cm">// Re-habilita o throttling apenas nesta rota
+  // mesmo que o controller tenha @SkipThrottle()</span>
+  @<span class="dec">SkipThrottle</span>({ <span class="prop">default</span>: <span class="bool">false</span> })
+  @<span class="dec">Get</span>(<span class="str">'details'</span>)
+  <span class="fn">details</span>() { <span class="kw">return</span> { <span class="prop">uptime</span>: <span class="prop">process</span>.<span class="fn">uptime</span>() }; }
+}
+
+@<span class="dec">Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">AuthController</span> {
+  <span class="cm">// Rota mais restrita: apenas 3 tentativas por minuto</span>
+  @<span class="dec">Throttle</span>({ <span class="prop">default</span>: { <span class="prop">limit</span>: <span class="num">3</span>, <span class="prop">ttl</span>: <span class="fn">minutes</span>(<span class="num">1</span>) } })
+  @<span class="dec">Post</span>(<span class="str">'login'</span>)
+  <span class="fn">login</span>() { <span class="cm">/* ... */</span> }
+
+  <span class="cm">// Múltiplos sets nomeados no mesmo decorator:</span>
+  @<span class="dec">Throttle</span>({
+    <span class="prop">short</span>:  { <span class="prop">limit</span>: <span class="num">1</span>, <span class="prop">ttl</span>: <span class="num">1000</span> },
+    <span class="prop">medium</span>: { <span class="prop">limit</span>: <span class="num">5</span>, <span class="prop">ttl</span>: <span class="num">10000</span> },
+  })
+  @<span class="dec">Post</span>(<span class="str">'register'</span>)
+  <span class="fn">register</span>() { <span class="cm">/* ... */</span> }
+}</code></pre>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>Chave = nome do throttler (desde v5).</strong> Em versões anteriores, <code>@Throttle(limit, ttl)</code> era chamado com argumentos posicionais. Desde v5, o formato é <code>@Throttle({ nomeDo Set: { limit, ttl } })</code>. Para o throttler padrão sem nome, use a chave <code>default</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. OPÇÕES -->
+<section id="opcoes">
+  <div class="section-num">06 — Opções</div>
+  <h2>Referência completa de configuração</h2>
+  <p>
+    As opções podem ser definidas por throttler (no array) ou globalmente (no objeto externo quando
+    usando a forma <code>{ throttlers: [...] }</code>). Opções globais servem como default para todos
+    os sets; opções por set sobrescrevem o global.
+  </p>
+
+  <div class="opt-table">
+    <div class="ot-head"><span>Opção</span><span>Tipo</span><span>Descrição</span></div>
+    <div class="ot-row"><div class="ot-name">ttl</div><div class="ot-type">number (ms)</div><div class="ot-desc">Duração da janela de tempo em milissegundos. Use os helpers <code>seconds()</code>, <code>minutes()</code> etc. para legibilidade.</div></div>
+    <div class="ot-row"><div class="ot-name">limit</div><div class="ot-type">number</div><div class="ot-desc">Máximo de requisições permitidas dentro do <code>ttl</code> por cliente (tracker).</div></div>
+    <div class="ot-row"><div class="ot-name">name</div><div class="ot-type">string</div><div class="ot-desc">Identificador do throttler. Aparece nos headers de resposta como sufixo. Default: <code>'default'</code>.</div></div>
+    <div class="ot-row"><div class="ot-name">blockDuration</div><div class="ot-type">number (ms)</div><div class="ot-desc">Por quanto tempo o cliente permanece bloqueado após atingir o limite. Default: igual ao <code>ttl</code>.</div></div>
+    <div class="ot-row"><div class="ot-name">ignoreUserAgents</div><div class="ot-type">RegExp[]</div><div class="ot-desc">Lista de expressões regulares. Requisições cujo <code>User-Agent</code> bater com alguma são isentas de rate limiting — útil para bots de monitoramento internos.</div></div>
+    <div class="ot-row"><div class="ot-name">skipIf</div><div class="ot-type">(ctx) => boolean</div><div class="ot-desc">Função que recebe o <code>ExecutionContext</code>. Retornar <code>true</code> isenta a requisição do rate limiting neste set. Útil para lógica de skip mais complexa (ex.: usuário admin).</div></div>
+    <div class="ot-row"><div class="ot-name">getTracker</div><div class="ot-type">async (req) => string</div><div class="ot-desc">Retorna o identificador do cliente. Default: IP da requisição. Customizar para limitar por usuário autenticado, API key, etc.</div></div>
+    <div class="ot-row"><div class="ot-name">generateKey</div><div class="ot-type">(ctx, tracker, name) => string</div><div class="ot-desc">Gera a chave de armazenamento. Default: combinação de tracker + rota + nome do throttler. Customizar para agrupar rotas ou criar namespaces.</div></div>
+    <div class="ot-row"><div class="ot-name">setHeaders</div><div class="ot-type">boolean</div><div class="ot-desc">Se <code>false</code>, não envia headers de rate limit para este throttler. Default: <code>true</code>.</div></div>
+    <div class="ot-row"><div class="ot-name">storage</div><div class="ot-type">ThrottlerStorage</div><div class="ot-desc"><em>(somente no objeto externo)</em> Implementação de storage customizado. Default: in-memory. Para Redis, use <code>@nest-lab/throttler-storage-redis</code>.</div></div>
+    <div class="ot-row"><div class="ot-name">errorMessage</div><div class="ot-type">string | (ctx, limit) => string</div><div class="ot-desc"><em>(somente no objeto externo)</em> Mensagem de erro customizada no 429. Função recebe o context e detalhes do limit.</div></div>
+    <div class="ot-row"><div class="ot-name">ipv6SubnetPrefix</div><div class="ot-type">number</div><div class="ot-desc"><em>(somente no objeto externo)</em> Agrupa endereços IPv6 por prefixo de rede para prevenir evasão via rotação de IP. Default: <code>64</code>. Aplica-se apenas ao tracker padrão.</div></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Helpers de tempo — conversão para ms</span></div>
+    <pre><code><span class="kw">import</span> { <span class="fn">seconds</span>, <span class="fn">minutes</span>, <span class="fn">hours</span>, <span class="fn">days</span>, <span class="fn">weeks</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+<span class="fn">seconds</span>(<span class="num">30</span>)   <span class="cm">// → 30_000</span>
+<span class="fn">minutes</span>(<span class="num">5</span>)   <span class="cm">// → 300_000</span>
+<span class="fn">hours</span>(<span class="num">1</span>)     <span class="cm">// → 3_600_000</span>
+<span class="fn">days</span>(<span class="num">1</span>)      <span class="cm">// → 86_400_000</span>
+<span class="fn">weeks</span>(<span class="num">1</span>)     <span class="cm">// → 604_800_000</span></code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Exemplo com errorMessage e skipIf</span></div>
+    <pre><code><span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">errorMessage</span>: (<span class="prop">ctx</span>, <span class="prop">limitDetail</span>) => {
+    <span class="kw">const</span> <span class="prop">retry</span> = Math.<span class="fn">ceil</span>(<span class="prop">limitDetail</span>.<span class="prop">timeToBlockExpire</span> / <span class="num">1000</span>);
+    <span class="kw">return</span> <span class="str">`Limite atingido. Tente novamente em </span>${<span class="prop">retry</span>}<span class="str">s.`</span>;
+  },
+  <span class="prop">throttlers</span>: [{
+    <span class="prop">name</span>: <span class="str">'api'</span>,
+    <span class="prop">ttl</span>: <span class="fn">minutes</span>(<span class="num">1</span>),
+    <span class="prop">limit</span>: <span class="num">60</span>,
+    <span class="cm">// Admin bypassa rate limiting</span>
+    <span class="prop">skipIf</span>: (<span class="prop">ctx</span>) => {
+      <span class="kw">const</span> <span class="prop">req</span> = <span class="prop">ctx</span>.<span class="fn">switchToHttp</span>().<span class="fn">getRequest</span>();
+      <span class="kw">return</span> <span class="prop">req</span>.<span class="prop">user</span>?.<span class="prop">role</span> === <span class="str">'admin'</span>;
+    },
+  }],
+});</code></pre>
+  </div>
+</section>
+
+<!-- 7. STORAGE -->
+<section id="storage">
+  <div class="section-num">07 — Storage</div>
+  <h2>Backends de armazenamento</h2>
+  <p>
+    Por padrão o throttler usa memória local — simples e rápido, mas perdido no restart e não
+    compartilhado entre instâncias. Para ambientes com múltiplas instâncias, use Redis.
+  </p>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-st-memory')">In-memory (padrão)</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-st-redis')">Redis (distribuído)</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-st-custom')">Custom storage</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-st-memory">
+      <div class="callout info">
+        <span class="callout-icon">ℹ️</span>
+        <div class="callout-body">
+          <p><strong>Sem configuração extra.</strong> O storage in-memory é o padrão — zero dependências, funciona out-of-the-box. Adequado para: aplicações single-instance, desenvolvimento, protótipos. Limitação: cada instância tem seu próprio contador — com load balancer, um cliente pode exceder o limite N×limit antes de ser bloqueado.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-st-redis">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">Bash</span><span class="code-label">Instalação</span></div>
+        <pre><code>npm i @nest-lab/throttler-storage-redis ioredis</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — Redis compartilhado entre instâncias</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">ThrottlerStorageRedisService</span> } <span class="kw">from</span> <span class="str">'@nest-lab/throttler-storage-redis'</span>;
+
+<span class="tp">ThrottlerModule</span>.<span class="fn">forRoot</span>({
+  <span class="prop">storage</span>: <span class="kw">new</span> <span class="tp">ThrottlerStorageRedisService</span>({
+    <span class="prop">host</span>: <span class="prop">process</span>.<span class="prop">env</span>.<span class="env">REDIS_HOST</span> ?? <span class="str">'localhost'</span>,
+    <span class="prop">port</span>: <span class="num">6379</span>,
+  }),
+  <span class="prop">throttlers</span>: [{
+    <span class="prop">name</span>: <span class="str">'api'</span>,
+    <span class="prop">ttl</span>: <span class="fn">minutes</span>(<span class="num">1</span>),
+    <span class="prop">limit</span>: <span class="num">100</span>,
+  }],
+});</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-st-custom">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Implementando ThrottlerStorage</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">ThrottlerStorage</span>, <span class="tp">ThrottlerStorageRecord</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+<span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+@<span class="dec">Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CustomThrottlerStorage</span> <span class="kw">implements</span> <span class="tp">ThrottlerStorage</span> {
+  <span class="kw">private</span> <span class="prop">store</span> = <span class="kw">new</span> <span class="tp">Map</span>&lt;<span class="kw">string</span>, <span class="tp">ThrottlerStorageRecord</span>&gt;();
+
+  <span class="kw">async</span> <span class="fn">increment</span>(
+    <span class="prop">key</span>: <span class="kw">string</span>,
+    <span class="prop">ttl</span>: <span class="kw">number</span>,
+    <span class="prop">limit</span>: <span class="kw">number</span>,
+    <span class="prop">blockDuration</span>: <span class="kw">number</span>,
+    <span class="prop">throttlerName</span>: <span class="kw">string</span>,
+  ): <span class="tp">Promise</span>&lt;<span class="tp">ThrottlerStorageRecord</span>&gt; {
+    <span class="cm">// Implementação customizada...</span>
+    <span class="kw">const</span> <span class="prop">record</span> = <span class="kw">this</span>.<span class="prop">store</span>.<span class="fn">get</span>(<span class="prop">key</span>) ?? {
+      <span class="prop">totalHits</span>: <span class="num">0</span>, <span class="prop">timeToExpire</span>: <span class="num">0</span>,
+      <span class="prop">isBlocked</span>: <span class="bool">false</span>, <span class="prop">timeToBlockExpire</span>: <span class="num">0</span>,
+    };
+    <span class="prop">record</span>.<span class="prop">totalHits</span>++;
+    <span class="kw">this</span>.<span class="prop">store</span>.<span class="fn">set</span>(<span class="prop">key</span>, <span class="prop">record</span>);
+    <span class="kw">return</span> <span class="prop">record</span>;
+  }
+}
+
+<span class="cm">// No módulo:
+// ThrottlerModule.forRoot({ storage: new CustomThrottlerStorage(), throttlers: [...] })</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. PROXY -->
+<section id="proxy">
+  <div class="section-num">08 — Proxy Reverso</div>
+  <h2>Obtendo o IP real do cliente por trás de um proxy</h2>
+  <p>
+    Por padrão, o throttler usa o IP de quem abriu a conexão TCP com o servidor. Atrás de um proxy
+    reverso (Nginx, AWS ALB, Cloudflare), esse IP é o do proxy — todos os clientes compartilham o
+    mesmo contador e são bloqueados juntos.
+  </p>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-proxy-express')">Express</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-proxy-fastify')">Fastify</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-proxy-custom')">getTracker customizado</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-proxy-express">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — Express + trust proxy</span></div>
+        <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>(<span class="tp">AppModule</span>);
+
+  <span class="cm">// Habilita trust proxy — req.ip passa a ser o X-Forwarded-For
+  // Use o endereço/range do seu proxy, não um número de hops</span>
+  <span class="prop">app</span>.<span class="fn">set</span>(<span class="str">'trust proxy'</span>, <span class="str">'loopback'</span>);
+  <span class="cm">// Ou com range CIDR: app.set('trust proxy', '10.0.0.0/8');</span>
+
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="num">3000</span>);
+}
+
+<span class="cm">// ATENÇÃO: Em Express, req.ips[0] = IP do cliente real
+// (o primeiro da cadeia X-Forwarded-For)
+// Sobrescreva getTracker() se precisar usar req.ips[0] ao invés de req.ip</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-proxy-fastify">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">main.ts — Fastify + trustProxy</span></div>
+        <pre><code><span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> <span class="prop">app</span> = <span class="kw">await</span> <span class="tp">NestFactory</span>.<span class="fn">create</span>&lt;<span class="tp">NestFastifyApplication</span>&gt;(
+    <span class="tp">AppModule</span>,
+    <span class="kw">new</span> <span class="tp">FastifyAdapter</span>({
+      <span class="prop">trustProxy</span>: <span class="str">'loopback'</span>, <span class="cm">// ou CIDR: '10.0.0.0/8'</span>
+    }),
+  );
+  <span class="kw">await</span> <span class="prop">app</span>.<span class="fn">listen</span>(<span class="num">3000</span>, <span class="str">'0.0.0.0'</span>);
+}
+
+<span class="cm">// ATENÇÃO: Fastify v5.12.1+ — NÃO use um número como trustProxy.
+// trustProxy: 1 não confia em nenhum proxy nessa versão.
+// Use sempre um endereço ou range explícito.</span></code></pre>
+      </div>
+      <div class="callout danger">
+        <span class="callout-icon">🚨</span>
+        <div class="callout-body">
+          <p><strong>Fastify v5.12.1+: trustProxy numérico quebrado.</strong> Em versões anteriores, <code>trustProxy: 1</code> confiava em 1 hop. A partir de v5.12.1, um número confia em <em>zero</em> proxies — todos os clientes aparecem como o IP do proxy. Use sempre <code>'loopback'</code> ou um endereço CIDR explícito.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-proxy-custom">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Extendendo ThrottlerGuard para usar req.ips[0] (Express)</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ThrottlerGuard</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+@<span class="dec">Injectable</span>()
+<span class="kw">export class</span> <span class="tp">CustomThrottlerGuard</span> <span class="kw">extends</span> <span class="tp">ThrottlerGuard</span> {
+  <span class="cm">// Use req.ips[0] quando disponível (Express + trust proxy)
+  // req.ips contém todos os IPs da cadeia X-Forwarded-For
+  // [0] = cliente original, [last] = proxy mais próximo</span>
+  <span class="kw">protected override async</span> <span class="fn">getTracker</span>(<span class="prop">req</span>: <span class="tp">Record</span>&lt;<span class="kw">string</span>, <span class="kw">any</span>&gt;): <span class="tp">Promise</span>&lt;<span class="kw">string</span>&gt; {
+    <span class="kw">return</span> <span class="prop">req</span>.<span class="prop">ips</span>?.[<span class="num">0</span>] ?? <span class="prop">req</span>.<span class="prop">ip</span>;
+  }
+}
+
+<span class="cm">// ATENÇÃO: NÃO use req.ips em Fastify — lá req.ips começa pelo
+// endereço do proxy, não pelo cliente real. Use o tracker padrão no Fastify.</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. WEBSOCKET & GRAPHQL -->
+<section id="ws-gql">
+  <div class="section-num">09 — WebSocket &amp; GraphQL</div>
+  <h2>Rate limiting em protocolos não-HTTP</h2>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-wsgql-ws')">WebSocket</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-wsgql-gql')">GraphQL</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-wsgql-ws">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Guard para WebSocket (@nestjs/platform-ws)</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> {
+  <span class="tp">ThrottlerGuard</span>, <span class="tp">ThrottlerLimitDetail</span>,
+  <span class="tp">ThrottlerRequest</span>
+} <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+<span class="kw">import</span> { <span class="tp">ExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+
+@<span class="dec">Injectable</span>()
+<span class="kw">export class</span> <span class="tp">WsThrottlerGuard</span> <span class="kw">extends</span> <span class="tp">ThrottlerGuard</span> {
+  <span class="kw">protected override async</span> <span class="fn">handleRequest</span>(
+    <span class="prop">requestProps</span>: <span class="tp">ThrottlerRequest</span>
+  ): <span class="tp">Promise</span>&lt;<span class="kw">boolean</span>&gt; {
+    <span class="kw">const</span> { <span class="prop">context</span>, <span class="prop">limit</span>, <span class="prop">ttl</span>, <span class="prop">throttler</span>, <span class="prop">blockDuration</span> } = <span class="prop">requestProps</span>;
+
+    <span class="cm">// Para @nestjs/platform-ws:
+    // const client = context.switchToWs().getClient();
+    // const ip = client._socket.remoteAddress;</span>
+
+    <span class="cm">// Para @nestjs/platform-socket.io:</span>
+    <span class="kw">const</span> <span class="prop">client</span> = <span class="prop">context</span>.<span class="fn">switchToWs</span>().<span class="fn">getClient</span>();
+    <span class="kw">const</span> <span class="prop">ip</span> = <span class="prop">client</span>.<span class="prop">conn</span>.<span class="prop">remoteAddress</span>;
+
+    <span class="kw">const</span> <span class="prop">key</span> = <span class="kw">this</span>.<span class="fn">generateKey</span>(<span class="prop">context</span>, <span class="prop">ip</span>, <span class="prop">throttler</span>.<span class="prop">name</span>);
+    <span class="kw">const</span> { <span class="prop">totalHits</span>, <span class="prop">isBlocked</span>, <span class="prop">timeToBlockExpire</span> } =
+      <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">storageService</span>.<span class="fn">increment</span>(
+        <span class="prop">key</span>, <span class="prop">ttl</span>, <span class="prop">limit</span>, <span class="prop">blockDuration</span>, <span class="prop">throttler</span>.<span class="prop">name</span>
+      );
+
+    <span class="kw">if</span> (<span class="prop">isBlocked</span>) {
+      <span class="kw">await</span> <span class="kw">this</span>.<span class="fn">throwThrottlingException</span>(<span class="prop">context</span>, {
+        <span class="prop">limit</span>, <span class="prop">ttl</span>, <span class="prop">key</span>, <span class="prop">tracker</span>: <span class="prop">ip</span>,
+        <span class="prop">totalHits</span>, <span class="prop">timeToBlockExpire</span>, <span class="prop">isBlocked</span>,
+        <span class="prop">timeToExpire</span>: <span class="num">0</span>,
+      });
+    }
+    <span class="kw">return true</span>;
+  }
+}
+
+<span class="cm">// NÃO registre como APP_GUARD — global guard roda em HTTP também.
+// Registre apenas no gateway WebSocket:
+// @UseGuards(WsThrottlerGuard)
+// @WebSocketGateway()
+// export class EventsGateway { ... }</span></code></pre>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div class="callout-body">
+          <p><strong>Não registre WsThrottlerGuard como APP_GUARD.</strong> Guards globais rodam em rotas HTTP também. Registre o guard apenas no gateway WebSocket via <code>@UseGuards(WsThrottlerGuard)</code> para evitar conflito com o <code>ThrottlerGuard</code> HTTP.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-wsgql-gql">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Guard para GraphQL — extrai req/res do GqlExecutionContext</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span>, <span class="tp">ExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">GqlExecutionContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/graphql'</span>;
+<span class="kw">import</span> { <span class="tp">ThrottlerGuard</span> } <span class="kw">from</span> <span class="str">'@nestjs/throttler'</span>;
+
+@<span class="dec">Injectable</span>()
+<span class="kw">export class</span> <span class="tp">GqlThrottlerGuard</span> <span class="kw">extends</span> <span class="tp">ThrottlerGuard</span> {
+  <span class="kw">protected override</span> <span class="fn">getRequestResponse</span>(<span class="prop">context</span>: <span class="tp">ExecutionContext</span>) {
+    <span class="kw">const</span> <span class="prop">gqlCtx</span> = <span class="tp">GqlExecutionContext</span>.<span class="fn">create</span>(<span class="prop">context</span>).<span class="fn">getContext</span>();
+    <span class="kw">return</span> { <span class="prop">req</span>: <span class="prop">gqlCtx</span>.<span class="prop">req</span>, <span class="prop">res</span>: <span class="prop">gqlCtx</span>.<span class="prop">res</span> };
+  }
+}
+
+<span class="cm">// Registrar no resolver:
+// @UseGuards(GqlThrottlerGuard)
+// @Resolver(() => User)
+// export class UsersResolver { ... }
+//
+// Ou como APP_GUARD se toda a API for GraphQL</span></code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. MIGRAÇÃO v5 -->
+<section id="migracao">
+  <div class="section-num">10 — Migração para v5</div>
+  <h2>O que mudou do ThrottlerModule v4 para v5</h2>
+  <p>
+    A versão 5 do <code>@nestjs/throttler</code> traz quebras de compatibilidade. Se você está
+    atualizando de v4, veja as mudanças necessárias.
+  </p>
+
+  <div class="mig-table">
+    <div class="mig-head"><span class="col-old">v4 (antigo)</span><span class="col-new">v5+ (novo)</span></div>
+    <div class="mig-row"><div class="mig-old">ThrottlerModule.forRoot({ ttl: 60, limit: 10 })</div><div class="mig-new">ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }])</div></div>
+    <div class="mig-row"><div class="mig-old">ttl em segundos</div><div class="mig-new">ttl em milissegundos</div></div>
+    <div class="mig-row"><div class="mig-old">@Throttle(10, 60)</div><div class="mig-new">@Throttle({ default: { limit: 10, ttl: 60000 } })</div></div>
+    <div class="mig-row"><div class="mig-old">@SkipThrottle(true)</div><div class="mig-new">@SkipThrottle() ou @SkipThrottle({ default: true })</div></div>
+    <div class="mig-row"><div class="mig-old">forRoot({ ttl, limit, storage })</div><div class="mig-new">forRoot({ storage, throttlers: [{ ttl, limit }] })</div></div>
+    <div class="mig-row"><div class="mig-old">sem nome de throttler</div><div class="mig-new">name: 'default' (ou qualquer string)</div></div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Use <code>seconds()</code> na migração.</strong> A mudança de segundos para milissegundos é a causa mais comum de bugs silenciosos na migração: <code>ttl: 60</code> que antes significava 60 s agora significa 60 ms. Use o helper <code>seconds(60)</code> para tornar a intenção explícita e evitar erros.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">11 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Rate Limiting e suas armadilhas no NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Rate Limiting Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. Você configura <code>ThrottlerModule.forRoot([{ ttl: 60, limit: 10 }])</code> e após 10 requisições em 1 segundo o cliente continua enviando — sem ser bloqueado. Qual é o problema?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">O guard não foi registrado. Precisa adicionar <code>ThrottlerGuard</code> na configuração.</button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>O <code>ttl</code> está em 60 ms, não em 60 segundos. Desde a v5, o valor é em milissegundos. <code>ttl: 60</code> cria uma janela de 60 milissegundos — praticamente impossível de atingir. A correção é <code>ttl: 60000</code> ou usar o helper <code>seconds(60)</code>.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">O storage in-memory não funciona sem um banco de dados configurado.</button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Falta registrar o módulo como global com <code>isGlobal: true</code>.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Sua API roda com 4 instâncias atrás de um load balancer e usa o storage in-memory padrão. Um cliente faz 40 requisições distribuídas entre as instâncias. Por que nenhuma instância bloqueia?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">O load balancer bloqueia o rate limiting — precisa desativá-lo.</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>Cada instância mantém seu próprio contador em memória. Com 4 instâncias e round-robin, cada uma recebe ~10 requisições — abaixo do limite de cada instância. O cliente efetivamente executa 4× o limite configurado sem ser bloqueado por nenhuma instância. A solução é usar um storage distribuído como Redis (<code>@nest-lab/throttler-storage-redis</code>) para que todas as instâncias compartilhem o mesmo contador.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">O storage in-memory foi descontinuado — precisa migrar para Redis obrigatoriamente.</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">O problema é que o APP_GUARD não funciona com múltiplas instâncias.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Você tem múltiplos throttlers nomeados (<code>short</code>, <code>medium</code>, <code>long</code>). Um cliente atinge apenas o limite do throttler <code>short</code>. O que acontece?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Nada — o cliente só é bloqueado se atingir todos os throttlers simultaneamente.</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>O cliente é bloqueado imediatamente ao atingir o limite de qualquer throttler. Os throttlers funcionam como camadas independentes de proteção — atingir o limite em qualquer uma delas é suficiente para bloquear. A resposta terá status 429 e os headers indicarão qual throttler foi violado (<code>X-RateLimit-Remaining-short: 0</code>, <code>Retry-After: N</code>).</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">O cliente é avisado mas não bloqueado — apenas o throttler <code>long</code> efetivamente bloqueia.</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Depende de qual throttler foi configurado como primário no módulo.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Você tem um controller com <code>@SkipThrottle()</code> mas quer re-habilitar o throttling em uma rota específica dentro dele. Como fazer?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0">Não é possível — uma vez que o controller tem <code>@SkipThrottle()</code>, todas as rotas ficam isentas.</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct>Use <code>@SkipThrottle({ default: false })</code> (ou o nome do seu throttler no lugar de 'default') na rota específica. Passar <code>false</code> para um set nomeado reverte o skip apenas para aquele set, mesmo que o controller tenha <code>@SkipThrottle()</code>. O decorator de método tem precedência sobre o decorator de classe.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2">Use <code>@Throttle()</code> sem parâmetros para re-habilitar o throttling padrão.</button>
+        <button class="quiz-opt" data-q="q4" data-i="3">Remova <code>@SkipThrottle()</code> do controller e adicione individualmente em cada rota que quer pular.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Sua API usa Fastify. Após atualizar para Fastify v5.12.1, todos os clientes começam a ser bloqueados juntos — como se fossem um único cliente. O que provavelmente aconteceu?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">O storage Redis foi desconectado durante a atualização.</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>A configuração era <code>trustProxy: 1</code> (número). No Fastify v5.12.1+, um valor numérico confia em <em>zero</em> proxies — todos os clientes aparecem com o IP do proxy reverso. Como compartilham o mesmo IP, compartilham o mesmo contador. A correção é usar <code>trustProxy: 'loopback'</code> ou um endereço CIDR explícito como <code>'10.0.0.0/8'</code>.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">O Fastify v5 mudou o nome do header para <code>X-Real-IP</code> — precisa atualizar o getTracker.</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">O <code>ThrottlerGuard</code> precisa de um adaptador específico para Fastify v5.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. Você quer limitar a rota <code>POST /auth/login</code> a 5 tentativas por minuto (mais restrito que o global). Como implementar sem quebrar o restante da API?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">Criar um módulo separado para o AuthController sem <code>APP_GUARD</code> e registrar o guard manualmente com as opções desejadas.</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct>Use o decorator <code>@Throttle({ default: { limit: 5, ttl: minutes(1) } })</code> na rota específica (ou no controller). O decorator sobrescreve a configuração global apenas para aquela rota — o restante da API continua usando a configuração do módulo. Não é preciso remover o <code>APP_GUARD</code> nem criar módulos separados.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2">Registrar um segundo <code>APP_GUARD</code> com <code>ThrottlerGuard</code> e as novas opções — o NestJS aplica ambos.</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">Não é possível — a configuração do módulo é aplicada uniformemente a toda a API.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Um hacker tenta evadir o rate limiting trocando frequentemente seu endereço IPv6. Por que a opção <code>ipv6SubnetPrefix</code> resolve isso?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Bloqueia todo o tráfego IPv6, forçando o uso de IPv4 onde a evasão não é possível.</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>Em vez de rastrear endereços IPv6 individuais (como <code>2001:db8::1</code> e <code>2001:db8::2</code>), o tracker agrupa todos os IPs que compartilham o mesmo prefixo de rede. Com o default de 64 bits, todos os endereços de <code>2001:db8::/64</code> são tratados como um único cliente. Trocar de <code>2001:db8::1</code> para <code>2001:db8::2</code> não ajuda — ambos incrementam o mesmo contador. O atacante precisaria trocar para uma sub-rede diferente, o que requer controle de muito mais endereços.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">Converte endereços IPv6 para IPv4 internamente, tornando a troca de endereço ineficaz.</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">Aplica apenas ao storage Redis — não funciona com o storage in-memory padrão.</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top:12px;color:var(--fg2);font-size:.9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — sem APP_GUARD o guard realmente não rodaria, mas o problema aqui é diferente: o ttl.',
+    'Correto! Desde a v5 do @nestjs/throttler, o ttl é em milissegundos. ttl: 60 cria uma janela de 60 ms — 10 requisições em 60 ms é praticamente impossível no fluxo normal. Use ttl: 60000 (60 segundos) ou o helper seconds(60) que deixa a intenção explícita. O helper é a abordagem recomendada: seconds(60), minutes(1), hours(1), days(1) e weeks(1) existem exatamente para prevenir essa confusão.',
+    'Não — o storage in-memory é totalmente funcional sem banco de dados.',
+    'Não — o ThrottlerModule não tem opção isGlobal. Para tornar o guard global, use APP_GUARD.',
+  ],
+  q2: [
+    'Não — load balancers são essenciais para escalabilidade e funcionam bem com rate limiting distribuído.',
+    'Correto! O storage in-memory é local a cada processo Node.js. Com 4 instâncias e round-robin, cada instância recebe aproximadamente N/4 requisições, onde N é o total. Se o limite é 10 e o cliente envia 40 bem distribuídas, cada instância vê ~10 — cada uma no exato limite ou abaixo, sem bloquear. O cliente burla o rate limiting efetivamente com 4× o limite configurado. Redis (ou qualquer storage compartilhado em rede) resolve: todas as instâncias leem e escrevem no mesmo contador, e 40 requisições são contadas como 40 independente de como foram distribuídas.',
+    'Não — o in-memory continua sendo o padrão e funciona bem para instâncias únicas.',
+    'Não — o APP_GUARD funciona normalmente com múltiplas instâncias; o problema é o storage.',
+  ],
+  q3: [
+    'Não — um cliente não precisa atingir todos os throttlers para ser bloqueado.',
+    'Correto! Os throttlers em array são verificados independentemente e em sequência. No momento em que qualquer throttler detecta que o cliente ultrapassou seu limite, a requisição é rejeitada com 429 imediatamente — sem verificar os throttlers restantes. Isso é proposital: o throttler "short" com ttl de 1 s e limit de 3 serve exatamente para cortar bursts agressivos antes mesmo de verificar as janelas maiores. Os headers da resposta 429 indicarão qual throttler bloqueou (pelo nome), o que ajuda no diagnóstico e na implementação de backoff pelo cliente.',
+    'Não — todos os throttlers podem efetivamente bloquear; não há hierarquia.',
+    'Não — não existe conceito de throttler primário; todos são verificados igualmente.',
+  ],
+  q4: [
+    'Não — é possível, e esse é exatamente o uso pretendido do decorator.',
+    'Correto! @SkipThrottle() no nível de classe aplica { default: true } (ou { nome: true } para sets nomeados) em todos os métodos. Para reverter em um método específico, @SkipThrottle({ default: false }) sobrescreve apenas o set "default" naquela rota — os outros sets (se houver) continuam com o comportamento do decorator de classe. O decorator de método sempre tem precedência sobre o decorator de classe. Isso permite um padrão elegante: @SkipThrottle() no controller para isentar a maioria das rotas, e @SkipThrottle({ default: false }) ou @Throttle(...) nas rotas que precisam de proteção específica.',
+    'Não — @Throttle() sem parâmetros é um erro de sintaxe; sempre precisa dos parâmetros de set.',
+    'Funciona, mas é a abordagem mais trabalhosa e propensa a erros — o override por método é a forma idiomática.',
+  ],
+  q5: [
+    'Não — problema de storage deixaria contadores inconsistentes, não todos compartilhando o mesmo.',
+    'Correto! No Fastify v5.12.1, o comportamento do trustProxy com valor numérico mudou. Um número deveria indicar quantos hops de proxy confiar, mas passou a confiar em zero. Resultado: req.ip retorna sempre o IP do proxy mais próximo, não do cliente real. Com um proxy reverso comum (Nginx, ALB), todos os clientes chegam com o mesmo IP do proxy — compartilham o mesmo chave de throttling e são tratados como um único cliente gigante. A solução é sempre usar um endereço literal, range CIDR ou o alias "loopback" em vez de um número, independente da versão do Fastify.',
+    'Não — o nome do header não mudou no Fastify v5.',
+    'Não — o ThrottlerGuard é agnóstico ao adapter HTTP; funciona igual em Express e Fastify.',
+  ],
+  q6: [
+    'Não — criar módulos separados para controlar throttling por rota é desnecessário e complica a arquitetura.',
+    'Correto! O decorator @Throttle() sobrescreve a configuração do ThrottlerModule apenas para o método ou controller decorado. O APP_GUARD continua ativo para todas as outras rotas com a configuração global. Isso é exatamente o que @Throttle() foi projetado para fazer: ajuste fino de proteção por endpoint. Para o endpoint de login (brute force é risco real), é comum usar um limite muito menor que o global — por exemplo, global em 100 req/min e login em 5 req/min.',
+    'Não — registrar múltiplos APP_GUARD não funciona dessa forma; apenas um guard por provide é usado.',
+    'Não — o @Throttle() por rota existe exatamente para esse caso.',
+  ],
+  q7: [
+    'Não — bloquear IPv6 inteiro seria uma solução drástica e incorreta; a opção é mais inteligente.',
+    'Correto! IPv6 endereça /64 de sub-rede tipicamente para um único cliente doméstico ou empresarial — um bloco de ~18 quintilhões de endereços. Um atacante controlando um prefixo /64 pode trocar de endereço indefinidamente se o tracker fosse por endereço individual. ipv6SubnetPrefix: 64 (padrão) agrupa qualquer endereço dentro do mesmo /64 no mesmo contador de rate limit: 2001:db8::1 e 2001:db8::ffff são o mesmo "cliente". Para proteger contra atacantes com múltiplos prefixos /64, pode-se reduzir para 48 ou 32, agrupando blocos maiores — com o trade-off de afetar mais clientes legítimos por sub-rede.',
+    'Não — não há conversão IPv6→IPv4; o agrupamento acontece no espaço de endereços IPv6.',
+    'Não — funciona com qualquer storage, incluindo o in-memory padrão.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled=false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className='quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>

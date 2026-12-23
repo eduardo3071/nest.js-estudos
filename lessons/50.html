@@ -1,0 +1,1082 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Exception Filters — Microservices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS — dark-first (rosa-magenta)
+═══════════════════════════════════════ */
+:root {
+  --bg:      #130812;
+  --bg2:     #1e0f1b;
+  --bg3:     #2e1829;
+  --border:  #5b1d4a;
+  --muted:   #9d4a7c;
+  --fg:      #fdf2f8;
+  --fg2:     #f9a8d4;
+  --accent:  #f472b6;
+  --accent2: #ec4899;
+  --info-bg:    #0c1a2e;
+  --info-bd:    #3b82f6;
+  --tip-bg:     #0d1f17;
+  --tip-bd:     #22c55e;
+  --warn-bg:    #1f1300;
+  --warn-bd:    #f59e0b;
+  --danger-bg:  #200a0a;
+  --danger-bd:  #ef4444;
+  --success-bg: #0d1f17;
+  --success-bd: #22c55e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #fdf2f8;
+    --bg2:     #ffffff;
+    --bg3:     #fce7f3;
+    --border:  #fbcfe8;
+    --muted:   #9d174d;
+    --fg:      #500724;
+    --fg2:     #9d174d;
+    --accent:  #be185d;
+    --accent2: #9d174d;
+    --info-bg:    #eff6ff;
+    --info-bd:    #2563eb;
+    --tip-bg:     #dcfce7;
+    --tip-bd:     #16a34a;
+    --warn-bg:    #fef3c7;
+    --warn-bd:    #d97706;
+    --danger-bg:  #fee2e2;
+    --danger-bd:  #dc2626;
+    --success-bg: #dcfce7;
+    --success-bd: #16a34a;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #fdf2f8;
+  --bg2:     #ffffff;
+  --bg3:     #fce7f3;
+  --border:  #fbcfe8;
+  --muted:   #9d174d;
+  --fg:      #500724;
+  --fg2:     #9d174d;
+  --accent:  #be185d;
+  --accent2: #9d174d;
+  --info-bg:    #eff6ff;
+  --info-bd:    #2563eb;
+  --tip-bg:     #dcfce7;
+  --tip-bd:     #16a34a;
+  --warn-bg:    #fef3c7;
+  --warn-bd:    #d97706;
+  --danger-bg:  #fee2e2;
+  --danger-bd:  #dc2626;
+  --success-bg: #dcfce7;
+  --success-bd: #16a34a;
+  color-scheme: light;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;font-size:15px;line-height:1.65;background:var(--bg);color:var(--fg)}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.25}
+code,pre{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════ */
+#theme-toggle{position:fixed;top:14px;right:16px;z-index:1000;background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+#theme-toggle:hover{background:var(--border)}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:900;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.nav-inner{display:flex;gap:0;padding:0 16px;min-width:max-content}
+.nav-link{padding:12px 14px;font-size:13px;font-weight:500;color:var(--fg2);border-bottom:2px solid transparent;transition:color .15s,border-color .15s;white-space:nowrap;cursor:pointer}
+.nav-link:hover{color:var(--fg)}
+.nav-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero{padding:56px 24px 48px;text-align:center;border-bottom:1px solid var(--border);background:radial-gradient(ellipse 60% 60% at 50% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:20px;padding:4px 12px;margin-bottom:20px}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:700;color:var(--fg);margin-bottom:14px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--fg2);max-width:600px;margin:0 auto 24px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hero-tag{font-size:12px;font-weight:500;color:var(--fg2);background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+
+/* ═══════════════════════════════════════
+   MAIN
+═══════════════════════════════════════ */
+main{max-width:900px;margin:0 auto;padding:0 20px 80px}
+section{padding-top:64px}
+section h2{font-size:22px;font-weight:700;color:var(--fg);margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:10px}
+section h2 .s-icon{width:32px;height:32px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+section h3{font-size:17px;font-weight:600;color:var(--fg);margin:28px 0 14px}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:24px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:600;color:var(--fg);margin-bottom:6px}
+.card-desc{font-size:13px;color:var(--fg2);line-height:1.55}
+.card-desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11.5px}
+
+/* ═══════════════════════════════════════
+   FLOW
+═══════════════════════════════════════ */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.flow-box{display:flex;flex-direction:column;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 16px;min-width:100px;text-align:center;flex:0 0 auto}
+.flow-box .fb-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.flow-box .fb-name{font-size:13px;font-weight:600;color:var(--fg)}
+.flow-box.accent{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg3))}
+.flow-box.accent .fb-name{color:var(--accent)}
+.flow-arr{color:var(--muted);font-size:20px;flex-shrink:0}
+
+/* ═══════════════════════════════════════
+   CALLOUTS
+═══════════════════════════════════════ */
+.callout{border-radius:10px;padding:14px 18px;margin:20px 0;display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.6;border-left:4px solid}
+.callout-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.callout.info{background:var(--info-bg);border-color:var(--info-bd)}
+.callout.tip{background:var(--tip-bg);border-color:var(--tip-bd)}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-bd)}
+.callout.danger{background:var(--danger-bg);border-color:var(--danger-bd)}
+.callout.success{background:var(--success-bg);border-color:var(--success-bd)}
+.callout strong{font-weight:700}
+.callout code{background:color-mix(in srgb,var(--accent) 15%,transparent);border-radius:4px;padding:1px 6px;font-size:12.5px}
+
+/* ═══════════════════════════════════════
+   CODE
+═══════════════════════════════════════ */
+.code-wrap{margin:20px 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:8px 14px}
+.code-lang{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.code-copy{background:none;border:1px solid var(--border);border-radius:5px;color:var(--fg2);font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;padding:2px 8px;transition:background .15s,color .15s}
+.code-copy:hover{background:var(--border);color:var(--fg)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:16px 18px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--fg)}
+pre code{background:none;padding:0}
+.kw{color:#c4b5fd}.cn{color:#93c5fd}.fn{color:#67e8f9}.st{color:#86efac}.cm{color:#2a7a90;font-style:italic}.dc{color:#f9a8d4}.nm{color:#fca5a5}.op{color:var(--fg2)}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+.tabs-wrap{margin:24px 0}
+.tab-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:-1px}
+.tab-btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 16px;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;background:var(--bg2);color:var(--fg2);cursor:pointer;transition:background .15s,color .15s}
+.tab-btn.active{background:var(--bg3);color:var(--accent);border-color:var(--accent);border-bottom-color:var(--bg3)}
+.tab-content{display:none;background:var(--bg3);border:1px solid var(--border);border-radius:0 8px 8px 8px;padding:20px}
+.tab-content.active{display:block}
+.tab-content pre{border-radius:6px;margin:12px 0}
+.tab-content p{font-size:13.5px;color:var(--fg2);margin-bottom:12px;line-height:1.6}
+.tab-content p code{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--fg)}
+.tab-content h4{font-size:14px;font-weight:600;color:var(--fg);margin:16px 0 8px}
+
+/* ═══════════════════════════════════════
+   VS BLOCK
+═══════════════════════════════════════ */
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;gap:0;margin:24px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vs-col{padding:20px}
+.vs-col:first-child{background:color-mix(in srgb,#ef4444 8%,var(--bg2));border-right:1px solid var(--border)}
+.vs-col:last-child{background:color-mix(in srgb,#22c55e 8%,var(--bg2))}
+.vs-mid{background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted);padding:0 8px;writing-mode:vertical-rl}
+.vs-col h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.vs-col:first-child h4{color:#ef4444}
+.vs-col:last-child h4{color:#22c55e}
+.vs-col p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:8px}
+.vs-col code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   SCOPE CARDS
+═══════════════════════════════════════ */
+.scope-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:24px 0}
+.scope-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.scope-card:hover{border-color:var(--accent)}
+.scope-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.scope-num{width:28px;height:28px;background:color-mix(in srgb,var(--accent) 15%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0}
+.scope-title{font-size:14px;font-weight:700;color:var(--fg)}
+.scope-body{padding:14px 18px}
+.scope-body p{font-size:13px;color:var(--fg2);line-height:1.55;margin-bottom:10px}
+.scope-body code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px;color:var(--fg)}
+.scope-decorator{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:6px;padding:4px 10px;display:inline-block;margin-top:4px}
+
+/* ═══════════════════════════════════════
+   TABLE
+═══════════════════════════════════════ */
+.table-wrap{overflow-x:auto;margin:24px 0;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;min-width:460px}
+thead{background:var(--bg3)}
+thead th{padding:11px 16px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+tbody tr:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+tbody td{padding:11px 16px;font-size:13.5px;vertical-align:top}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+td code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+.section-lead{font-size:15px;color:var(--fg2);margin-bottom:28px;line-height:1.65}
+.section-lead code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:13px;color:var(--fg)}
+.desc{font-size:13.5px;color:var(--fg2);margin:12px 0;line-height:1.6}
+.desc code{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:12px;color:var(--fg)}
+
+/* ═══════════════════════════════════════
+   QUIZ
+═══════════════════════════════════════ */
+.quiz-q{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px}
+.quiz-q .q-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.quiz-q .q-text{font-size:15px;font-weight:600;color:var(--fg);margin-bottom:16px;line-height:1.4}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:border-color .15s,background .15s;font-size:13.5px;color:var(--fg);text-align:left;font-family:'Inter',sans-serif;line-height:1.4;width:100%}
+.quiz-opt:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--bg3))}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt .opt-mark{width:20px;height:20px;border:1.5px solid var(--border);border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+.quiz-opt.correct{border-color:#22c55e;background:color-mix(in srgb,#22c55e 10%,var(--bg3))}
+.quiz-opt.wrong{border-color:#ef4444;background:color-mix(in srgb,#ef4444 10%,var(--bg3))}
+.quiz-opt.correct .opt-mark{border-color:#22c55e;color:#22c55e}
+.quiz-opt.wrong .opt-mark{border-color:#ef4444;color:#ef4444}
+.q-feedback{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.55;display:none}
+.q-feedback.show{display:block}
+.q-feedback.ok{background:color-mix(in srgb,#22c55e 12%,transparent);border:1px solid #22c55e}
+.q-feedback.err{background:color-mix(in srgb,#ef4444 12%,transparent);border:1px solid #ef4444}
+.quiz-score{display:none;text-align:center;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-top:16px}
+.quiz-score.show{display:block}
+.score-num{font-size:48px;font-weight:800;color:var(--accent)}
+.score-label{font-size:15px;color:var(--fg2);margin-top:6px}
+.score-msg{font-size:14px;color:var(--fg);margin-top:10px}
+.btn-restart{margin-top:20px;padding:10px 24px;background:var(--accent);color:var(--bg);border:none;border-radius:8px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;transition:opacity .15s}
+.btn-restart:hover{opacity:.85}
+</style>
+
+<button id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">☀︎</button>
+
+<nav>
+  <div class="nav-inner">
+    <span class="nav-link active" data-target="s-conceitos">Conceitos</span>
+    <span class="nav-link" data-target="s-rpcexception">RpcException</span>
+    <span class="nav-link" data-target="s-criando">Criando Filtros</span>
+    <span class="nav-link" data-target="s-bindando">Aplicando Filtros</span>
+    <span class="nav-link" data-target="s-heranca">Herança</span>
+    <span class="nav-link" data-target="s-quiz">Quiz</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🛡️ Microservices · Exception Filters</div>
+  <h1>NestJS <span>Exception Filters</span></h1>
+  <p>Intercepte, transforme e responda a exceções em microservices de forma elegante — com <code>RpcException</code>, filtros customizados e herança da camada padrão do Nest.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">RpcException</span>
+    <span class="hero-tag">@Catch()</span>
+    <span class="hero-tag">RpcExceptionFilter</span>
+    <span class="hero-tag">BaseRpcExceptionFilter</span>
+    <span class="hero-tag">@UseFilters()</span>
+    <span class="hero-tag">ArgumentsHost</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 1 — CONCEITOS
+══════════════════════════════════════ -->
+<section id="s-conceitos">
+  <h2><span class="s-icon">🧩</span> Conceitos e Diferenças</h2>
+  <p class="section-lead">
+    A camada de Exception Filters em microservices funciona da mesma forma que em aplicações HTTP — com uma diferença essencial: aqui você lança <code>RpcException</code> ao invés de <code>HttpException</code>. O mecanismo de captura, transformação e reenvio da resposta permanece o mesmo.
+  </p>
+
+  <!-- Fluxo de exception -->
+  <h3>Fluxo de uma exceção em microservice</h3>
+  <div class="flow">
+    <div class="flow-box">
+      <span class="fb-label">Handler</span>
+      <span class="fb-name">@MessagePattern</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Lança</span>
+      <span class="fb-name">RpcException</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box accent">
+      <span class="fb-label">Captura</span>
+      <span class="fb-name">Exception Filter</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Retorna</span>
+      <span class="fb-name">Observable (erro)</span>
+    </div>
+    <div class="flow-arr">→</div>
+    <div class="flow-box">
+      <span class="fb-label">Producer</span>
+      <span class="fb-name">catchError()</span>
+    </div>
+  </div>
+
+  <!-- Comparativo HTTP vs Microservice -->
+  <h3>HTTP vs Microservices — comparativo</h3>
+  <div class="vs-row">
+    <div class="vs-col">
+      <h4>❌ HTTP (errado em Microservices)</h4>
+      <p>Em HTTP você lança <code>HttpException</code> e o filtro padrão gera uma resposta HTTP com status code.</p>
+      <p>O filtro recebe um contexto HTTP com <code>host.switchToHttp()</code> e envia uma <code>Response</code>.</p>
+      <p><strong>Não funciona em microservices</strong> — não há objeto <code>Response</code> HTTP no contexto.</p>
+    </div>
+    <div class="vs-mid">VS</div>
+    <div class="vs-col">
+      <h4>✅ Microservice (correto)</h4>
+      <p>Você lança <code>RpcException</code> (de <code>@nestjs/microservices</code>) no lugar de <code>HttpException</code>.</p>
+      <p>O filtro deve retornar um <code>Observable</code> — normalmente <code>throwError()</code> do RxJS.</p>
+      <p><strong>O producer recebe o erro</strong> no Observable retornado por <code>client.send()</code>.</p>
+    </div>
+  </div>
+
+  <!-- Cards conceituais -->
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">🎯</div>
+      <div class="card-title">Mesmo padrão do HTTP</div>
+      <div class="card-desc">Decoradores idênticos: <code>@Catch()</code>, <code>@UseFilters()</code>. Escopo por handler, controller ou global — tudo igual ao HTTP layer.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">📡</div>
+      <div class="card-title">Retorno é Observable</div>
+      <div class="card-desc">O método <code>catch()</code> deve retornar <code>Observable&lt;any&gt;</code> — use <code>throwError(() =&gt; err)</code> do RxJS para propagar o erro.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚠️</div>
+      <div class="card-title">EventPattern ≠ response</div>
+      <div class="card-desc">Handlers <code>@EventPattern()</code> não têm stream de resposta. Erros relançados nunca chegam ao producer — trate dentro do filtro.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏗️</div>
+      <div class="card-title">Hybrid Apps</div>
+      <div class="card-desc">Filtros globais do app HTTP <strong>não</strong> se aplicam ao microservice em apps híbridas, a menos que <code>inheritAppConfig</code> seja usado.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 2 — RPCEXCEPTION
+══════════════════════════════════════ -->
+<section id="s-rpcexception">
+  <h2><span class="s-icon">💥</span> RpcException</h2>
+  <p class="section-lead">
+    <code>RpcException</code> é a classe de exceção do ecossistema de microservices do Nest. Ela substitui <code>HttpException</code> e carrega a informação de erro que o filtro vai interceptar e o producer vai receber.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="rpc-string">String simples</button>
+      <button class="tab-btn" data-tab="rpc-obj">Objeto estruturado</button>
+      <button class="tab-btn" data-tab="rpc-shape">Formato da resposta</button>
+    </div>
+
+    <div id="rpc-string" class="tab-content active">
+      <p>Passando uma string: o Nest formata automaticamente a resposta como <code>{ status: 'error', message: '...' }</code>.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+<span class="fn">accumulate</span>(data: <span class="nm">number</span>[]) {
+  <span class="kw">if</span> (!data || data.length === <span class="nm">0</span>) {
+    <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'Array de números não pode estar vazio.'</span>);
+  }
+  <span class="kw">return</span> data.reduce((a, b) => a + b, <span class="nm">0</span>);
+}</code></pre>
+      </div>
+      <p>O producer recebe via <code>catchError()</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — resposta de erro (string)</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// O que chega no catchError() do producer:</span>
+{
+  status: <span class="st">'error'</span>,
+  message: <span class="st">'Array de números não pode estar vazio.'</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="rpc-obj" class="tab-content">
+      <p>Passando um <strong>objeto</strong>: o Nest devolve o objeto <strong>exatamente como foi passado</strong> — sem encapsular em <code>{ status, message }</code>.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">throw new</span> <span class="cn">RpcException</span>({
+  code: <span class="nm">400</span>,
+  error: <span class="st">'VALIDATION_ERROR'</span>,
+  message: <span class="st">'O campo "value" é obrigatório.'</span>,
+  details: { field: <span class="st">'value'</span>, received: <span class="kw">null</span> },
+});</code></pre>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — resposta de erro (objeto)</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="cm">// O producer recebe o objeto diretamente:</span>
+{
+  code: <span class="nm">400</span>,
+  error: <span class="st">'VALIDATION_ERROR'</span>,
+  message: <span class="st">'O campo "value" é obrigatório.'</span>,
+  details: { field: <span class="st">'value'</span>, received: <span class="kw">null</span> }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="rpc-shape" class="tab-content">
+      <p>Resumo do comportamento de formatação segundo o tipo passado ao construtor:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argumento do construtor</th>
+              <th>O que o producer recebe</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>new RpcException('mensagem')</code></td>
+              <td><code>{ status: 'error', message: 'mensagem' }</code></td>
+            </tr>
+            <tr>
+              <td><code>new RpcException({ ... })</code></td>
+              <td>O objeto exatamente como passado</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Prefira passar um <strong>objeto estruturado</strong> em produção: inclua um código de erro (<code>code</code>), tipo (<code>error</code>), e detalhes úteis ao producer. Strings simples funcionam bem para prototipação e logs de debug.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- getError() -->
+  <h3>O método <code>getError()</code></h3>
+  <p class="desc">
+    A instância de <code>RpcException</code> expõe <code>getError()</code> — retorna o valor original passado ao construtor (string ou objeto). É o que você deve retornar/usar dentro de filtros customizados:
+  </p>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+    <pre><code><span class="kw">const</span> exc = <span class="kw">new</span> <span class="cn">RpcException</span>({ code: <span class="nm">404</span>, message: <span class="st">'not found'</span> });
+
+exc.<span class="fn">getError</span>();
+<span class="cm">// → { code: 404, message: 'not found' }</span></code></pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 3 — CRIANDO FILTROS
+══════════════════════════════════════ -->
+<section id="s-criando">
+  <h2><span class="s-icon">🔧</span> Criando Filtros Customizados</h2>
+  <p class="section-lead">
+    Um filtro de microservice implementa a interface <code>RpcExceptionFilter&lt;T&gt;</code> e deve retornar um <code>Observable</code>. Use <code>throwError()</code> do RxJS para propagar o erro de volta ao producer.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="fil-ts">TypeScript</button>
+      <button class="tab-btn" data-tab="fil-js">JavaScript</button>
+      <button class="tab-btn" data-tab="fil-all">@Catch() — captura geral</button>
+      <button class="tab-btn" data-tab="fil-event">@EventPattern — cuidado!</button>
+    </div>
+
+    <div id="fil-ts" class="tab-content active">
+      <p>Estrutura mínima de um filtro em TypeScript:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — rpc-exception.filter.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">RpcExceptionFilter</span>, <span class="cn">ArgumentsHost</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span>, throwError } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+<span class="kw">import</span> { <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Catch</span>(<span class="cn">RpcException</span>)              <span class="cm">// captura apenas RpcException</span>
+<span class="kw">export class</span> <span class="cn">RpcExceptionFilterImpl</span>
+  <span class="kw">implements</span> <span class="cn">RpcExceptionFilter</span>&lt;<span class="cn">RpcException</span>&gt;
+{
+  <span class="fn">catch</span>(
+    exception: <span class="cn">RpcException</span>,
+    host: <span class="cn">ArgumentsHost</span>,
+  ): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="cm">// throwError() cria um Observable que imediatamente emite o erro</span>
+    <span class="kw">return</span> <span class="fn">throwError</span>(() => exception.<span class="fn">getError</span>());
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          <strong>Por que retornar Observable?</strong> O NestJS microservice usa RxJS internamente. O filtro precisa devolver um Observable para que o erro seja corretamente propagado de volta ao producer via o stream de resposta do transporte.
+        </div>
+      </div>
+    </div>
+
+    <div id="fil-js" class="tab-content">
+      <p>A mesma implementação em JavaScript puro (sem anotações de tipo):</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">javascript — rpc-exception.filter.js</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> { <span class="cn">Catch</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/common'</span>);
+<span class="kw">const</span> { throwError } = <span class="fn">require</span>(<span class="st">'rxjs'</span>);
+<span class="kw">const</span> { <span class="cn">RpcException</span> } = <span class="fn">require</span>(<span class="st">'@nestjs/microservices'</span>);
+
+<span class="dc">@Catch</span>(<span class="cn">RpcException</span>)
+<span class="kw">export class</span> <span class="cn">RpcExceptionFilterImpl</span> {
+  <span class="fn">catch</span>(exception, host) {
+    <span class="kw">return</span> <span class="fn">throwError</span>(() => exception.<span class="fn">getError</span>());
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="fil-all" class="tab-content">
+      <p>Use <code>@Catch()</code> sem argumentos para capturar <strong>qualquer</strong> exceção não tratada:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">ArgumentsHost</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span>, throwError } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="dc">@Catch</span>()   <span class="cm">// sem argumento = captura tudo</span>
+<span class="kw">export class</span> <span class="cn">AllExceptionsFilter</span> {
+  <span class="fn">catch</span>(exception: <span class="kw">unknown</span>, host: <span class="cn">ArgumentsHost</span>): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="cm">// log customizado, alertas, integração com Sentry, etc.</span>
+    console.<span class="fn">error</span>(<span class="st">'[AllExceptionsFilter]'</span>, exception);
+
+    <span class="kw">const</span> message =
+      exception <span class="kw">instanceof</span> <span class="cn">Error</span>
+        ? exception.message
+        : <span class="st">'Erro interno do servidor'</span>;
+
+    <span class="kw">return</span> <span class="fn">throwError</span>(() => ({ status: <span class="st">'error'</span>, message }));
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="fil-event" class="tab-content">
+      <p>Handlers decorados com <code>@EventPattern()</code> <strong>não têm stream de resposta</strong>. Se o filtro relançar um erro, o producer <strong>jamais o receberá</strong>.</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — tratamento correto em EventPattern</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="dc">@Catch</span>()
+<span class="kw">export class</span> <span class="cn">EventExceptionFilter</span> {
+  <span class="fn">catch</span>(exception: <span class="kw">unknown</span>, host: <span class="cn">ArgumentsHost</span>): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="cm">// ✅ Logue, envie para o sistema de monitoramento, etc.</span>
+    console.<span class="fn">error</span>(<span class="st">'Event handler error:'</span>, exception);
+    <span class="fn">sendToMonitoring</span>(exception);  <span class="cm">// ex: Sentry, Datadog</span>
+
+    <span class="cm">// ✅ Retorne um Observable "vazio" — evento foi processado (com erro, mas sem travar)</span>
+    <span class="kw">return</span> <span class="kw">new</span> <span class="cn">Observable</span>((sub) => sub.<span class="fn">complete</span>());
+
+    <span class="cm">// ❌ Não faça isso: o producer nunca receberá o erro de um @EventPattern</span>
+    <span class="cm">// return throwError(() => exception);</span>
+  }
+}</code></pre>
+      </div>
+      <div class="callout danger">
+        <div class="callout-icon">🚨</div>
+        <div>
+          <strong>Atenção:</strong> Para <code>@EventPattern()</code>, erros nunca chegam ao producer — o event é fire-and-forget. Todo tratamento de erro deve ocorrer <strong>dentro do filtro</strong>: logging, alertas, dead letter queue, etc.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 4 — BINDANDO FILTROS
+══════════════════════════════════════ -->
+<section id="s-bindando">
+  <h2><span class="s-icon">📌</span> Aplicando Filtros</h2>
+  <p class="section-lead">
+    Use o decorador <code>@UseFilters()</code> (de <code>@nestjs/common</code>) para vincular filtros. O escopo de aplicação funciona de forma idêntica ao HTTP layer: por handler, por controller, ou globalmente.
+  </p>
+
+  <div class="scope-grid">
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">1</div>
+        <div class="scope-title">Escopo de Handler</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o filtro somente ao método decorado. Mais granular — útil quando handlers diferentes exigem tratamentos distintos.</p>
+        <div class="scope-decorator">@UseFilters(new ExceptionFilter())</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">2</div>
+        <div class="scope-title">Escopo de Controller</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica o filtro a todos os handlers do controller. Ideal quando um grupo de handlers compartilha a mesma lógica de erro.</p>
+        <div class="scope-decorator">@UseFilters(new ExceptionFilter())<br>export class MathController</div>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-header">
+        <div class="scope-num">3</div>
+        <div class="scope-title">Global</div>
+      </div>
+      <div class="scope-body">
+        <p>Aplica a todos os handlers de todos os controllers do microservice. Registrado via <code>app.useGlobalFilters()</code>.</p>
+        <div class="scope-decorator">app.useGlobalFilters(new ExceptionFilter())</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="bind-handler">Handler</button>
+      <button class="tab-btn" data-tab="bind-controller">Controller</button>
+      <button class="tab-btn" data-tab="bind-global">Global (main.ts)</button>
+      <button class="tab-btn" data-tab="bind-hybrid">Apps Híbridas</button>
+    </div>
+
+    <div id="bind-handler" class="tab-content active">
+      <p>Aplique <code>@UseFilters()</code> diretamente sobre o handler:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — math.controller.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span>, <span class="cn">UseFilters</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">MessagePattern</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">RpcExceptionFilterImpl</span> } <span class="kw">from</span> <span class="st">'./rpc-exception.filter'</span>;
+
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+
+  <span class="dc">@UseFilters</span>(<span class="kw">new</span> <span class="cn">RpcExceptionFilterImpl</span>())   <span class="cm">// ← escopo de handler</span>
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(data: <span class="nm">number</span>[]): <span class="nm">number</span> {
+    <span class="kw">if</span> (!Array.<span class="fn">isArray</span>(data)) {
+      <span class="kw">throw new</span> <span class="cn">RpcException</span>(<span class="st">'data must be an array'</span>);
+    }
+    <span class="kw">return</span> data.reduce((acc, val) => acc + val, <span class="nm">0</span>);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="bind-controller" class="tab-content">
+      <p>Aplique no controller para cobrir todos os handlers de uma vez:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Controller</span>, <span class="cn">UseFilters</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+
+<span class="dc">@UseFilters</span>(<span class="kw">new</span> <span class="cn">RpcExceptionFilterImpl</span>())   <span class="cm">// ← escopo de controller</span>
+<span class="dc">@Controller</span>()
+<span class="kw">export class</span> <span class="cn">MathController</span> {
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'sum'</span> })
+  <span class="fn">accumulate</span>(data: <span class="nm">number</span>[]) { <span class="cm">/* … */</span> }
+
+  <span class="dc">@MessagePattern</span>({ cmd: <span class="st">'multiply'</span> })
+  <span class="fn">multiply</span>(data: <span class="nm">number</span>[]) { <span class="cm">/* … */</span> }
+  <span class="cm">// ambos os handlers são cobertos pelo filtro</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="bind-global" class="tab-content">
+      <p>Registre globalmente via <code>app.useGlobalFilters()</code> em <code>main.ts</code>:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">NestFactory</span> } <span class="kw">from</span> <span class="st">'@nestjs/core'</span>;
+<span class="kw">import</span> { <span class="cn">Transport</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">AppModule</span> } <span class="kw">from</span> <span class="st">'./app.module'</span>;
+<span class="kw">import</span> { <span class="cn">AllExceptionsFilter</span> } <span class="kw">from</span> <span class="st">'./all-exceptions.filter'</span>;
+
+<span class="kw">async function</span> <span class="fn">bootstrap</span>() {
+  <span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">createMicroservice</span>(<span class="cn">AppModule</span>, {
+    transport: <span class="cn">Transport</span>.TCP,
+  });
+
+  <span class="cm">// Filtro global — aplicado a todos os handlers do microservice</span>
+  app.<span class="fn">useGlobalFilters</span>(<span class="kw">new</span> <span class="cn">AllExceptionsFilter</span>());
+
+  <span class="kw">await</span> app.<span class="fn">listen</span>();
+}
+<span class="fn">bootstrap</span>();</code></pre>
+      </div>
+      <div class="callout tip">
+        <div class="callout-icon">💡</div>
+        <div>
+          Filtros registrados via <code>APP_FILTER</code> no módulo são gerenciados pelo injetor de dependências — podem receber serviços via constructor. Já os criados com <code>new</code> em <code>main.ts</code> não têm DI automática.
+        </div>
+      </div>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — registro global com DI (via módulo)</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Module</span>, <span class="cn">APP_FILTER</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+
+<span class="dc">@Module</span>({
+  providers: [
+    {
+      provide: <span class="cn">APP_FILTER</span>,
+      useClass: <span class="cn">AllExceptionsFilter</span>,  <span class="cm">// o Nest instancia com DI</span>
+    },
+  ],
+})
+<span class="kw">export class</span> <span class="cn">AppModule</span> {}</code></pre>
+      </div>
+    </div>
+
+    <div id="bind-hybrid" class="tab-content">
+      <p>Em aplicações <strong>híbridas</strong> (HTTP + Microservice no mesmo processo), filtros globais do app HTTP <strong>não se aplicam automaticamente</strong> ao microservice:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript — main.ts (app híbrida)</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">const</span> app = <span class="kw">await</span> <span class="cn">NestFactory</span>.<span class="fn">create</span>(<span class="cn">AppModule</span>);
+
+<span class="cm">// Adiciona o microservice ao app HTTP</span>
+<span class="kw">const</span> microservice = app.<span class="fn">connectMicroservice</span>({
+  transport: <span class="cn">Transport</span>.TCP,
+});
+
+<span class="cm">// Filtro global do HTTP — NÃO afeta o microservice por padrão</span>
+app.<span class="fn">useGlobalFilters</span>(<span class="kw">new</span> <span class="cn">HttpExceptionFilter</span>());
+
+<span class="kw">await</span> app.<span class="fn">startAllMicroservices</span>();
+<span class="kw">await</span> app.<span class="fn">listen</span>(<span class="nm">3000</span>);</code></pre>
+      </div>
+      <div class="callout warn">
+        <div class="callout-icon">⚠️</div>
+        <div>
+          Para que filtros globais se propaguem para o microservice em apps híbridas, passe <code>{ inheritAppConfig: true }</code> em <code>connectMicroservice()</code>. Veja a documentação de Hybrid Applications para mais detalhes.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 5 — HERANÇA
+══════════════════════════════════════ -->
+<section id="s-heranca">
+  <h2><span class="s-icon">🧬</span> Herança — BaseRpcExceptionFilter</h2>
+  <p class="section-lead">
+    Para reaproveitar o comportamento padrão do Nest e adicionar sua lógica por cima, estenda <code>BaseRpcExceptionFilter</code> e chame <code>super.catch()</code>. Isso delega o tratamento à implementação nativa após suas customizações.
+  </p>
+
+  <div class="tabs-wrap">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="her-base">BaseRpcExceptionFilter</button>
+      <button class="tab-btn" data-tab="her-custom">Com lógica customizada</button>
+      <button class="tab-btn" data-tab="her-logging">Com logging + monitoramento</button>
+    </div>
+
+    <div id="her-base" class="tab-content active">
+      <p>Shell mínima que simplesmente delega ao comportamento padrão do Nest:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">ArgumentsHost</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">BaseRpcExceptionFilter</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+
+<span class="dc">@Catch</span>()   <span class="cm">// captura qualquer exceção</span>
+<span class="kw">export class</span> <span class="cn">AllExceptionsFilter</span> <span class="kw">extends</span> <span class="cn">BaseRpcExceptionFilter</span> {
+  <span class="fn">catch</span>(exception: <span class="kw">any</span>, host: <span class="cn">ArgumentsHost</span>) {
+    <span class="cm">// delega inteiramente ao comportamento padrão do Nest</span>
+    <span class="kw">return super</span>.<span class="fn">catch</span>(exception, host);
+  }
+}</code></pre>
+      </div>
+      <div class="callout info">
+        <div class="callout-icon">ℹ️</div>
+        <div>
+          Esse shell sozinho não adiciona valor — o ponto é ter um lugar para inserir lógica <strong>antes ou depois</strong> de <code>super.catch()</code>: logging, alertas, enriquecimento do erro, etc.
+        </div>
+      </div>
+    </div>
+
+    <div id="her-custom" class="tab-content">
+      <p>Lógica diferente para cada tipo de exceção, delegando ao Nest para o caso base:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">ArgumentsHost</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">BaseRpcExceptionFilter</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span>, throwError } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+
+<span class="dc">@Catch</span>()
+<span class="kw">export class</span> <span class="cn">SmartExceptionsFilter</span> <span class="kw">extends</span> <span class="cn">BaseRpcExceptionFilter</span> {
+  <span class="fn">catch</span>(exception: <span class="kw">any</span>, host: <span class="cn">ArgumentsHost</span>): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+
+    <span class="kw">if</span> (exception <span class="kw">instanceof</span> <span class="cn">RpcException</span>) {
+      <span class="cm">// Erros RPC explícitos: retorna getError() direto</span>
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => exception.<span class="fn">getError</span>());
+    }
+
+    <span class="kw">if</span> (exception?.name === <span class="st">'ValidationError'</span>) {
+      <span class="cm">// Erros de validação: formata de forma padronizada</span>
+      <span class="kw">return</span> <span class="fn">throwError</span>(() => ({
+        status: <span class="st">'validation_error'</span>,
+        errors: exception.errors,
+      }));
+    }
+
+    <span class="cm">// Qualquer outra: delega ao comportamento padrão do Nest</span>
+    <span class="kw">return super</span>.<span class="fn">catch</span>(exception, host);
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div id="her-logging" class="tab-content">
+      <p>Integração com logging e sistema de monitoramento de erros:</p>
+      <div class="code-wrap">
+        <div class="code-header"><span class="code-lang">typescript</span><button class="code-copy">Copiar</button></div>
+        <pre><code><span class="kw">import</span> { <span class="cn">Catch</span>, <span class="cn">ArgumentsHost</span>, <span class="cn">Logger</span> } <span class="kw">from</span> <span class="st">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="cn">BaseRpcExceptionFilter</span>, <span class="cn">RpcException</span> } <span class="kw">from</span> <span class="st">'@nestjs/microservices'</span>;
+<span class="kw">import</span> { <span class="cn">Observable</span> } <span class="kw">from</span> <span class="st">'rxjs'</span>;
+<span class="kw">import</span> { tap } <span class="kw">from</span> <span class="st">'rxjs/operators'</span>;
+
+<span class="dc">@Catch</span>()
+<span class="kw">export class</span> <span class="cn">LoggingExceptionsFilter</span> <span class="kw">extends</span> <span class="cn">BaseRpcExceptionFilter</span> {
+  <span class="kw">private readonly</span> logger = <span class="kw">new</span> <span class="cn">Logger</span>(<span class="cn">LoggingExceptionsFilter</span>.name);
+
+  <span class="fn">catch</span>(exception: <span class="kw">any</span>, host: <span class="cn">ArgumentsHost</span>): <span class="cn">Observable</span>&lt;<span class="kw">any</span>&gt; {
+    <span class="cm">// loga antes de delegar</span>
+    <span class="kw">const</span> isRpc = exception <span class="kw">instanceof</span> <span class="cn">RpcException</span>;
+    <span class="kw">const</span> level = isRpc ? <span class="st">'warn'</span> : <span class="st">'error'</span>;
+
+    <span class="kw">this</span>.logger[level](
+      <span class="st">`[${exception?.constructor?.name}] ${exception?.message}`</span>,
+    );
+
+    <span class="cm">// delega ao Nest e usa tap() para uma ação pós-erro</span>
+    <span class="kw">return super</span>.<span class="fn">catch</span>(exception, host).<span class="fn">pipe</span>(
+      <span class="fn">tap</span>({
+        <span class="fn">error</span>: (err) => <span class="kw">this</span>.<span class="fn">sendToMonitoring</span>(err),
+      }),
+    );
+  }
+
+  <span class="kw">private</span> <span class="fn">sendToMonitoring</span>(err: <span class="kw">unknown</span>) {
+    <span class="cm">// ex: Sentry.captureException(err)</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela comparativa de abordagens -->
+  <h3>Quando usar cada abordagem</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Abordagem</th>
+          <th>Quando usar</th>
+          <th>Ponto-chave</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>implements RpcExceptionFilter</code></td>
+          <td>Filtro simples, 100% customizado</td>
+          <td>Você controla tudo — sem comportamento padrão do Nest</td>
+        </tr>
+        <tr>
+          <td><code>extends BaseRpcExceptionFilter</code></td>
+          <td>Quer adicionar lógica (log, alertas) ao comportamento padrão</td>
+          <td>Chame <code>super.catch()</code> para delegar ao Nest</td>
+        </tr>
+        <tr>
+          <td><code>@Catch(RpcException)</code></td>
+          <td>Tratar apenas exceções RPC explícitas</td>
+          <td>Outros erros não são capturados por este filtro</td>
+        </tr>
+        <tr>
+          <td><code>@Catch()</code> sem args</td>
+          <td>Filtro de último recurso — tudo que escapou</td>
+          <td>Capture <code>unknown</code> — pode ser qualquer tipo de erro</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SEÇÃO 6 — QUIZ
+══════════════════════════════════════ -->
+<section id="s-quiz">
+  <h2><span class="s-icon">🎯</span> Quiz — Exception Filters</h2>
+  <p class="section-lead">Teste seu entendimento sobre Exception Filters em Microservices do NestJS.</p>
+
+  <div id="quiz">
+    <div class="quiz-q" data-q="0">
+      <div class="q-num">Questão 1 de 7</div>
+      <div class="q-text">Em microservices NestJS, qual classe você deve lançar no lugar de <code>HttpException</code>?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>MicroserviceException</code> de <code>@nestjs/microservices</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>RpcException</code> de <code>@nestjs/microservices</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>HttpException</code> funciona em qualquer contexto</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span><code>WsException</code> de <code>@nestjs/websockets</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="1">
+      <div class="q-num">Questão 2 de 7</div>
+      <div class="q-text">O método <code>catch()</code> de um filtro de microservice deve retornar:</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Um objeto qualquer com <code>{ status, message }</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Uma <code>Promise&lt;void&gt;</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Um <code>Observable&lt;any&gt;</code> — normalmente <code>throwError()</code> do RxJS</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Nada — o método deve ser <code>void</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="2">
+      <div class="q-num">Questão 3 de 7</div>
+      <div class="q-text">O que acontece quando você lança <code>new RpcException('mensagem')</code>? Qual é o formato que o producer recebe?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Apenas a string <code>'mensagem'</code> crua</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>{ status: 'error', message: 'mensagem' }</code> — o Nest formata automaticamente</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>{ code: 500, message: 'mensagem' }</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Um objeto Error nativo do JavaScript</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="3">
+      <div class="q-num">Questão 4 de 7</div>
+      <div class="q-text">Você tem um handler <code>@EventPattern('user.created')</code> e um filtro que chama <code>throwError(() => exception)</code>. O que acontece quando o handler lança um erro?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>O producer recebe o erro via <code>catchError()</code> normalmente</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>O producer <strong>nunca recebe</strong> o erro — eventos são fire-and-forget, sem stream de resposta</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>O Nest faz retry automático do evento</button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>O filtro não é chamado para <code>@EventPattern()</code></button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="4">
+      <div class="q-num">Questão 5 de 7</div>
+      <div class="q-text">Para registrar um filtro global em um microservice puro (não híbrido), qual é a forma correta?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span><code>app.useGlobalFilters(new AllExceptionsFilter())</code> em <code>main.ts</code></button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span><code>@Global() @UseFilters()</code> no módulo raiz</button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span><code>NestFactory.useGlobalFilters(new AllExceptionsFilter())</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não é possível ter filtro global em microservices — apenas escopo de handler</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="5">
+      <div class="q-num">Questão 6 de 7</div>
+      <div class="q-text">Para reaproveitar o comportamento padrão do Nest e adicionar sua própria lógica (ex: logging), qual é a abordagem recomendada?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Implementar <code>RpcExceptionFilter</code> e reimplementar toda a lógica do Nest manualmente</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Estender <code>BaseRpcExceptionFilter</code> e chamar <code>super.catch(exception, host)</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Usar o decorador <code>@InheritFilter(BaseRpcExceptionFilter)</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não é possível estender o filtro padrão do Nest</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-q" data-q="6">
+      <div class="q-num">Questão 7 de 7</div>
+      <div class="q-text">Em uma aplicação <strong>híbrida</strong> (HTTP + Microservice no mesmo processo), um filtro global registrado no app HTTP cobre automaticamente o microservice?</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" data-idx="0"><span class="opt-mark"></span>Sim — filtros globais sempre valem para todos os contextos</button>
+        <button class="quiz-opt" data-idx="1"><span class="opt-mark"></span>Não — filtros globais do HTTP não se aplicam ao microservice por padrão. É necessário <code>inheritAppConfig: true</code> em <code>connectMicroservice()</code></button>
+        <button class="quiz-opt" data-idx="2"><span class="opt-mark"></span>Sim, mas apenas para <code>@MessagePattern()</code> — não para <code>@EventPattern()</code></button>
+        <button class="quiz-opt" data-idx="3"><span class="opt-mark"></span>Não existe o conceito de app híbrida no NestJS</button>
+      </div>
+      <div class="q-feedback"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">de 7 questões corretas</div>
+      <div class="score-msg" id="score-msg"></div>
+      <button class="btn-restart" id="btn-restart">Refazer Quiz</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══ THEME ══ */
+const root=document.documentElement,btn=document.getElementById('theme-toggle');
+let theme='dark';
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);btn.textContent=t==='dark'?'☀︎':'☾';try{localStorage.setItem('exc-filter-theme',t)}catch(_){}}
+try{applyTheme(localStorage.getItem('exc-filter-theme')||'dark')}catch(_){applyTheme('dark')}
+btn.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+
+/* ══ SCROLL SPY ══ */
+const navLinks=document.querySelectorAll('.nav-link'),sections=document.querySelectorAll('section[id]');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)navLinks.forEach(l=>l.classList.toggle('active',l.dataset.target===e.target.id))})},{rootMargin:'-20% 0px -70% 0px'});
+sections.forEach(s=>obs.observe(s));
+navLinks.forEach(l=>l.addEventListener('click',()=>document.getElementById(l.dataset.target)?.scrollIntoView({behavior:'smooth',block:'start'})));
+
+/* ══ TABS ══ */
+document.querySelectorAll('.tab-buttons').forEach(group=>{
+  const wrap=group.closest('.tabs-wrap');
+  group.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    group.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    wrap.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab)?.classList.add('active');
+  }));
+});
+
+/* ══ COPY ══ */
+document.querySelectorAll('.code-copy').forEach(b=>b.addEventListener('click',()=>{
+  const code=b.closest('.code-wrap')?.querySelector('pre code');
+  if(!code)return;
+  navigator.clipboard.writeText(code.innerText).then(()=>{b.textContent='✓ Copiado';setTimeout(()=>b.textContent='Copiar',2000)}).catch(()=>{});
+}));
+
+/* ══ QUIZ ══ */
+const correct=[1,2,1,1,0,1,1];
+const feedbacks=[
+  ["Errado. MicroserviceException não existe no NestJS.","Correto! 🎉 RpcException é a classe específica para microservices. HttpException é para o contexto HTTP e não funciona corretamente em microservices — não há objeto Response HTTP no contexto RPC.","Errado. HttpException é resolvida pela camada HTTP, não pela de microservices. Lançar HttpException em um microservice não produz o comportamento esperado.","Errado. WsException é para WebSockets — também possui uma camada própria de exception filters."],
+  ["Errado. O método catch() deve retornar um Observable — o NestJS microservice usa RxJS internamente.","Errado. Não é uma Promise — é um Observable RxJS.","Correto! 🎉 O catch() deve retornar Observable<any>. Use throwError(() => error) do RxJS para criar um Observable que imediatamente emite o erro. O Nest subscreve esse Observable e propaga o erro de volta ao producer via o stream de resposta do transporte.","Errado. O método não pode ser void — precisa retornar um Observable para que o erro seja propagado corretamente."],
+  ["Errado. O Nest não retorna a string crua — ele formata.","Correto! 🎉 Quando você passa uma string ao RpcException, o Nest formata automaticamente como { status: 'error', message: 'mensagem' }. Já quando você passa um objeto, o Nest o retorna intacto, sem envolver em nenhum envelope.","Errado. O code 500 não é adicionado automaticamente — esse formato não é o padrão do NestJS.","Errado. Não é um Error nativo — é um objeto JSON formatado pelo Nest."],
+  ["Errado. @EventPattern não tem stream de resposta — eventos são unidirecionais (producer → consumer).","Correto! 🎉 @EventPattern é fire-and-forget: o producer não aguarda resposta e não possui um canal de volta para receber erros. Se o filtro chamar throwError(), o Observable simplesmente não tem para onde ir. Todo tratamento de erro deve ocorrer DENTRO do filtro: logging, alertas, DLQ, etc.","Errado. Não há retry automático — o Nest não tem esse comportamento nativo para eventos de microservice.","Errado. O filtro sim é chamado para @EventPattern — mas o erro não pode ser devolvido ao producer."],
+  ["Correto! 🎉 app.useGlobalFilters(new AllExceptionsFilter()) em main.ts registra o filtro globalmente para o microservice. Alternativamente, você pode usar APP_FILTER no módulo para ter injeção de dependências disponível no filtro.","Errado. Não existe @Global() com @UseFilters() — a forma de registrar globalmente é via app.useGlobalFilters() ou APP_FILTER.","Errado. NestFactory não tem método useGlobalFilters() — esse método fica na instância do app.","Errado. Filtros globais são suportados em microservices — via app.useGlobalFilters() ou APP_FILTER no módulo."],
+  ["Errado. Reimplementar toda a lógica do Nest seria trabalhoso e propenso a erros — esse é exatamente o caso de uso do BaseRpcExceptionFilter.","Correto! 🎉 Estender BaseRpcExceptionFilter e chamar super.catch() é a abordagem recomendada. Adicione sua lógica (log, alertas, enriquecimento) antes ou depois de super.catch(), que cuida da formatação padrão do Nest.","Errado. Não existe @InheritFilter() no NestJS — a herança é feita com extends no TypeScript.","Errado. O NestJS fornece exatamente BaseRpcExceptionFilter para esse propósito."],
+  ["Errado. Em apps híbridas, os contextos HTTP e microservice são separados — filtros globais do HTTP não vazam para o microservice automaticamente.","Correto! 🎉 Em apps híbridas, filtros globais do app HTTP não se aplicam automaticamente ao microservice. Para que isso aconteça, passe { inheritAppConfig: true } em connectMicroservice(). Sem isso, você precisa registrar filtros separadamente para cada contexto.","Errado. A separação vale para todos os decoradores — @MessagePattern e @EventPattern igualmente.","Errado. Apps híbridas existem no NestJS e são bem documentadas — permitem HTTP + microservice no mesmo processo."],
+];
+
+let answered=new Array(7).fill(false),score=0;
+document.querySelectorAll('.quiz-q').forEach((qEl,qi)=>{
+  qEl.querySelectorAll('.quiz-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    if(answered[qi])return;
+    answered[qi]=true;
+    const chosen=parseInt(opt.dataset.idx),fb=qEl.querySelector('.q-feedback');
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=true;if(parseInt(o.dataset.idx)===correct[qi]){o.classList.add('correct');o.querySelector('.opt-mark').textContent='✓'}});
+    if(chosen===correct[qi]){score++;fb.className='q-feedback ok show'}
+    else{opt.classList.add('wrong');opt.querySelector('.opt-mark').textContent='✗';fb.className='q-feedback err show'}
+    fb.textContent=feedbacks[qi][chosen];
+    if(answered.every(Boolean))showScore();
+  }));
+});
+function showScore(){
+  const el=document.getElementById('quiz-score');el.classList.add('show');
+  document.getElementById('score-num').textContent=score;
+  const p=score/7;
+  document.getElementById('score-msg').textContent=p===1?'Perfeito! 🏆 Você dominou Exception Filters em Microservices!':p>=0.7?'🎉 Muito bem! Bom entendimento de RpcException e filtros.':p>=0.5?'📚 Bom progresso! Revise especialmente o comportamento de @EventPattern e apps híbridas.':'💪 Continue estudando! Foque em RpcException, Observable e os escopos de aplicação.';
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  answered.fill(false);score=0;
+  document.querySelectorAll('.quiz-q').forEach(qEl=>{
+    qEl.querySelectorAll('.quiz-opt').forEach(o=>{o.disabled=false;o.className='quiz-opt';o.querySelector('.opt-mark').textContent=''});
+    const fb=qEl.querySelector('.q-feedback');fb.className='q-feedback';fb.textContent='';
+  });
+  document.getElementById('quiz-score').classList.remove('show');
+  document.getElementById('s-quiz').scrollIntoView({behavior:'smooth'});
+});
+</script>
+
+</body></html>

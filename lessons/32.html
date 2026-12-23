@@ -1,0 +1,1301 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>NestJS Authentication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<style>
+/* ── tokens — orange/amber: segurança, cadeado, autenticação ── */
+:root {
+  --bg:     #1a0d00;
+  --bg2:    #211000;
+  --bg3:    #2e1800;
+  --border: #4a2800;
+  --muted:  #7a4010;
+  --fg:     #fff7ed;
+  --fg2:    #fed7aa;
+  --accent: #fb923c;
+  --accent2:#ea580c;
+  --green:  #4ade80;
+  --amber:  #fbbf24;
+  --red:    #f87171;
+  --violet: #a78bfa;
+  --sky:    #38bdf8;
+  --teal:   #2dd4bf;
+  --rose:   #f472b6;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:     #fff7ed;
+    --bg2:    #ffffff;
+    --bg3:    #ffedd5;
+    --border: #fed7aa;
+    --muted:  #9a3412;
+    --fg:     #431407;
+    --fg2:    #7c2d12;
+    --accent: #ea580c;
+    --accent2:#c2410c;
+    --green:  #15803d;
+    --amber:  #d97706;
+    --red:    #dc2626;
+    --violet: #7c3aed;
+    --sky:    #0284c7;
+    --teal:   #0d9488;
+    --rose:   #db2777;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:     #fff7ed;
+  --bg2:    #ffffff;
+  --bg3:    #ffedd5;
+  --border: #fed7aa;
+  --muted:  #9a3412;
+  --fg:     #431407;
+  --fg2:    #7c2d12;
+  --accent: #ea580c;
+  --accent2:#c2410c;
+  --green:  #15803d;
+  --amber:  #d97706;
+  --red:    #dc2626;
+  --violet: #7c3aed;
+  --sky:    #0284c7;
+  --teal:   #0d9488;
+  --rose:   #db2777;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Inter', system-ui, sans-serif;
+  line-height: 1.65;
+  padding-inline: 16px;
+  padding-block: 24px;
+  max-width: 860px;
+  margin-inline: auto;
+}
+h1 { font-size: clamp(1.6rem,4vw,2.2rem); font-weight:700; line-height:1.2; text-wrap:balance; }
+h2 { font-size: clamp(1.1rem,2.5vw,1.45rem); font-weight:700; line-height:1.25; text-wrap:balance; margin-bottom:.5rem; }
+h3 { font-size:1rem; font-weight:600; margin-bottom:.35rem; }
+p  { color:var(--fg2); margin-bottom:.9rem; }
+p:last-child { margin-bottom:0; }
+a  { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+strong { color:var(--fg); font-weight:600; }
+code {
+  font-family:'JetBrains Mono',monospace; font-size:.82em;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:4px; padding:.1em .36em; color:var(--accent);
+}
+
+.theme-toggle {
+  position:fixed; top:20px; right:20px;
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:99px; padding:6px 14px;
+  font-size:.75rem; font-weight:500; color:var(--fg2);
+  cursor:pointer; z-index:100; transition:color .15s, border-color .15s;
+}
+.theme-toggle:hover { color:var(--fg); border-color:var(--muted); }
+
+.header { padding:48px 0 40px; border-bottom:1px solid var(--border); margin-bottom:40px; }
+.series-tag {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius:99px; padding:4px 14px; margin-bottom:20px;
+}
+.header-sub { color:var(--fg2); font-size:1.05rem; margin-top:12px; max-width:58ch; }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:6px; margin-top:28px; align-items:center; }
+.breadcrumb a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:4px 10px; border-radius:99px; border:1px solid var(--border);
+  transition:color .15s, border-color .15s;
+}
+.breadcrumb a:hover { color:var(--fg2); border-color:var(--muted); }
+.breadcrumb a.active { color:var(--accent); border-color:var(--accent); }
+.breadcrumb span { color:var(--border); font-size:.8rem; }
+
+nav {
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:50;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:10px 0; margin-inline:-16px; padding-inline:16px;
+  margin-bottom:40px; overflow-x:auto; scrollbar-width:none;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-inner { display:flex; gap:4px; white-space:nowrap; }
+nav a {
+  font-size:.7rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); text-decoration:none;
+  padding:5px 12px; border-radius:6px; transition:background .15s, color .15s;
+}
+nav a:hover { background:var(--bg3); color:var(--fg2); }
+nav a.active { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+
+section { margin-bottom:56px; scroll-margin-top:64px; }
+.section-num { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+
+.code-block { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.2rem 0; }
+.code-header { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg3); }
+.code-lang  { font-size:.64rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.code-label { font-size:.68rem; font-weight:600; color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); border-radius:4px; padding:2px 8px; }
+pre { padding:16px 18px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:.82rem; line-height:1.65; color:var(--fg); tab-size:2; }
+pre code { background:none; border:none; padding:0; color:inherit; font-size:inherit; }
+.kw   { color:#c084fc; }
+.fn   { color:#60a5fa; }
+.str  { color:#86efac; }
+.cm   { color:#4b5563; font-style:italic; }
+.dec  { color:var(--amber); }
+.tp   { color:var(--accent); }
+.prop { color:#bae6fd; }
+.bool { color:#c084fc; }
+.num  { color:#86efac; }
+.env  { color:#fca5a5; }
+.key  { color:var(--teal); }
+
+.callout { border-radius:10px; padding:14px 18px; margin:1.2rem 0; display:flex; gap:12px; align-items:flex-start; }
+.callout-icon { font-size:1.05rem; flex-shrink:0; margin-top:1px; }
+.callout-body { flex:1; min-width:0; }
+.callout-body p { margin-bottom:0; font-size:.9rem; }
+.callout.info   { background:color-mix(in srgb,var(--accent) 10%,transparent); border:1px solid color-mix(in srgb,var(--accent) 22%,transparent); }
+.callout.tip    { background:color-mix(in srgb,var(--green)  10%,transparent); border:1px solid color-mix(in srgb,var(--green)  22%,transparent); }
+.callout.warn   { background:color-mix(in srgb,var(--amber)  10%,transparent); border:1px solid color-mix(in srgb,var(--amber)  22%,transparent); }
+.callout.danger { background:color-mix(in srgb,var(--red)    10%,transparent); border:1px solid color-mix(in srgb,var(--red)    22%,transparent); }
+.callout.info   .callout-icon { color:var(--accent); }
+.callout.tip    .callout-icon { color:var(--green); }
+.callout.warn   .callout-icon { color:var(--amber); }
+.callout.danger .callout-icon { color:var(--red); }
+
+/* flow diagram */
+.flow { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:24px 20px; margin:1.4rem 0; }
+.flow-row { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.flow-row:last-child { margin-bottom:0; }
+.flow-box { border-radius:8px; padding:8px 16px; font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; white-space:nowrap; }
+.fb-a { background:color-mix(in srgb,var(--accent) 14%,transparent); border:1px solid var(--accent); color:var(--accent); }
+.fb-b { background:color-mix(in srgb,var(--violet) 14%,transparent); border:1px solid var(--violet); color:var(--violet); }
+.fb-c { background:color-mix(in srgb,var(--sky)    14%,transparent); border:1px solid var(--sky);    color:var(--sky); }
+.fb-d { background:color-mix(in srgb,var(--teal)   14%,transparent); border:1px solid var(--teal);   color:var(--teal); }
+.fb-e { background:color-mix(in srgb,var(--green)  14%,transparent); border:1px solid var(--green);  color:var(--green); }
+.fb-f { background:color-mix(in srgb,var(--rose)   14%,transparent); border:1px solid var(--rose);   color:var(--rose); }
+.flow-arrow { color:var(--muted); font-size:1rem; flex-shrink:0; }
+.flow-desc  { font-size:.78rem; color:var(--fg2); flex:1; min-width:0; }
+
+/* card grid */
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:1.4rem 0; }
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.card-title { font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; color:var(--accent); margin-bottom:4px; }
+.card-sub   { font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+.card-desc  { font-size:.82rem; color:var(--fg2); }
+
+/* tabs */
+.tabs { margin:1.4rem 0; }
+.tab-buttons { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:0; }
+.tab-btn {
+  font-size:.75rem; font-weight:600; letter-spacing:.05em;
+  color:var(--muted); background:none; border:none; border-bottom:2px solid transparent;
+  padding:8px 14px; cursor:pointer; margin-bottom:-1px; transition:color .15s, border-color .15s;
+}
+.tab-btn:hover { color:var(--fg2); }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab-panel { display:none; }
+.tab-panel.active { display:block; }
+
+/* method table */
+.meth-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.mt-head { display:grid; grid-template-columns:230px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.mt-head span { padding:8px 14px; font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.mt-row { display:grid; grid-template-columns:230px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.mt-row:last-child { border-bottom:none; }
+.mt-row > * { padding:10px 14px; font-size:.82rem; }
+.mt-name { font-family:'JetBrains Mono',monospace; color:var(--sky); font-size:.77rem; font-weight:600; }
+.mt-desc { color:var(--fg2); }
+@media (max-width:640px) { .mt-head { display:none; } .mt-row { grid-template-columns:1fr; } }
+
+/* error table */
+.err-table { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:1.4rem 0; }
+.et-head { display:grid; grid-template-columns:120px 160px 1fr; border-bottom:1px solid var(--border); background:var(--bg3); }
+.et-head span { padding:8px 14px; font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.et-row { display:grid; grid-template-columns:120px 160px 1fr; border-bottom:1px solid var(--border); align-items:start; }
+.et-row:last-child { border-bottom:none; }
+.et-row > * { padding:10px 14px; font-size:.82rem; }
+.et-code { font-family:'JetBrains Mono',monospace; color:var(--red); font-size:.77rem; }
+.et-err  { font-family:'JetBrains Mono',monospace; color:var(--amber); font-size:.75rem; }
+.et-desc { color:var(--fg2); }
+@media (max-width:640px) { .et-head { display:none; } .et-row { grid-template-columns:1fr; } }
+
+/* quiz */
+.quiz-section { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:28px 24px; margin-top:24px; }
+.quiz-title { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+.quiz-sub   { font-size:.85rem; color:var(--fg2); margin-bottom:24px; }
+.quiz-q     { margin-bottom:24px; }
+.quiz-q-text { font-size:.92rem; font-weight:600; color:var(--fg); margin-bottom:10px; line-height:1.45; }
+.quiz-options { display:flex; flex-direction:column; gap:8px; }
+.quiz-opt {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:8px; padding:10px 14px; font-size:.85rem; color:var(--fg2);
+  cursor:pointer; text-align:left; width:100%; line-height:1.4;
+  transition:border-color .15s, background .15s;
+}
+.quiz-opt:hover:not(:disabled) { border-color:var(--accent); color:var(--fg); }
+.quiz-opt.correct { border-color:var(--green); background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--fg); }
+.quiz-opt.wrong   { border-color:var(--red);   background:color-mix(in srgb,var(--red)   10%,transparent); }
+.quiz-feedback { font-size:.8rem; margin-top:8px; padding:8px 12px; border-radius:6px; display:none; }
+.quiz-feedback.show { display:block; }
+.quiz-feedback.ok   { background:color-mix(in srgb,var(--green) 10%,transparent); color:var(--green); }
+.quiz-feedback.fail { background:color-mix(in srgb,var(--red)   10%,transparent); color:var(--red); }
+.quiz-score { display:none; text-align:center; padding:20px; border-top:1px solid var(--border); margin-top:16px; }
+.quiz-score.show { display:block; }
+.quiz-score-num { font-size:2.5rem; font-weight:700; color:var(--accent); }
+.quiz-score-label { color:var(--fg2); font-size:.9rem; margin-top:4px; }
+.quiz-restart { margin-top:16px; background:var(--accent); color:#1a0d00; border:none; border-radius:8px; padding:10px 24px; font-size:.85rem; font-weight:700; cursor:pointer; transition:opacity .15s; }
+.quiz-restart:hover { opacity:.85; }
+</style>
+
+<button class="theme-toggle" onclick="toggleTheme()">☀︎ / ☾</button>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="series-tag"><span>🔐</span> NestJS Security · Aula 31</div>
+  <h1>Authentication</h1>
+  <p class="header-sub">
+    Sistema de autenticação completo para NestJS — guard global por padrão, múltiplos provedores
+    (sessão, JWT, API key, magic link), MFA com TOTP, login social OIDC, gerenciamento de sessões
+    e armazenamento persistente com Drizzle ou TypeORM.
+  </p>
+  <nav class="breadcrumb" aria-label="series">
+    <a href="#">Controllers</a><span>›</span>
+    <a href="#">Providers</a><span>›</span>
+    <a href="#">Guards</a><span>›</span>
+    <a href="#">Events</a><span>›</span>
+    <a href="#">Queues</a><span>›</span>
+    <a href="#">Mail</a><span>›</span>
+    <a href="#">File Storage</a><span>›</span>
+    <a href="#">Prisma</a><span>›</span>
+    <a href="#" class="active">Authentication</a>
+  </nav>
+</header>
+
+<!-- NAV -->
+<nav aria-label="sections">
+  <div class="nav-inner">
+    <a href="#visao-geral">Visão Geral</a>
+    <a href="#setup">Setup</a>
+    <a href="#guard-rotas">Guard & Rotas</a>
+    <a href="#provedores">Provedores</a>
+    <a href="#fluxos">Fluxos</a>
+    <a href="#mfa">MFA</a>
+    <a href="#api-keys">API Keys</a>
+    <a href="#sessoes">Sessões</a>
+    <a href="#erros">Erros</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+
+<!-- 1. VISÃO GERAL -->
+<section id="visao-geral">
+  <div class="section-num">01 — Visão Geral</div>
+  <h2>Arquitetura do <code>@nestjs/authentication</code></h2>
+  <p>
+    O <code>@nestjs/authentication</code> é o pacote oficial de autenticação do NestJS — zero configuração
+    de Passport, zero boilerplate de JWT manual. Ele registra um <strong>guard global</strong> que protege
+    todas as rotas por padrão e disponibiliza provedores de credenciais plugáveis:
+    sessão com cookie, JWT Bearer, API key e magic link. Você marca rotas públicas com <code>@Public()</code>
+    em vez de proteger rota por rota.
+  </p>
+
+  <div class="flow">
+    <div class="flow-row">
+      <div class="flow-box fb-a">Request HTTP</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Chega ao guard global de autenticação — registrado automaticamente no <code>AppModule</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-b">CredentialProviders</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Executados em ordem (<code>order</code>): <code>SessionAuth</code>, <code>JwtAuth</code>, <code>ApiKeyAuth</code>. Cada um tenta ler sua credencial e chama <code>validate()</code> para devolver o usuário ou <code>null</code>.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-c">AuthenticationContext</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Usuário resolvido armazenado em <code>AsyncLocalStorage</code>. Acessível via <code>@CurrentUser()</code> em controllers e via <code>AuthenticationContext.getUser()</code> em serviços.</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-d">Route Handler</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Rota protegida recebe <code>currentUser</code> injetado. Rota <code>@Public()</code> — guard deixa passar sem autenticar. Rota com <code>@Authenticate()</code> — validações adicionais (MFA, e-mail verificado).</div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box fb-e">SignInService</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-desc">Cria sessões, emite tokens JWT, rotaciona sessões após escalada de privilégio, encerra sessões individuais ou de toda a conta.</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Guard global</div>
+      <div class="card-sub">seguro por padrão</div>
+      <div class="card-desc">Todas as rotas exigem autenticação. Use <code>@Public()</code> para abrir exceções — o inverso do padrão tradicional de <code>@UseGuards()</code> em cada rota.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Credential Providers</div>
+      <div class="card-sub">plugáveis e ordenados</div>
+      <div class="card-desc">Cada provedor estende uma classe base, implementa <code>validate()</code> e é registrado com uma <code>order</code> de prioridade no <code>AuthenticationRegistry</code>.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Senha + scrypt</div>
+      <div class="card-sub">OWASP compliant</div>
+      <div class="card-desc">Hash de senhas com scrypt (parâmetros OWASP). Login com hash fictício para não revelar quais e-mails existem (timing attack mitigation).</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tokens rotativos</div>
+      <div class="card-sub">refresh token family</div>
+      <div class="card-desc">Reúso de refresh token revoga toda a família — detecta roubo de token. Access token JWT de curta duração + refresh token rotativo de longa duração.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SETUP -->
+<section id="setup">
+  <div class="section-num">02 — Setup</div>
+  <h2>Instalação e configuração do <code>AuthenticationModule</code></h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">Shell</span><span class="code-label">Instalação</span></div>
+    <pre><code>npm i --save @nestjs/authentication
+
+<span class="cm"># Throttling (rate limiting) — recomendado em produção</span>
+npm i --save @nestjs/throttler
+
+<span class="cm"># Store persistente — escolha um (ou implemente o seu)</span>
+<span class="cm"># Drizzle ORM:</span>
+npm i --save drizzle-orm
+<span class="cm"># TypeORM:</span>
+npm i --save typeorm @nestjs/typeorm</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">app.module.ts — AuthenticationModule.forRootAsync completo</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AuthenticationModule</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+<span class="kw">import</span> { <span class="tp">ConfigModule</span>, <span class="tp">ConfigService</span> } <span class="kw">from</span> <span class="str">'@nestjs/config'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">imports</span>: [
+    <span class="tp">ConfigModule</span>.<span class="fn">forRoot</span>({ <span class="prop">isGlobal</span>: <span class="bool">true</span> }),
+    <span class="tp">AuthenticationModule</span>.<span class="fn">forRootAsync</span>({
+      <span class="prop">inject</span>: [<span class="tp">ConfigService</span>],
+      <span class="fn">useFactory</span>: (<span class="prop">config</span>: <span class="tp">ConfigService</span>) => ({
+
+        <span class="cm">// ── Sessão com cookie HttpOnly ────────────────────────────────</span>
+        <span class="prop">session</span>: {
+          <span class="prop">absoluteTtl</span>: <span class="str">'14d'</span>,   <span class="cm">// tempo máximo de vida da sessão</span>
+          <span class="prop">idleTtl</span>:    <span class="str">'3d'</span>,    <span class="cm">// encerra se inativo por 3 dias</span>
+          <span class="prop">metadata</span>:   <span class="bool">true</span>,   <span class="cm">// grava user-agent, IP etc.</span>
+          <span class="cm">// Cookie: __Host-sid, HttpOnly, Secure, SameSite=Lax</span>
+        },
+
+        <span class="cm">// ── Access Token JWT (Bearer) ─────────────────────────────────</span>
+        <span class="prop">accessToken</span>: {
+          <span class="prop">key</span>:      <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'JWT_SECRET'</span>),  <span class="cm">// mín. 32 bytes, HS256</span>
+          <span class="prop">issuer</span>:   <span class="str">'https://app.example.com'</span>,
+          <span class="prop">audience</span>: <span class="str">'https://api.example.com'</span>,
+          <span class="prop">ttl</span>:      <span class="str">'15m'</span>,  <span class="cm">// curta duração — complementado pelo refresh token</span>
+        },
+
+        <span class="cm">// ── Refresh Token rotativo ────────────────────────────────────</span>
+        <span class="prop">refreshToken</span>: {
+          <span class="prop">ttl</span>: <span class="str">'30d'</span>,
+          <span class="cm">// false — desativa refresh tokens (apenas sessão com cookie)</span>
+        },
+
+        <span class="cm">// ── MFA com TOTP ──────────────────────────────────────────────</span>
+        <span class="prop">mfa</span>: {
+          <span class="prop">issuer</span>:     <span class="str">'MyApp'</span>,
+          <span class="prop">encryption</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'MFA_ENCRYPTION_KEY'</span>),
+          <span class="cm">// chave de 256 bits → AES-256-GCM para segredos TOTP</span>
+        },
+
+        <span class="cm">// ── Verificação de e-mail ─────────────────────────────────────</span>
+        <span class="prop">emailVerification</span>: {
+          <span class="prop">url</span>: <span class="str">'https://app.example.com/verify-email'</span>,
+          <span class="cm">// link válido por 24h, uso único, aponta para a UI (não a API)</span>
+        },
+
+        <span class="cm">// ── Redefinição de senha ──────────────────────────────────────</span>
+        <span class="prop">passwordReset</span>: {
+          <span class="prop">url</span>: <span class="str">'https://app.example.com/reset-password'</span>,
+          <span class="cm">// link válido por 1h; redefinição encerra todas as sessões</span>
+        },
+
+        <span class="cm">// ── Magic Links ───────────────────────────────────────────────</span>
+        <span class="prop">magicLink</span>: {
+          <span class="prop">url</span>: <span class="str">'https://app.example.com/magic-link'</span>,
+          <span class="cm">// token 256 bits, válido 15 min, vinculado ao navegador por padrão</span>
+        },
+
+        <span class="cm">// ── Login social OIDC ─────────────────────────────────────────</span>
+        <span class="prop">oidc</span>: {
+          <span class="prop">callbackUrl</span>: <span class="str">'https://api.example.com/auth/callback'</span>,
+          <span class="prop">providers</span>: [
+            <span class="fn">google</span>({
+              <span class="prop">clientId</span>:     <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'GOOGLE_CLIENT_ID'</span>),
+              <span class="prop">clientSecret</span>: <span class="prop">config</span>.<span class="fn">getOrThrow</span>(<span class="str">'GOOGLE_CLIENT_SECRET'</span>),
+            }),
+          ],
+          <span class="cm">// PKCE + state + nonce — padrão OAuth 2.0 seguro</span>
+        },
+
+        <span class="cm">// ── Store persistente (produção) ──────────────────────────────</span>
+        <span class="prop">store</span>: <span class="kw">new</span> <span class="tp">DrizzleAuthenticationStore</span>(<span class="prop">db</span>),
+        <span class="cm">// ou: new TypeORMAuthenticationStore(dataSource)</span>
+        <span class="cm">// NODE_ENV=production exige store persistente</span>
+        <span class="cm">// allowInMemoryStorage: true — contorna em dev/testes</span>
+      }),
+    }),
+  ],
+})
+<span class="kw">export class</span> <span class="tp">AppModule</span> {}
+
+<span class="cm">// main.ts — habilitar proteção CSRF (NestJS 12.1+)</span>
+<span class="cm">// app.enableCsrfProtection();</span>
+<span class="cm">// Ignora cookies em métodos de escrita (POST/PUT/PATCH/DELETE)</span>
+<span class="cm">// de origens diferentes — defesa contra CSRF attacks.</span></code></pre>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body">
+      <p><strong>Produção com <code>NODE_ENV=production</code>:</strong> o módulo não inicia sem um store persistente configurado. Dados em memória são perdidos a cada reinício do processo — use <code>DrizzleAuthenticationStore</code> ou <code>TypeORMAuthenticationStore</code> em produção. Em desenvolvimento/testes, adicione <code>allowInMemoryStorage: true</code> para usar o store em memória.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. GUARD & ROTAS -->
+<section id="guard-rotas">
+  <div class="section-num">03 — Guard &amp; Rotas</div>
+  <h2>Guard global, <code>@Public()</code> e <code>@Authenticate()</code></h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Protegendo e abrindo rotas</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Controller</span>, <span class="tp">Get</span>, <span class="tp">Post</span>, <span class="tp">Body</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">Public</span>, <span class="tp">Authenticate</span>, <span class="tp">CurrentUser</span>, <span class="tp">CurrentSession</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">AuthController</span> {
+
+  <span class="cm">// ── Rota protegida (padrão) — requer qualquer autenticação válida ──</span>
+  <span class="dec">@Get</span>(<span class="str">'profile'</span>)
+  <span class="fn">getProfile</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">return</span> <span class="prop">user</span>;
+  }
+
+  <span class="cm">// ── @Public() — guard deixa passar sem autenticar ─────────────────</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'register'</span>)
+  <span class="fn">register</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">RegisterDto</span>) { ... }
+
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'login'</span>)
+  <span class="fn">login</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">LoginDto</span>) { ... }
+
+  <span class="cm">// ── @Authenticate() — validações extras sobre a autenticação ──────</span>
+  <span class="dec">@Authenticate</span>({ <span class="prop">mfa</span>: <span class="bool">true</span> })          <span class="cm">// exige segundo fator completo</span>
+  <span class="dec">@Post</span>(<span class="str">'transfer'</span>)
+  <span class="fn">transfer</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) { ... }
+
+  <span class="dec">@Authenticate</span>({ <span class="prop">verifiedEmail</span>: <span class="bool">true</span> }) <span class="cm">// exige e-mail verificado</span>
+  <span class="dec">@Post</span>(<span class="str">'publish'</span>)
+  <span class="fn">publish</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) { ... }
+
+  <span class="cm">// ── @Authenticate({ providers }) — restringe provedor aceito ──────</span>
+  <span class="dec">@Authenticate</span>({ <span class="prop">providers</span>: [<span class="tp">SessionAuth</span>] }) <span class="cm">// apenas sessão web</span>
+  <span class="dec">@Post</span>(<span class="str">'api-keys'</span>)
+  <span class="fn">createApiKey</span>(<span class="dec">@CurrentSession</span>() <span class="prop">session</span>: <span class="tp">Session</span>) { ... }
+
+  <span class="cm">// ── @CurrentUser() — extrai campo específico do usuário ───────────</span>
+  <span class="dec">@Get</span>(<span class="str">'me'</span>)
+  <span class="fn">me</span>(<span class="dec">@CurrentUser</span>(<span class="str">'id'</span>) <span class="prop">userId</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> { <span class="prop">userId</span> };
+  }
+
+  <span class="cm">// ── @Public() em sign-out: sessão pendente de MFA também sai ─────</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'sign-out'</span>)
+  <span class="kw">async</span> <span class="fn">signOut</span>() { ... }
+}</code></pre>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">AuthenticationContext — acessando o usuário em serviços</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AuthenticationContext</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">OrdersService</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">auth</span>: <span class="tp">AuthenticationContext</span>) {}
+
+  <span class="kw">async</span> <span class="fn">createOrder</span>(<span class="prop">data</span>: <span class="tp">CreateOrderDto</span>) {
+    <span class="cm">// Sem precisar receber o usuário como parâmetro do controller</span>
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">this</span>.<span class="prop">auth</span>.<span class="fn">getUser</span>();        <span class="cm">// User | null</span>
+    <span class="kw">const</span> <span class="prop">session</span> = <span class="kw">this</span>.<span class="prop">auth</span>.<span class="fn">getSession</span>();  <span class="cm">// Session | null</span>
+    <span class="cm">// Funciona via AsyncLocalStorage — seguro em ambientes concorrentes</span>
+  }
+}</code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Guard global vs <code>@UseGuards()</code>:</strong> o guard global do <code>@nestjs/authentication</code> é registrado automaticamente e cobre toda a aplicação — você não precisa decorar cada controller ou rota. Isso inverte o padrão: o default é "protegido", e você abre exceções com <code>@Public()</code>. É mais seguro porque rotas novas são protegidas por padrão — sem risco de esquecer um <code>@UseGuards()</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. PROVEDORES -->
+<section id="provedores">
+  <div class="section-num">04 — Provedores de Credencial</div>
+  <h2>SessionAuth, JwtAuth e ApiKeyAuth — como implementar</h2>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-session')">SessionAuth</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-jwt')">JwtAuth</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-apikey')">ApiKeyAuth</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-session">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Provedor de sessão com cookie</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">SessionCookieProvider</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">SessionAuth</span> <span class="kw">extends</span> <span class="tp">SessionCookieProvider</span> {
+  <span class="kw">readonly</span> <span class="prop">order</span> = <span class="num">1</span>;  <span class="cm">// menor = maior prioridade</span>
+
+  <span class="kw">async</span> <span class="fn">validate</span>(<span class="prop">sessionId</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="tp">User</span> | <span class="bool">null</span>&gt; {
+    <span class="cm">// Cookie __Host-sid → sessionId (hash SHA-256 do token)</span>
+    <span class="kw">const</span> <span class="prop">session</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">sessionStore</span>.<span class="fn">findById</span>(<span class="prop">sessionId</span>);
+    <span class="kw">if</span> (!<span class="prop">session</span>) <span class="kw">return null</span>;
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findById</span>(<span class="prop">session</span>.<span class="prop">userId</span>);
+  }
+}
+<span class="cm">// Cookie: __Host-sid, HttpOnly, Secure, SameSite=Lax</span>
+<span class="cm">// Proteção CSRF: ignora cookies em POST/PUT/PATCH/DELETE de outra origem</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-jwt">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Provedor JWT Bearer (Authorization: Bearer &lt;token&gt;)</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">JwtBearerProvider</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">JwtAuth</span> <span class="kw">extends</span> <span class="tp">JwtBearerProvider</span> {
+  <span class="kw">readonly</span> <span class="prop">order</span> = <span class="num">2</span>;
+
+  <span class="kw">async</span> <span class="fn">validate</span>(<span class="prop">payload</span>: <span class="tp">JwtPayload</span>): <span class="tp">Promise</span>&lt;<span class="tp">User</span> | <span class="bool">null</span>&gt; {
+    <span class="cm">// payload já verificado — assinatura HS256 + iss + aud + exp</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findById</span>(<span class="prop">payload</span>.<span class="prop">sub</span>);
+  }
+}
+<span class="cm">// JwtAuth ignora API keys automaticamente</span>
+<span class="cm">// (tokens têm pontos, keys têm prefixo sem pontos)</span>
+<span class="cm">// Configuração: accessToken.key (HS256, ≥32 bytes), .issuer, .audience, .ttl</span></code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-apikey">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Provedor API Key (Authorization: ApiKey cat_&lt;id&gt;_&lt;secret&gt;)</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">Injectable</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">ApiKeyProvider</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">ApiKeyAuth</span> <span class="kw">extends</span> <span class="tp">ApiKeyProvider</span> {
+  <span class="kw">readonly</span> <span class="prop">order</span>  = <span class="num">3</span>;
+  <span class="kw">readonly</span> <span class="prop">prefix</span> = <span class="str">'cat'</span>;   <span class="cm">// prefixo da key: cat_&lt;id&gt;_&lt;secret&gt;</span>
+  <span class="kw">readonly</span> <span class="prop">realm</span>  = <span class="str">'MyApp API'</span>;
+
+  <span class="kw">async</span> <span class="fn">findKey</span>(<span class="prop">id</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="tp">ApiKey</span> | <span class="bool">null</span>&gt; {
+    <span class="cm">// Busca pelo ID público (16 hex chars) — não pelo segredo</span>
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">apiKeyRepo</span>.<span class="fn">findById</span>(<span class="prop">id</span>);
+    <span class="cm">// O provider compara SHA-256(key completa) em tempo constante</span>
+    <span class="cm">// e rejeita keys expiradas</span>
+  }
+}
+<span class="cm">// Formato: cat_&lt;16 hex chars de ID&gt;_&lt;256 bits de segredo&gt;</span>
+<span class="cm">// Segredo de 256 bits → não precisa de hash lento como scrypt</span>
+<span class="cm">// API key NUNCA conta como segundo fator (MFA)</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Registrando provedores no AuthenticationRegistry</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">Module</span> } <span class="kw">from</span> <span class="str">'@nestjs/common'</span>;
+<span class="kw">import</span> { <span class="tp">AuthenticationRegistry</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Module</span>({
+  <span class="prop">providers</span>: [<span class="tp">SessionAuth</span>, <span class="tp">JwtAuth</span>, <span class="tp">ApiKeyAuth</span>],
+})
+<span class="kw">export class</span> <span class="tp">AuthModule</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">registry</span>: <span class="tp">AuthenticationRegistry</span>,
+    <span class="kw">private</span> <span class="prop">session</span>:  <span class="tp">SessionAuth</span>,
+    <span class="kw">private</span> <span class="prop">jwt</span>:     <span class="tp">JwtAuth</span>,
+    <span class="kw">private</span> <span class="prop">apiKey</span>:  <span class="tp">ApiKeyAuth</span>,
+  ) {
+    <span class="prop">registry</span>.<span class="fn">registerProvider</span>(<span class="prop">session</span>);
+    <span class="prop">registry</span>.<span class="fn">registerProvider</span>(<span class="prop">jwt</span>);
+    <span class="prop">registry</span>.<span class="fn">registerProvider</span>(<span class="prop">apiKey</span>);
+  }
+}</code></pre>
+  </div>
+</section>
+
+<!-- 5. FLUXOS -->
+<section id="fluxos">
+  <div class="section-num">05 — Fluxos de Autenticação</div>
+  <h2>Cadastro, login, e-mail, senha e magic link</h2>
+
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab(this,'tab-login')">Login / Cadastro</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-email')">Verificação de E-mail</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-reset')">Reset de Senha</button>
+      <button class="tab-btn" onclick="switchTab(this,'tab-magic')">Magic Link</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-login">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">AuthController — cadastro e login com SignInService</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">SignInService</span>, <span class="tp">Public</span>, <span class="tp">CurrentUser</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">AuthController</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">signIn</span>:  <span class="tp">SignInService</span>,
+    <span class="kw">private</span> <span class="prop">users</span>:   <span class="tp">UsersService</span>,
+  ) {}
+
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'register'</span>)
+  <span class="kw">async</span> <span class="fn">register</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">RegisterDto</span>, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">users</span>.<span class="fn">create</span>({
+      <span class="prop">email</span>:    <span class="prop">dto</span>.<span class="prop">email</span>,
+      <span class="prop">password</span>: <span class="prop">dto</span>.<span class="prop">password</span>,   <span class="cm">// hasheado com scrypt (OWASP) no service</span>
+    });
+    <span class="cm">// Cria sessão + define cookie __Host-sid</span>
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">signIn</span>(<span class="prop">user</span>, <span class="prop">res</span>);
+    <span class="kw">return</span> <span class="prop">user</span>;
+  }
+
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'login'</span>)
+  <span class="kw">async</span> <span class="fn">login</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">LoginDto</span>, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">users</span>.<span class="fn">verifyCredentials</span>(<span class="prop">dto</span>.<span class="prop">email</span>, <span class="prop">dto</span>.<span class="prop">password</span>);
+    <span class="cm">// scrypt + hash fictício evita timing attack revelando e-mails</span>
+    <span class="kw">if</span> (!<span class="prop">user</span>) <span class="kw">throw new</span> <span class="tp">UnauthorizedException</span>(<span class="str">'Credenciais inválidas'</span>);
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">signIn</span>(<span class="prop">user</span>, <span class="prop">res</span>);
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'Login realizado'</span> };
+  }
+
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'sign-out'</span>)
+  <span class="kw">async</span> <span class="fn">signOut</span>(<span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">signOut</span>(<span class="prop">res</span>);
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'Logout realizado'</span> };
+  }
+
+  <span class="cm">// Para mobile: retorna tokens JWT (access + refresh) em vez de cookie</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'token'</span>)
+  <span class="kw">async</span> <span class="fn">getToken</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: <span class="tp">LoginDto</span>) {
+    <span class="kw">const</span> <span class="prop">user</span> = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">users</span>.<span class="fn">verifyCredentials</span>(<span class="prop">dto</span>.<span class="prop">email</span>, <span class="prop">dto</span>.<span class="prop">password</span>);
+    <span class="kw">if</span> (!<span class="prop">user</span>) <span class="kw">throw new</span> <span class="tp">UnauthorizedException</span>();
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">issueTokens</span>(<span class="prop">user</span>);
+    <span class="cm">// { accessToken: '...', refreshToken: '...', expiresIn: 900 }</span>
+  }
+
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'refresh'</span>)
+  <span class="kw">async</span> <span class="fn">refresh</span>(<span class="dec">@Body</span>(<span class="str">'refreshToken'</span>) <span class="prop">token</span>: <span class="kw">string</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">rotateTokens</span>(<span class="prop">token</span>);
+    <span class="cm">// Reusar refresh token revogado → revoga toda a família (roubo detectado)</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-email">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Verificação de e-mail — handler e rota</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">EmailVerificationHandler</span>, <span class="tp">EmailVerificationService</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="cm">// 1. Handler — envia o e-mail de verificação</span>
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppEmailVerificationHandler</span> <span class="kw">extends</span> <span class="tp">EmailVerificationHandler</span> {
+  <span class="kw">async</span> <span class="fn">send</span>(<span class="prop">email</span>: <span class="kw">string</span>, <span class="prop">link</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">sendMail</span>({
+      <span class="prop">to</span>:      <span class="prop">email</span>,
+      <span class="prop">subject</span>: <span class="str">'Verifique seu e-mail'</span>,
+      <span class="prop">html</span>:    `&lt;a href="<span class="env">${link}</span>"&gt;Verificar&lt;/a&gt;`,
+      <span class="cm">// link aponta para a UI (não a API) — evita consumo por scanners de e-mail</span>
+      <span class="cm">// link válido por 24h, uso único</span>
+    });
+  }
+}
+
+<span class="cm">// 2. Controller — a UI da verificação faz POST com o token</span>
+<span class="dec">@Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">EmailController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">emailVerification</span>: <span class="tp">EmailVerificationService</span>) {}
+
+  <span class="cm">// Solicitar re-envio do e-mail de verificação</span>
+  <span class="dec">@Post</span>(<span class="str">'send-verification'</span>)
+  <span class="kw">async</span> <span class="fn">sendVerification</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">emailVerification</span>.<span class="fn">send</span>(<span class="prop">user</span>);
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'E-mail enviado'</span> };
+  }
+
+  <span class="cm">// A UI redireciona o usuário aqui e faz POST com o token do link</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'verify-email'</span>)
+  <span class="kw">async</span> <span class="fn">verify</span>(<span class="dec">@Body</span>(<span class="str">'token'</span>) <span class="prop">token</span>: <span class="kw">string</span>, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">emailVerification</span>.<span class="fn">consume</span>(<span class="prop">token</span>, <span class="prop">res</span>);
+    <span class="cm">// POST via UI garante que scanners de e-mail não consumam o token com GET</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-reset">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Redefinição de senha — handler e rota</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">PasswordResetHandler</span>, <span class="tp">PasswordResetService</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppPasswordResetHandler</span> <span class="kw">extends</span> <span class="tp">PasswordResetHandler</span> {
+  <span class="kw">async</span> <span class="fn">send</span>(<span class="prop">email</span>: <span class="kw">string</span>, <span class="prop">link</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">sendMail</span>({
+      <span class="prop">to</span>:      <span class="prop">email</span>,
+      <span class="prop">subject</span>: <span class="str">'Redefinição de senha'</span>,
+      <span class="prop">html</span>:    `&lt;a href="<span class="env">${link}</span>"&gt;Redefinir senha&lt;/a&gt;`,
+      <span class="cm">// link válido por 1h — mais curto que verificação de e-mail</span>
+    });
+  }
+}
+
+<span class="dec">@Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">PasswordController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">passwordReset</span>: <span class="tp">PasswordResetService</span>) {}
+
+  <span class="cm">// Solicitar link — resposta IGUAL para e-mails cadastrados e não cadastrados</span>
+  <span class="cm">// (evita enumeração de e-mails)</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'forgot-password'</span>)
+  <span class="kw">async</span> <span class="fn">forgot</span>(<span class="dec">@Body</span>(<span class="str">'email'</span>) <span class="prop">email</span>: <span class="kw">string</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">passwordReset</span>.<span class="fn">send</span>(<span class="prop">email</span>);
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'Se o e-mail existir, você receberá um link'</span> };
+  }
+
+  <span class="cm">// Redefinir senha com token do link — encerra TODAS as sessões da conta</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'reset-password'</span>)
+  <span class="kw">async</span> <span class="fn">reset</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: { <span class="prop">token</span>: <span class="kw">string</span>; <span class="prop">password</span>: <span class="kw">string</span> }) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">passwordReset</span>.<span class="fn">consume</span>(<span class="prop">dto</span>.<span class="prop">token</span>, <span class="prop">dto</span>.<span class="prop">password</span>);
+    <span class="cm">// Revoga todas as sessões e tokens de refresh da conta</span>
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'Senha atualizada. Faça login novamente.'</span> };
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-magic">
+      <div class="code-block">
+        <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">Magic Link — handler, service e rota</span></div>
+        <pre><code><span class="kw">import</span> { <span class="tp">MagicLinkHandler</span>, <span class="tp">MagicLinkService</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Injectable</span>()
+<span class="kw">export class</span> <span class="tp">AppMagicLinkHandler</span> <span class="kw">extends</span> <span class="tp">MagicLinkHandler</span> {
+  <span class="cm">// 1. send() — chamado pelo MagicLinkService para enviar o e-mail</span>
+  <span class="kw">async</span> <span class="fn">send</span>(<span class="prop">email</span>: <span class="kw">string</span>, <span class="prop">link</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="kw">void</span>&gt; {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mailer</span>.<span class="fn">sendMail</span>({ <span class="prop">to</span>: <span class="prop">email</span>, <span class="prop">html</span>: `&lt;a href="<span class="env">${link}</span>"&gt;Entrar&lt;/a&gt;` });
+    <span class="cm">// link aponta para a UI — UI faz POST com o token (não GET)</span>
+    <span class="cm">// vinculado ao navegador por padrão (cookie __Host-magic_link_tx)</span>
+  }
+
+  <span class="cm">// 2. resolveUser() — chamado ao consumir o token</span>
+  <span class="kw">async</span> <span class="fn">resolveUser</span>(<span class="prop">email</span>: <span class="kw">string</span>): <span class="tp">Promise</span>&lt;<span class="tp">User</span> | <span class="bool">null</span>&gt; {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">findByEmail</span>(<span class="prop">email</span>) ?? <span class="kw">this</span>.<span class="prop">usersService</span>.<span class="fn">create</span>({ <span class="prop">email</span> });
+    <span class="cm">// cria conta se não existir (registro implícito via magic link)</span>
+  }
+}
+
+<span class="dec">@Controller</span>(<span class="str">'auth'</span>)
+<span class="kw">export class</span> <span class="tp">MagicLinkController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">magicLink</span>: <span class="tp">MagicLinkService</span>) {}
+
+  <span class="cm">// Solicitar magic link — responde 202 sempre (não revela e-mails)</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'magic-link'</span>)
+  <span class="kw">async</span> <span class="fn">request</span>(<span class="dec">@Body</span>(<span class="str">'email'</span>) <span class="prop">email</span>: <span class="kw">string</span>, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">magicLink</span>.<span class="fn">create</span>(<span class="prop">email</span>, <span class="prop">res</span>);  <span class="cm">// define cookie de transação</span>
+    <span class="prop">res</span>.<span class="prop">status</span>(<span class="num">202</span>);
+  }
+
+  <span class="cm">// Consumir token (UI redireciona, faz POST) — cria sessão se válido</span>
+  <span class="dec">@Public</span>()
+  <span class="dec">@Post</span>(<span class="str">'magic-link/consume'</span>)
+  <span class="kw">async</span> <span class="fn">consume</span>(<span class="dec">@Body</span>(<span class="str">'token'</span>) <span class="prop">token</span>: <span class="kw">string</span>, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">magicLink</span>.<span class="fn">consume</span>(<span class="prop">token</span>, <span class="prop">res</span>);
+    <span class="cm">// token 256 bits, válido 15 min, uso único — só funciona no navegador que pediu</span>
+    <span class="cm">// MFA ainda se aplica se o usuário tiver ativado</span>
+  }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. MFA -->
+<section id="mfa">
+  <div class="section-num">06 — MFA com TOTP</div>
+  <h2>Segundo fator — TOTP, códigos de recuperação e brute-force</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">MfaController — cadastro e verificação TOTP</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">MfaService</span>, <span class="tp">Authenticate</span>, <span class="tp">CurrentUser</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'auth/mfa'</span>)
+<span class="kw">export class</span> <span class="tp">MfaController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">mfa</span>: <span class="tp">MfaService</span>) {}
+
+  <span class="cm">// Iniciar cadastro do TOTP — retorna URI do QR code para o autenticador</span>
+  <span class="dec">@Post</span>(<span class="str">'setup'</span>)
+  <span class="kw">async</span> <span class="fn">setup</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">const</span> { <span class="prop">uri</span>, <span class="prop">recoveryCodes</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mfa</span>.<span class="fn">setup</span>(<span class="prop">user</span>);
+    <span class="cm">// uri → gerar QR code com qrcode.js na UI</span>
+    <span class="cm">// recoveryCodes → 10 códigos de uso único (mostrar APENAS uma vez)</span>
+    <span class="kw">return</span> { <span class="prop">uri</span>, <span class="prop">recoveryCodes</span> };
+  }
+
+  <span class="cm">// Confirmar cadastro com código do autenticador — ativa o MFA</span>
+  <span class="dec">@Post</span>(<span class="str">'confirm'</span>)
+  <span class="kw">async</span> <span class="fn">confirm</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>, <span class="dec">@Body</span>(<span class="str">'code'</span>) <span class="prop">code</span>: <span class="kw">string</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mfa</span>.<span class="fn">confirm</span>(<span class="prop">user</span>, <span class="prop">code</span>);  <span class="cm">// ativa 2FA na conta</span>
+  }
+
+  <span class="cm">// Verificar código TOTP durante login (sessão pendente de MFA)</span>
+  <span class="dec">@Public</span>()  <span class="cm">// sessão pendente não está totalmente autenticada</span>
+  <span class="dec">@Post</span>(<span class="str">'verify'</span>)
+  <span class="kw">async</span> <span class="fn">verify</span>(<span class="dec">@Body</span>() <span class="prop">dto</span>: { <span class="prop">code</span>: <span class="kw">string</span> }, <span class="dec">@Res</span>({ <span class="prop">passthrough</span>: <span class="bool">true</span> }) <span class="prop">res</span>: <span class="tp">Response</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mfa</span>.<span class="fn">verify</span>(<span class="prop">dto</span>.<span class="prop">code</span>, <span class="prop">res</span>);
+    <span class="cm">// sessão promovida a totalmente autenticada</span>
+  }
+
+  <span class="cm">// Desativar MFA — requer 2FA ativo</span>
+  <span class="dec">@Authenticate</span>({ <span class="prop">mfa</span>: <span class="bool">true</span> })
+  <span class="dec">@Delete</span>(<span class="str">'disable'</span>)
+  <span class="kw">async</span> <span class="fn">disable</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">mfa</span>.<span class="fn">disable</span>(<span class="prop">user</span>);
+  }
+}</code></pre>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">Segredos TOTP</div>
+      <div class="card-sub">AES-256-GCM</div>
+      <div class="card-desc">Segredos dos autenticadores são criptografados com AES-256-GCM usando a chave <code>mfa.encryption</code>. Comprometimento do banco de dados não expõe os segredos TOTP.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">10 recovery codes</div>
+      <div class="card-sub">uso único</div>
+      <div class="card-desc">10 códigos de recuperação gerados no setup. Cada um é de uso único — mostrar apenas uma vez na criação. Usados quando o autenticador é perdido.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Rate limiting</div>
+      <div class="card-sub">brute-force</div>
+      <div class="card-desc">5 códigos errados em 15 minutos → conta temporariamente bloqueada para MFA. Integra com <code>@nestjs/throttler</code> para rate limiting por IP.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Sessão pendente</div>
+      <div class="card-sub">10 min de TTL</div>
+      <div class="card-desc">Após login correto com MFA ativado, a sessão fica "pendente" por 10 minutos aguardando o código TOTP. <code>@Public()</code> permite o endpoint de verificação e sign-out.</div>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <p><strong>API key nunca é segundo fator:</strong> mesmo que a rota exija <code>@Authenticate({ mfa: true })</code>, autenticação via API key <em>nunca</em> satisfaz o requisito de MFA. API keys são projetadas para automação — não para usuários interativos — e não possuem o contexto de identidade pessoal que o MFA exige.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. API KEYS -->
+<section id="api-keys">
+  <div class="section-num">07 — API Keys</div>
+  <h2>Gerenciamento de chaves de API — formato, validade e segurança</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">ApiKeyController — criar e revogar chaves</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">ApiKeyService</span>, <span class="tp">Authenticate</span>, <span class="tp">CurrentSession</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="cm">// Apenas sessão web pode gerenciar API keys — não JWT, não outra API key</span>
+<span class="dec">@Controller</span>(<span class="str">'auth/api-keys'</span>)
+<span class="dec">@Authenticate</span>({ <span class="prop">providers</span>: [<span class="tp">SessionAuth</span>] })
+<span class="kw">export class</span> <span class="tp">ApiKeyController</span> {
+  <span class="kw">constructor</span>(<span class="kw">private</span> <span class="prop">apiKeys</span>: <span class="tp">ApiKeyService</span>) {}
+
+  <span class="cm">// Listar chaves (apenas ID, nome, criação, expiração — NUNCA o segredo)</span>
+  <span class="dec">@Get</span>()
+  <span class="kw">async</span> <span class="fn">list</span>(<span class="dec">@CurrentSession</span>() <span class="prop">session</span>: <span class="tp">Session</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">apiKeys</span>.<span class="fn">listByUser</span>(<span class="prop">session</span>.<span class="prop">userId</span>);
+  }
+
+  <span class="cm">// Criar chave — retorna o segredo APENAS nesta resposta (não pode ser recuperado)</span>
+  <span class="dec">@Post</span>()
+  <span class="kw">async</span> <span class="fn">create</span>(
+    <span class="dec">@Body</span>(<span class="str">'name'</span>) <span class="prop">name</span>: <span class="kw">string</span>,
+    <span class="dec">@CurrentSession</span>() <span class="prop">session</span>: <span class="tp">Session</span>,
+  ) {
+    <span class="kw">const</span> { <span class="prop">key</span>, <span class="prop">id</span> } = <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">apiKeys</span>.<span class="fn">create</span>({ <span class="prop">userId</span>: <span class="prop">session</span>.<span class="prop">userId</span>, <span class="prop">name</span> });
+    <span class="cm">// key: 'cat_a1b2c3d4e5f6a7b8_&lt;256 bits de segredo hex&gt;'</span>
+    <span class="cm">// Apenas o SHA-256 é armazenado — não há como recuperar a key depois</span>
+    <span class="cm">// key expira em 1 ano</span>
+    <span class="kw">return</span> { <span class="prop">id</span>, <span class="prop">key</span>, <span class="prop">message</span>: <span class="str">'Guarde esta chave — não será exibida novamente'</span> };
+  }
+
+  <span class="cm">// Revogar chave (apenas da própria conta)</span>
+  <span class="dec">@Delete</span>(<span class="str">':id'</span>)
+  <span class="kw">async</span> <span class="fn">revoke</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) <span class="prop">id</span>: <span class="kw">string</span>, <span class="dec">@CurrentSession</span>() <span class="prop">session</span>: <span class="tp">Session</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">apiKeys</span>.<span class="fn">revoke</span>(<span class="prop">id</span>, { <span class="prop">userId</span>: <span class="prop">session</span>.<span class="prop">userId</span> });
+    <span class="cm">// userId garante que só o dono pode revogar</span>
+  }
+}
+
+<span class="cm">// Em handlers, inspecionar contexto da API key:</span>
+<span class="cm">// @CurrentSession() session: Session</span>
+<span class="cm">// session.keyId   → ID público da chave usada</span>
+<span class="cm">// session.method  → 'api-key'</span></code></pre>
+  </div>
+
+  <div class="callout tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <p><strong>Por que SHA-256 (sem scrypt) para API keys:</strong> a API key tem 256 bits de entropia — são necessários 2²⁵⁶ tentativas para adivinhar. O scrypt é necessário para senhas porque humanos escolhem senhas com ~40 bits de entropia. Com entropia alta, o SHA-256 é suficiente e muito mais eficiente — a verificação a cada request não fica cara.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. SESSÕES -->
+<section id="sessoes">
+  <div class="section-num">08 — Gerenciamento de Sessões</div>
+  <h2>SessionService — listar, revogar e rotacionar sessões</h2>
+
+  <div class="code-block">
+    <div class="code-header"><span class="code-lang">TypeScript</span><span class="code-label">SessionController — listar e revogar sessões ativas</span></div>
+    <pre><code><span class="kw">import</span> { <span class="tp">SessionService</span>, <span class="tp">SignInService</span>, <span class="tp">CurrentUser</span>, <span class="tp">CurrentSession</span> } <span class="kw">from</span> <span class="str">'@nestjs/authentication'</span>;
+
+<span class="dec">@Controller</span>(<span class="str">'auth/sessions'</span>)
+<span class="kw">export class</span> <span class="tp">SessionController</span> {
+  <span class="kw">constructor</span>(
+    <span class="kw">private</span> <span class="prop">sessions</span>: <span class="tp">SessionService</span>,
+    <span class="kw">private</span> <span class="prop">signIn</span>:  <span class="tp">SignInService</span>,
+  ) {}
+
+  <span class="cm">// Listar todas as sessões ativas do usuário</span>
+  <span class="dec">@Get</span>()
+  <span class="kw">async</span> <span class="fn">list</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">return</span> <span class="kw">this</span>.<span class="prop">sessions</span>.<span class="fn">list</span>(<span class="prop">user</span>.<span class="prop">id</span>);
+    <span class="cm">// Retorna: id (hash SHA-256, seguro exibir), criação, metadata (user-agent, IP)</span>
+    <span class="cm">// ID exibível: é hash do token real — não dá para derivar o token original</span>
+  }
+
+  <span class="cm">// Revogar sessão específica (apenas do próprio usuário)</span>
+  <span class="dec">@Delete</span>(<span class="str">':id'</span>)
+  <span class="kw">async</span> <span class="fn">revoke</span>(<span class="dec">@Param</span>(<span class="str">'id'</span>) <span class="prop">id</span>: <span class="kw">string</span>, <span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">sessions</span>.<span class="fn">revoke</span>(<span class="prop">id</span>, { <span class="prop">userId</span>: <span class="prop">user</span>.<span class="prop">id</span> });
+    <span class="cm">// userId garante que só o dono pode revogar — sem IDOR</span>
+  }
+
+  <span class="cm">// Encerrar TODAS as sessões (logout global — útil após comprometimento)</span>
+  <span class="dec">@Delete</span>()
+  <span class="kw">async</span> <span class="fn">revokeAll</span>(<span class="dec">@CurrentUser</span>() <span class="prop">user</span>: <span class="tp">User</span>) {
+    <span class="kw">await</span> <span class="kw">this</span>.<span class="prop">signIn</span>.<span class="fn">signOutEverywhere</span>(<span class="prop">user</span>.<span class="prop">id</span>);
+    <span class="cm">// Revoga sessões + todos os refresh tokens da conta</span>
+    <span class="kw">return</span> { <span class="prop">message</span>: <span class="str">'Todas as sessões encerradas'</span> };
+  }
+}
+
+<span class="cm">// Rotacionar ID da sessão após escalada de privilégio (session fixation)</span>
+<span class="cm">// await this.signIn.rotateSession(res);</span>
+<span class="cm">// — troca o ID da sessão sem perder o usuário autenticado</span>
+<span class="cm">// — chamar após: mudança de papel/permissão, ativação de MFA, vincular OAuth</span></code></pre>
+  </div>
+
+  <div class="meth-table">
+    <div class="mt-head"><span>Método</span><span>Descrição</span></div>
+    <div class="mt-row"><div class="mt-name">signIn(user, res)</div><div class="mt-desc">Cria sessão e define o cookie <code>__Host-sid</code>. Aceita opções de TTL por chamada para sobrescrever o padrão.</div></div>
+    <div class="mt-row"><div class="mt-name">signOut(res)</div><div class="mt-desc">Encerra sessão atual e limpa o cookie. Retorna <code>false</code> se não havia sessão — seguro chamar mesmo sem sessão ativa.</div></div>
+    <div class="mt-row"><div class="mt-name">signOutEverywhere(userId)</div><div class="mt-desc">Revoga todas as sessões e todos os refresh tokens do usuário. Usar após comprometimento ou redefinição de senha.</div></div>
+    <div class="mt-row"><div class="mt-name">rotateSession(res)</div><div class="mt-desc">Troca o ID da sessão sem deslogar. Usar após mudança de privilégio para mitigar session fixation.</div></div>
+    <div class="mt-row"><div class="mt-name">issueTokens(user)</div><div class="mt-desc">Emite access token JWT + refresh token (para mobile/SPA). Retorna <code>{ accessToken, refreshToken, expiresIn }</code>.</div></div>
+    <div class="mt-row"><div class="mt-name">rotateTokens(refreshToken)</div><div class="mt-desc">Rotaciona o refresh token — invalida o antigo, emite novo par. Reusar token revogado revoga toda a família.</div></div>
+    <div class="mt-row"><div class="mt-name">sessions.list(userId)</div><div class="mt-desc">Retorna todas as sessões ativas com metadados (user-agent, IP, criação, última atividade).</div></div>
+    <div class="mt-row"><div class="mt-name">sessions.revoke(id, { userId })</div><div class="mt-desc">Revoga sessão por ID, restrito ao <code>userId</code> — evita IDOR (alguém revogando sessões de outro usuário).</div></div>
+  </div>
+</section>
+
+<!-- 9. ERROS -->
+<section id="erros">
+  <div class="section-num">09 — Referência de Erros</div>
+  <h2>Códigos de erro, status HTTP e quando ocorrem</h2>
+
+  <div class="err-table">
+    <div class="et-head"><span>HTTP</span><span>Código</span><span>Quando ocorre</span></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">missing_credentials</div><div class="et-desc">Nenhum provedor conseguiu autenticar a requisição (sem cookie, sem Bearer token, sem API key).</div></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">mfa_required</div><div class="et-desc">Usuário autenticado, mas rota exige <code>@Authenticate({ mfa: true })</code> e o MFA não foi completado nesta sessão.</div></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">mfa_pending</div><div class="et-desc">Sessão existe mas aguarda código TOTP — o login ainda não foi concluído.</div></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">session_expired</div><div class="et-desc">Sessão expirou por <code>absoluteTtl</code> ou <code>idleTtl</code> — usuário deve fazer login novamente.</div></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">token_expired</div><div class="et-desc">Access token JWT expirou — cliente deve usar o refresh token para obter um novo par.</div></div>
+    <div class="et-row"><div class="et-code">401</div><div class="et-err">token_reuse</div><div class="et-desc">Refresh token já foi usado. Roubo de token detectado — toda a família de tokens foi revogada.</div></div>
+    <div class="et-row"><div class="et-code">403</div><div class="et-err">email_unverified</div><div class="et-desc">Rota exige <code>@Authenticate({ verifiedEmail: true })</code> e o e-mail do usuário ainda não foi verificado.</div></div>
+    <div class="et-row"><div class="et-code">403</div><div class="et-err">provider_not_allowed</div><div class="et-desc">O provedor usado (ex: JWT) não está na lista de <code>@Authenticate({ providers: [SessionAuth] })</code>.</div></div>
+    <div class="et-row"><div class="et-code">429</div><div class="et-err">too_many_requests</div><div class="et-desc">Rate limit atingido — 5 tentativas de MFA erradas em 15 min, ou throttling geral via <code>@nestjs/throttler</code>.</div></div>
+  </div>
+
+  <div class="callout danger">
+    <span class="callout-icon">🚨</span>
+    <div class="callout-body">
+      <p><strong>Checklist de produção:</strong> (1) Store persistente (<code>DrizzleAuthenticationStore</code> ou <code>TypeORMAuthenticationStore</code>); (2) HTTPS obrigatório — cookie <code>__Host-sid</code> é <code>Secure</code>; (3) Segredos em gerenciador de segredos (<code>JWT_SECRET</code>, <code>MFA_ENCRYPTION_KEY</code>); (4) Throttling com store compartilhado (Redis) — rate limit em memória não funciona com múltiplas instâncias; (5) <code>app.enableCsrfProtection()</code> (NestJS 12.1+); (6) <code>app.enableShutdownHooks()</code> para graceful shutdown.</p>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-num">10 — Quiz</div>
+  <h2>Teste seus conhecimentos</h2>
+  <p>7 questões sobre Authentication com NestJS.</p>
+
+  <div class="quiz-section">
+    <div class="quiz-title">Authentication Quiz</div>
+    <div class="quiz-sub">Selecione a alternativa correta em cada questão.</div>
+
+    <!-- Q1 -->
+    <div class="quiz-q" id="q1">
+      <div class="quiz-q-text">1. O guard global do <code>@nestjs/authentication</code> está registrado. Um novo endpoint <code>POST /webhooks/stripe</code> precisa ser acessível publicamente sem autenticação. Como configurar isso?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q1" data-i="0">Remover o guard global — cada rota protegida deve usar <code>@UseGuards(AuthGuard)</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="1" data-correct>Adicionar <code>@Public()</code> ao método ou controller do webhook. O guard global verifica esse decorator e deixa a requisição passar sem autenticar. O padrão do módulo é "protegido por padrão" — <code>@Public()</code> é a exceção explícita. Isso é mais seguro que o padrão inverso: novos endpoints ficam protegidos automaticamente.</button>
+        <button class="quiz-opt" data-q="q1" data-i="2">Criar um módulo separado sem importar <code>AuthenticationModule</code></button>
+        <button class="quiz-opt" data-q="q1" data-i="3">Usar <code>@SkipAuth()</code> — o decorator oficial para rotas públicas</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="quiz-q" id="q2">
+      <div class="quiz-q-text">2. Um usuário clica no link de verificação de e-mail diretamente no e-mail (GET). Por que o link de verificação aponta para a UI da aplicação e não para a API?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q2" data-i="0">Por questões de SEO — a API não pode ser indexada pelos buscadores</button>
+        <button class="quiz-opt" data-q="q2" data-i="1" data-correct>Para evitar que scanners de e-mail consumam o token. Muitos clientes e gateways de e-mail fazem pré-fetch de links para verificar segurança — um GET automático consumiria o token de uso único antes do usuário clicar. A UI recebe o token via URL e faz um <strong>POST</strong> para a API, que é a requisição que consome o token. Scanners não fazem POST com corpo.</button>
+        <button class="quiz-opt" data-q="q2" data-i="2">Por limitação do CORS — links de e-mail não podem chamar APIs diretamente</button>
+        <button class="quiz-opt" data-q="q2" data-i="3">Para que o usuário veja uma página de confirmação antes de verificar</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="quiz-q" id="q3">
+      <div class="quiz-q-text">3. Você detectou um refresh token sendo reutilizado — o mesmo token foi usado duas vezes. O que o <code>@nestjs/authentication</code> faz automaticamente?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q3" data-i="0">Revoga apenas o refresh token reutilizado e emite um novo par</button>
+        <button class="quiz-opt" data-q="q3" data-i="1" data-correct>Revoga <strong>toda a família</strong> de refresh tokens — todos os tokens derivados do token original, incluindo os legítimos. Isso detecta roubo de token: se o token legítimo (do usuário real) e uma cópia roubada forem usados, o segundo uso detecta que houve reutilização e invalida todos para forçar novo login. O usuário legítimo é deslogado, mas isso é preferível a deixar o invasor ativo.</button>
+        <button class="quiz-opt" data-q="q3" data-i="2">Bloqueia o IP de origem por 15 minutos</button>
+        <button class="quiz-opt" data-q="q3" data-i="3">Envia e-mail de alerta ao usuário sem revogar tokens</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="quiz-q" id="q4">
+      <div class="quiz-q-text">4. Uma rota de endpoint altamente sensível (<code>POST /transfer</code>) deve ser acessível apenas via sessão web autenticada com MFA completo — não via JWT de mobile nem API key. Como configurar isso?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q4" data-i="0"><code>@Authenticate({ mfa: true })</code> — isso já exclui JWT e API key automaticamente</button>
+        <button class="quiz-opt" data-q="q4" data-i="1" data-correct><code>@Authenticate({ providers: [SessionAuth], mfa: true })</code> — combinar os dois requisitos: <code>providers</code> restringe quais provedores são aceitos (apenas sessão web), e <code>mfa: true</code> exige que a sessão tenha completado o segundo fator. Apenas <code>mfa: true</code> não é suficiente — JWT satisfaz autenticação sem MFA se o payload indicar isso. Os dois juntos garantem: sessão web + segundo fator verificado.</button>
+        <button class="quiz-opt" data-q="q4" data-i="2"><code>@UseGuards(SessionGuard, MfaGuard)</code> — compondo guards separados</button>
+        <button class="quiz-opt" data-q="q4" data-i="3"><code>@Authenticate({ sessionOnly: true, mfa: true })</code></button>
+      </div>
+      <div class="quiz-feedback" id="fb-q4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="quiz-q" id="q5">
+      <div class="quiz-q-text">5. Por que o endpoint <code>POST /auth/forgot-password</code> deve retornar exatamente a mesma resposta para e-mails cadastrados e não cadastrados?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q5" data-i="0">Por performance — evitar uma query de banco para verificar se o e-mail existe</button>
+        <button class="quiz-opt" data-q="q5" data-i="1" data-correct>Para evitar <strong>enumeração de e-mails</strong> (account enumeration attack). Se a API retornasse respostas diferentes ("e-mail não encontrado" vs "link enviado"), um atacante poderia descobrir quais e-mails estão cadastrados na plataforma. Isso vaza informação de privacidade e pode ser usado para ataques de phishing direcionados. A resposta padrão segura: "Se o e-mail existir, você receberá um link" — igual para ambos os casos.</button>
+        <button class="quiz-opt" data-q="q5" data-i="2">Por limitação técnica — o módulo não verifica se o e-mail existe antes de enviar</button>
+        <button class="quiz-opt" data-q="q5" data-i="3">Para simplificar o código — um único branch no controller</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="quiz-q" id="q6">
+      <div class="quiz-q-text">6. <code>AuthenticationContext.getUser()</code> funciona em serviços sem receber o usuário como parâmetro. Qual mecanismo técnico torna isso possível e por que é seguro em ambientes concorrentes?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q6" data-i="0">O usuário é armazenado em uma variável global compartilhada entre todas as requisições</button>
+        <button class="quiz-opt" data-q="q6" data-i="1" data-correct><code>AsyncLocalStorage</code> (Node.js built-in) — cria um storage isolado por <strong>cadeia de execução assíncrona</strong>. Cada requisição HTTP tem sua própria "thread lógica" de <code>await</code>s. O guard armazena o usuário no <code>AsyncLocalStorage</code> ao início de cada requisição; qualquer código assíncrono na mesma cadeia lê o mesmo valor. Requisições concorrentes têm <code>AsyncLocalStorage</code> separados — sem interferência entre requisições.</button>
+        <button class="quiz-opt" data-q="q6" data-i="2"><code>Zone.js</code> (Angular) — propaga o contexto por patches de Promises</button>
+        <button class="quiz-opt" data-q="q6" data-i="3">O usuário é passado via <code>REQUEST</code> scope do NestJS automaticamente</button>
+      </div>
+      <div class="quiz-feedback" id="fb-q6"></div>
+    </div>
+
+    <!-- Q7 -->
+    <div class="quiz-q" id="q7">
+      <div class="quiz-q-text">7. Por que as API keys usam SHA-256 simples para verificação, enquanto as senhas de usuário usam scrypt (hash lento)?</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" data-q="q7" data-i="0">Por compatibilidade — scrypt não funciona com API keys no Node.js</button>
+        <button class="quiz-opt" data-q="q7" data-i="1" data-correct>As API keys têm <strong>256 bits de entropia</strong> (aleatória) — são necessários 2²⁵⁶ tentativas para adivinhar. Mesmo com SHA-256 rápido, força bruta é computacionalmente impossível. Senhas escolhidas por humanos têm ~40 bits de entropia efetiva (pessoas escolhem palavras previsíveis). O scrypt é necessário para tornar o ataque a senhas caro — cada hash custa tempo e memória. Para API keys com entropia alta, o custo do scrypt seria desperdício sem ganho de segurança — e tornaria a verificação por request cara.</button>
+        <button class="quiz-opt" data-q="q7" data-i="2">SHA-256 é mais seguro que scrypt — scrypt é uma escolha de legado</button>
+        <button class="quiz-opt" data-q="q7" data-i="3">scrypt não é suportado no ambiente de produção do <code>@nestjs/authentication</code></div>
+      </div>
+      <div class="quiz-feedback" id="fb-q7"></div>
+    </div>
+
+    <div class="quiz-score" id="quiz-score">
+      <div class="quiz-score-num" id="score-num">0/7</div>
+      <div class="quiz-score-label">Questões corretas</div>
+      <div id="score-msg" style="margin-top:12px;color:var(--fg2);font-size:.9rem;"></div>
+      <button class="quiz-restart" onclick="restartQuiz()">Tentar novamente</button>
+    </div>
+  </div>
+</section>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('theme', t); } catch(e){}
+}
+try { const t = localStorage.getItem('theme'); if(t) document.documentElement.setAttribute('data-theme',t); } catch(e){}
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('nav a').forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('section[id]').forEach(s => obs.observe(s));
+
+function switchTab(btn, panelId) {
+  const tabs = btn.closest('.tabs');
+  tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabs.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+const feedbacks = {
+  q1: [
+    'Não — remover o guard global quebraria toda a proteção. O padrão de "@Public() para exceções" é mais seguro.',
+    'Correto! @Public() é o mecanismo de escape do guard global. O guard verifica esse decorator e pula a autenticação para aquela rota. O grande benefício: novos endpoints ficam protegidos por padrão — você não pode esquecer de adicionar proteção. É o inverso do @UseGuards() em cada rota, que falha silenciosamente quando esquecido.',
+    'Não — isso causaria problemas de modularização e não é a abordagem recomendada.',
+    'Não — @SkipAuth() não é um decorator do @nestjs/authentication. O decorator correto é @Public().',
+  ],
+  q2: [
+    'Não — SEO não tem nada a ver com isso. A API pode ser indexada ou não sem impacto aqui.',
+    'Correto! Scanners de e-mail (Outlook Safe Links, Gmail, Proofpoint, etc.) fazem GET automático em todos os links para verificar malware. Um link que consome o token no GET seria invalidado antes do usuário clicar. A solução: o link leva à UI, que extrai o token da URL e faz um POST para a API — scanners não imitam formulários POST. Isso é um padrão de segurança amplamente adotado em links de verificação.',
+    'Não — CORS é configurado pelo servidor, não impede links de e-mail de chamar APIs.',
+    'Não — mostrar uma tela de confirmação é um detalhe de UX, não a razão técnica de segurança.',
+  ],
+  q3: [
+    'Não — revogar apenas o token reutilizado não resolve o problema de roubo.',
+    'Correto! Token family revocation: quando um refresh token é emitido, ele faz parte de uma família (corrente derivada do token original). Ao detectar roubo (reutilização), toda a família é invalidada. Cenário: atacante rouba token → usuário o usa (1ª vez) → atacante usa a cópia (2ª vez, detectado) → família inteira revogada → ambos deslogados → usuário percebe e troca senha. Sem isso, o atacante ficaria autenticado indefinidamente com tokens rotativos.',
+    'Não — bloquear por IP não é o mecanismo padrão e seria ineficaz contra tokens roubados.',
+    'Não — alerta por e-mail pode complementar, mas a revogação da família é a defesa principal.',
+  ],
+  q4: [
+    'Não — @Authenticate({ mfa: true }) exige MFA mas não restringe o provedor. Um token JWT poderia satisfazer se tivesse claim de MFA.',
+    'Correto! providers restringe quais credential providers são aceitos na rota. SessionAuth é o provedor de sessão com cookie — apenas usuários com sessão web ativa passam. mfa: true adiciona a verificação de que o segundo fator foi completado nessa sessão. Juntos: apenas usuários web autenticados com MFA ativo. Sem providers: JWT de mobile poderia satisfazer a rota. Sem mfa: sessão web sem segundo fator passaria.',
+    'Não — @UseGuards() com guards separados não é a API do módulo de autenticação.',
+    'Não — sessionOnly não existe no @Authenticate(). Use providers: [SessionAuth].',
+  ],
+  q5: [
+    'Não — evitar a query seria uma micro-otimização, não a razão principal.',
+    'Correto! Account enumeration (enumeração de contas) é uma vulnerabilidade de privacidade e segurança. Plataformas financeiras, de saúde ou qualquer sistema com dados sensíveis não devem confirmar se um e-mail está cadastrado via endpoint público — isso permite que atacantes construam listas de usuários alvos. A OWASP lista isso como uma vulnerabilidade a mitigar. A resposta padrão segura é ambígua por design: o usuário legítimo recebe o link; o atacante não sabe se o e-mail existe.',
+    'Não — o módulo verifica internamente. A resposta igual é uma decisão de design de segurança, não limitação.',
+    'Não — código simplificado é consequência, não razão.',
+  ],
+  q6: [
+    'Não — variável global compartilhada causaria vazamento de dados entre requisições em ambientes concorrentes.',
+    'Correto! AsyncLocalStorage é o mecanismo de propagação de contexto do Node.js para código assíncrono. Funciona como um "thread-local storage" para JavaScript single-thread com múltiplas execuções assíncronas concorrentes. Cada requisição HTTP cria seu próprio contexto que se propaga automaticamente por toda a cadeia de await — o @nestjs/authentication armazena o usuário autenticado nesse contexto no guard, e qualquer serviço na mesma cadeia de execução pode recuperá-lo. Sem nenhum acoplamento de parâmetros.',
+    'Não — Zone.js é do Angular e não é usado no NestJS por padrão.',
+    'Não — REQUEST scope do NestJS resolveria o problema de outra forma, mas não é o mecanismo do AuthenticationContext.',
+  ],
+  q7: [
+    'Não — scrypt funciona normalmente com qualquer string no Node.js.',
+    'Correto! A segurança de um hash depende da entropia do input, não só do algoritmo. Senhas: humanos escolhem palavras, datas, padrões — ~40 bits de entropia efetiva. Um dicionário + GPU pode testar bilhões de hashes por segundo. scrypt/bcrypt/argon2 adicionam custo computacional para tornar isso lento. API keys: 256 bits de entropia verdadeiramente aleatória. 2²⁵⁶ ≈ 10⁷⁷ tentativas necessárias para adivinhar. SHA-256 pode verificar bilhões por segundo — mas precisaria de 10⁷⁷ tentativas. É impossível na prática. scrypt seria desperdício de CPU a cada request de API.',
+    'Não — SHA-256 é uma função de hash geral, não especificamente mais seguro. scrypt é mais seguro para senhas por ser intencionalmente lento.',
+    'Não — scrypt é suportado nativamente no Node.js (crypto.scrypt) e usado internamente pelo módulo para senhas.',
+  ],
+};
+
+let answered = {};
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    if (answered[q]) return;
+    answered[q] = true;
+    const isCorrect = btn.hasAttribute('data-correct');
+    const idx = parseInt(btn.dataset.i);
+    const fb = document.getElementById('fb-' + q);
+    document.querySelectorAll(`[data-q="${q}"]`).forEach(b => {
+      b.disabled = true;
+      if (b.hasAttribute('data-correct')) b.classList.add('correct');
+    });
+    if (!isCorrect) btn.classList.add('wrong');
+    fb.textContent = (isCorrect ? '✓ ' : '✗ ') + feedbacks[q][idx];
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'ok' : 'fail');
+    if (Object.keys(answered).length === document.querySelectorAll('.quiz-q').length) showScore();
+  });
+});
+
+function showScore() {
+  const total = document.querySelectorAll('.quiz-q').length;
+  const correct = document.querySelectorAll('.quiz-opt.correct').length;
+  document.getElementById('score-num').textContent = correct + '/' + total;
+  const msgs = ['Revise as seções acima!', 'Continue estudando!', 'Bom começo!', 'Na metade!', 'Quase lá!', 'Muito bem!', 'Excelente! 🎉', 'Perfeito! 🏆'];
+  document.getElementById('score-msg').textContent = msgs[correct] || msgs[msgs.length-1];
+  document.getElementById('quiz-score').classList.add('show');
+}
+
+function restartQuiz() {
+  answered = {};
+  document.querySelectorAll('.quiz-opt').forEach(b => { b.disabled=false; b.classList.remove('correct','wrong'); });
+  document.querySelectorAll('.quiz-feedback').forEach(f => f.className='quiz-feedback');
+  document.getElementById('quiz-score').classList.remove('show');
+}
+</script>
+
+</body></html>
